@@ -682,3 +682,24 @@
 .seg [data-rg='acc'][data-v='#'] {
   font-size: 20px;
 }
+
+/* Scales (2.19). Modes: four per row; tonics in circle-of-fifths order, four per row. */
+.sc-modes,
+.sc-tonics {
+  grid-template-columns: repeat(4, 1fr);
+}
+.sc-tonics button {
+  font-size: 15px;
+}
+.sc-select {
+  width: 100%;
+  min-height: 44px;
+  margin-bottom: 14px;
+}
+/* Names of the notes of one octave, under the staff. */
+.sc-names {
+  margin: 4px 16px 12px;
+  color: var(--muted);
+  font-size: 14px;
+  text-align: center;
+}

@@ -4,6 +4,21 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.19.0] - 2026-11-29
+
+### Added
+
+- **Scales** (Practice › Exercises): the seven modes of the major scale (Ionian, Dorian, Phrygian, Lydian, Mixolydian, Aeolian, Locrian) on any tonic, written on a staff, to read and play.
+  - Each mode is written with the **key signature of its parent major scale**, never with accidentals in the staff; the tonic is spelled accordingly (C♯ dorian with five sharps, F locrian with six flats).
+  - Settings: mode and tonic (in circle-of-fifths order, or at random), 1 to 3 octaves, low, middle or high on the staff, up, down or up and back, quarters, eighths or triplets, treble or bass clef, instrument. A transposing instrument reads its own written scale. Settings are kept.
+  - The names of the notes are shown under the staff. **Listen** plays the scale (tempo, swing, loop, count-in as in the other exercises), each note highlighted. With a random mode or tonic, ↻ draws another scale.
+  - **+ Add** puts it into a note and/or a program, where it stays the same.
+
+### Technical
+
+- New pure module `scales.js` (modes, spelling from the parent key, writing, seeded draw), screens in `ui/scales.js`, settings in `meta.scale`.
+- `pitch.js` exports `degreeOf` and `degreeAcc` (the accidental a key signature gives a degree).
+
 ## [2.18.0] - 2026-11-18
 
 ### Added

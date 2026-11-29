@@ -70,9 +70,24 @@ const FLAT_ORDER = [6, 2, 5, 1, 4, 0, 3];
  * @param {number} s
  * @returns {number}
  */
-function degreeOf(clef, s) {
+export function degreeOf(clef, s) {
   const b = CLEF_BASE[clef] || CLEF_BASE.treble;
   return mod(b.L + s, 7);
+}
+
+/**
+ * Accidental a key signature gives a degree.
+ * @example
+ * degreeAcc(3, 1)   // 1: F is sharp in G major
+ * degreeAcc(6, -2)  // -1: B is flat in B♭ major
+ * @param {number} degree 0 = C … 6 = B.
+ * @param {number} ks Key signature: number of sharps (> 0) or flats (< 0).
+ * @returns {number} -1, 0 or 1.
+ */
+export function degreeAcc(degree, ks) {
+  if (ks > 0) return SHARP_ORDER.slice(0, ks).includes(degree) ? 1 : 0;
+  if (ks < 0) return FLAT_ORDER.slice(0, -ks).includes(degree) ? -1 : 0;
+  return 0;
 }
 
 /**
@@ -86,10 +101,7 @@ function degreeOf(clef, s) {
  * @returns {number} -1, 0 or 1.
  */
 export function keyAcc(clef, s, ks = 0) {
-  if (!ks) return 0;
-  const d = degreeOf(clef, s);
-  if (ks > 0) return SHARP_ORDER.slice(0, ks).includes(d) ? 1 : 0;
-  return FLAT_ORDER.slice(0, -ks).includes(d) ? -1 : 0;
+  return degreeAcc(degreeOf(clef, s), ks);
 }
 
 /**

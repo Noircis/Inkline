@@ -27,7 +27,7 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.18.0';
+const CACHE = 'inkline-2.19.0';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
@@ -89,6 +89,7 @@ const CORE = [
   './js/folding.js',
   './js/placements.js',
   './js/random-grid.js',
+  './js/scales.js',
   './js/transpose.js',
   './js/chord-keys.js',
   './js/exercise.js',
@@ -111,6 +112,7 @@ const CORE = [
   './js/ui/training.js',
   './js/ui/exercises.js',
   './js/ui/random-grid.js',
+  './js/ui/scales.js',
   './js/ui/chord-keyboard.js',
   './js/ui/measure-select.js',
   './js/ui/drill-kit.js',
