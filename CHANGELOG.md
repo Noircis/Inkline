@@ -4,6 +4,25 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.20.0] - 2026-11-29
+
+### Added
+
+- **Scales: the melodic minor scale and its seven modes**: melodic minor, Dorian ♭9, Lydian augmented, Lydian ♭7, Mixolydian ♭13, Locrian ♮9, altered. Choose the family (major, melodic minor, or either at random), then the mode.
+  - Written with the key signature of the parent minor key, plus the accidentals of the raised 6th and 7th (C melodic minor: three flats, A♮ and B♮). Beyond six accidentals there is no key signature and every accidental is written (G altered). An accidental is written once per measure, as in print.
+  - A note that would need a double accidental is written as its neighbour (F altered: F G♭ A♭ A C♭ D♭ E♭), and a natural tonic keeps its name (C altered, not B♯ altered).
+- **Degrees**: under the staff, each note of the octave with its degree (`1 ♭2 ♭3 ♭4 ♭5 ♭6 ♭7`), for every scale.
+- **Chords**: the line "Over:" gives the chords each mode fits (G altered: G7alt; D Dorian: D−7).
+
+### Changed
+
+- The tonics are laid out on a **circle of fifths**, "At random" in the middle.
+- Random draws: "At random" in the modes draws within the family; "At random" for the family draws the family and the mode.
+
+### Technical
+
+- `scales.js` spells any mode letter by letter (`spellScale`), with its key signature, degrees (`degreeLabels`) and chords (`modeChords`); families in `FAMILIES`. Settings gain `family` (older settings read as major).
+
 ## [2.19.0] - 2026-11-29
 
 ### Added

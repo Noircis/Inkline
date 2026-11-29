@@ -82,7 +82,7 @@ js/
   folding.js          collapsed display rule for long blocks
   placements.js       rhythm practice: time signatures, writing placements, series
   random-grid.js      random chord charts: qualities, seeded draw, settings
-  scales.js           scales: modes of the major scale, spelling from the parent key, writing
+  scales.js           scales: major and melodic minor modes, spelling, key signature, degrees, chords
   exercise.js         random rhythm exercises (reproducible draw by number)
   metronome.js        metronome: any time signature, groups, levels, jazz modes, subdivisions, silences, tempo ramp, polyrhythm, presets, settings from a block or a note
   metro-clock.js      metronome timing: beats of a looping cycle, seamless swaps

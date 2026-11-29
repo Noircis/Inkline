@@ -2,15 +2,18 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  MODES,
+  FAMILIES,
   TONICS,
   SCALE_DEFAULTS,
-  modeSpelling,
+  spellScale,
+  degreeLabels,
+  modeChords,
   resolveScale,
   writeScale,
   scaleBlock,
   sanitizeScale,
 } from '../js/scales.js';
+import { chordTones } from '../js/chords.js';
 import { resolveMidis } from '../js/pitch.js';
 import { sanitizeBlock } from '../js/sanitize.js';
 import { qlen } from '../js/model.js';
@@ -31,34 +34,114 @@ const MODE_STEPS = {
   mixolydian: [2, 2, 1, 2, 2, 1, 2],
   aeolian: [2, 1, 2, 2, 1, 2, 2],
   locrian: [1, 2, 2, 1, 2, 2, 2],
+  melodicMinor: [2, 1, 2, 2, 2, 2, 1],
+  dorianB9: [1, 2, 2, 2, 2, 1, 2],
+  lydianAug: [2, 2, 2, 2, 1, 2, 1],
+  lydianDom: [2, 2, 2, 1, 2, 1, 2],
+  mixolydianB13: [2, 2, 1, 2, 1, 2, 2],
+  locrianN9: [2, 1, 2, 1, 2, 2, 2],
+  altered: [1, 2, 1, 2, 2, 2, 2],
 };
 
-test('every mode on every tonic: the right intervals, from the right note', () => {
-  MODES.forEach((name, mode) =>
-    TONICS.forEach((tonic) => {
-      const p = pitches({ mode, tonic, dir: 'up' });
-      assert.equal(p.length, 8);
-      assert.equal(p[0] % 12, tonic, `${name} on ${tonic}`);
-      assert.deepEqual(steps(p), MODE_STEPS[name], `${name} on ${tonic}`);
-    }),
+/** Name of a spelled note, as letters. */
+const N = (n) => 'CDEFGAB'[n.degree] + (n.acc < 0 ? 'b' : n.acc > 0 ? '#' : '');
+/** Notes of a scale, as letters. */
+const spelled = (tonic, family, mode) => spellScale(tonic, family, mode).notes.map(N).join(' ');
+
+test('every mode of both families on every tonic: the right intervals, from the right note', () => {
+  Object.entries(FAMILIES).forEach(([family, f]) =>
+    f.modes.forEach((name, mode) =>
+      TONICS.forEach((tonic) => {
+        const p = pitches({ family, mode, tonic, dir: 'up' });
+        assert.equal(p.length, 8);
+        assert.equal(p[0] % 12, tonic, `${name} on ${tonic}`);
+        assert.deepEqual(steps(p), MODE_STEPS[name], `${name} on ${tonic}`);
+      }),
+    ),
   );
 });
 
-test('modeSpelling: key of the parent major scale, fewest accidentals', () => {
-  assert.deepEqual(modeSpelling(2, 1), { ks: 0, degree: 1, acc: 0 }); // D dorian: C major
-  assert.deepEqual(modeSpelling(1, 1), { ks: 5, degree: 0, acc: 1 }); // C♯ dorian: B major
-  assert.deepEqual(modeSpelling(1, 0), { ks: -5, degree: 1, acc: -1 }); // D♭ major
-  assert.deepEqual(modeSpelling(5, 6), { ks: -6, degree: 3, acc: 0 }); // F locrian: G♭ major
-  assert.deepEqual(modeSpelling(6, 0), { ks: 6, degree: 3, acc: 1 }); // F♯ major, not G♭
-  assert.deepEqual(modeSpelling(4, 2), { ks: 0, degree: 2, acc: 0 }); // E phrygian
-  assert.deepEqual(modeSpelling(10, 3), { ks: -1, degree: 6, acc: -1 }); // B♭ lydian: F major
-  // Never more than six accidentals in the key signature.
-  MODES.forEach((_, mode) =>
-    TONICS.forEach((tonic) => assert.ok(Math.abs(modeSpelling(tonic, mode).ks) <= 6)),
+test('spelling of the major modes: key of the parent major scale, at most six accidentals', () => {
+  const key = (tonic, mode) => spellScale(tonic, 'major', mode).ks;
+  assert.equal(key(2, 1), 0); // D dorian: C major
+  assert.equal(spelled(1, 'major', 1), 'C# D# E F# G# A# B'); // C♯ dorian: B major
+  assert.equal(key(1, 1), 5);
+  assert.equal(spelled(1, 'major', 0), 'Db Eb F Gb Ab Bb C');
+  assert.equal(key(5, 6), -6); // F locrian: G♭ major
+  assert.equal(spelled(6, 'major', 0), 'F# G# A# B C# D# E#'); // F♯ major, not G♭
+  assert.equal(key(10, 3), -1); // B♭ lydian: F major
+  Object.keys(FAMILIES.major.modes).forEach((mode) =>
+    TONICS.forEach((tonic) => assert.ok(Math.abs(key(tonic, Number(mode))) <= 6)),
   );
 });
 
-test('writeScale: key signature only, directions, range on the staff', () => {
+test('spelling of the melodic minor modes', () => {
+  assert.equal(spelled(0, 'melodic', 0), 'C D Eb F G A B');
+  assert.equal(spellScale(0, 'melodic', 0).ks, -3); // C minor key signature, A♮ and B♮ written
+  assert.equal(spelled(2, 'melodic', 1), 'D Eb F G A B C'); // D dorian ♭9: from C melodic minor
+  assert.equal(spellScale(2, 'melodic', 1).ks, -3);
+  assert.equal(spelled(7, 'melodic', 6), 'G Ab Bb Cb Db Eb F'); // G altered
+  assert.equal(spellScale(7, 'melodic', 6).ks, 0); // parent A♭ minor: seven flats, none written
+  assert.equal(spelled(0, 'melodic', 6), 'C Db Eb Fb Gb Ab Bb'); // C altered, not B♯ altered
+  assert.equal(spelled(5, 'melodic', 6), 'F Gb Ab A Cb Db Eb'); // F altered: A, not B𝄫
+  assert.equal(spellScale(5, 'melodic', 6).ks, 0);
+  assert.equal(spelled(11, 'melodic', 2), 'B C# D# E# G G# A#'); // B lydian augmented: G, not F𝄪
+  assert.equal(spellScale(11, 'melodic', 2).ks, 5); // G♯ minor
+  assert.equal(spelled(5, 'melodic', 3), 'F G A B C D Eb'); // F lydian ♭7
+  // Never a double accidental, never more than six in the key signature.
+  Object.keys(FAMILIES).forEach((family) =>
+    [0, 1, 2, 3, 4, 5, 6].forEach((mode) =>
+      TONICS.forEach((tonic) => {
+        const sp = spellScale(tonic, family, mode);
+        assert.ok(Math.abs(sp.ks) <= 6);
+        assert.ok(sp.notes.every((n) => Math.abs(n.acc) <= 1));
+      }),
+    ),
+  );
+});
+
+test('degrees and chords of each mode', () => {
+  assert.deepEqual(degreeLabels('major', 0), ['1', '2', '3', '4', '5', '6', '7']);
+  assert.deepEqual(degreeLabels('major', 1), ['1', '2', '♭3', '4', '5', '6', '♭7']);
+  assert.deepEqual(degreeLabels('melodic', 0), ['1', '2', '♭3', '4', '5', '6', '7']);
+  assert.deepEqual(degreeLabels('melodic', 1), ['1', '♭2', '♭3', '4', '5', '6', '♭7']);
+  assert.deepEqual(degreeLabels('melodic', 2), ['1', '2', '3', '♯4', '♯5', '6', '7']);
+  assert.deepEqual(degreeLabels('melodic', 3), ['1', '2', '3', '♯4', '5', '6', '♭7']);
+  assert.deepEqual(degreeLabels('melodic', 4), ['1', '2', '3', '4', '5', '♭6', '♭7']);
+  assert.deepEqual(degreeLabels('melodic', 5), ['1', '2', '♭3', '4', '♭5', '♭6', '♭7']);
+  assert.deepEqual(degreeLabels('melodic', 6), ['1', '♭2', '♭3', '♭4', '♭5', '♭6', '♭7']);
+  assert.deepEqual(modeChords({ degree: 4, acc: 0 }, 'melodic', 6), ['G7alt']);
+  assert.deepEqual(modeChords({ degree: 1, acc: -1 }, 'melodic', 0), ['Db-^7', 'Db-69']);
+  // Every chord is understood by the player.
+  Object.values(FAMILIES).forEach((f) => f.chords.flat().forEach((q) => assert.ok(chordTones('C' + q), q)));
+});
+
+test('melodic minor in the staff: accidentals once per measure', () => {
+  const w = writeScale(settings({ family: 'melodic', mode: 0, tonic: 0, dir: 'updown' }));
+  assert.equal(w.ks, -3);
+  // C D E♭ F G A♮ B♮ C | B♮ A♮ G F E♭ D C: the naturals are written again in the 2nd measure.
+  assert.deepEqual(
+    w.items.filter((it) => !it.r).map((it) => it.a ?? null),
+    [null, null, null, null, null, 0, 0, null, 0, 0, null, null, null, null, null],
+  );
+  const alt = writeScale(settings({ family: 'melodic', mode: 6, tonic: 5, dir: 'up' }));
+  // F G♭ A♭ A♮ C♭ D♭ E♭ F: A♭ and A♮ on the same line.
+  assert.deepEqual(
+    alt.items.filter((it) => !it.r).map((it) => [it.s, it.a ?? null]),
+    [
+      [1, null],
+      [2, -1],
+      [3, -1],
+      [3, 0],
+      [5, -1],
+      [6, -1],
+      [7, -1],
+      [8, null],
+    ],
+  );
+});
+
+test('writeScale (major): key signature only, directions, range on the staff', () => {
   const w = writeScale(settings({ tonic: 1, mode: 1 }));
   assert.equal(w.ks, 5);
   assert.ok(w.items.every((it) => it.a == null)); // no accidental in the staff
@@ -114,20 +197,21 @@ test('a transposing instrument reads its own written scale', () => {
   assert.deepEqual(sanitizeBlock(block), block);
 });
 
-test('random mode and tonic: drawn from the number, the same each time', () => {
-  const a = resolveScale(settings({ mode: -1, tonic: -1, seed: 77 }));
-  assert.deepEqual(a, resolveScale(settings({ mode: -1, tonic: -1, seed: 77 })));
-  assert.deepEqual(resolveScale(settings({ mode: 3, tonic: -1, seed: 77 })).mode, 3);
-  const drawn = new Set(
-    Array.from({ length: 60 }, (_, k) => resolveScale(settings({ mode: -1, seed: k + 1 })).mode),
-  );
-  assert.equal(drawn.size, MODES.length);
+test('random family, mode and tonic: drawn from the number, the same each time', () => {
+  const a = resolveScale(settings({ family: 'any', mode: 2, tonic: -1, seed: 77 }));
+  assert.deepEqual(a, resolveScale(settings({ family: 'any', mode: 2, tonic: -1, seed: 77 })));
+  assert.equal(resolveScale(settings({ mode: 3, tonic: -1, seed: 77 })).mode, 3);
+  assert.equal(resolveScale(settings({ family: 'melodic', mode: -1, seed: 5 })).family, 'melodic');
+  const drawn = Array.from({ length: 80 }, (_, k) => resolveScale(settings({ family: 'any', seed: k + 1 })));
+  assert.equal(new Set(drawn.map((d) => d.family)).size, 2); // both families
+  assert.equal(new Set(drawn.map((d) => d.mode)).size, 7); // the mode is drawn too
 });
 
 test('sanitizeScale', () => {
   assert.equal(sanitizeScale('x'), undefined);
   assert.deepEqual(sanitizeScale({}), SCALE_DEFAULTS);
   const ok = {
+    family: 'melodic',
     mode: -1,
     tonic: 11,
     octaves: 3,
@@ -141,6 +225,7 @@ test('sanitizeScale', () => {
   assert.deepEqual(sanitizeScale(ok), ok);
   assert.deepEqual(
     sanitizeScale({
+      family: 'minor',
       mode: 7,
       tonic: 12,
       octaves: 4,

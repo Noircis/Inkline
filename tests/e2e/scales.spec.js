@@ -15,7 +15,17 @@ test('scales: C♯ dorian with five sharps, played, added to a note and a progra
   await page.click('#scGo');
 
   await expect(page.locator('.top-title')).toHaveText('Do♯ dorien');
-  await expect(page.locator('#scNames')).toHaveText('Do♯ · Ré♯ · Mi · Fa♯ · Sol♯ · La♯ · Si');
+  await expect(page.locator('#scNotes .sc-note-names td')).toHaveText([
+    'Do♯',
+    'Ré♯',
+    'Mi',
+    'Fa♯',
+    'Sol♯',
+    'La♯',
+    'Si',
+  ]);
+  await expect(page.locator('#scNotes .sc-degrees td')).toHaveText(['1', '2', '♭3', '4', '5', '6', '♭7']);
+  await expect(page.locator('#scChords')).toHaveText('Sur : C♯−7');
   await expect(page.locator('#scStaff .it')).toHaveCount(8);
   await expect(page.locator('#reroll')).toHaveCount(0); // nothing at random
 
@@ -50,5 +60,59 @@ test('scales: C♯ dorian with five sharps, played, added to a note and a progra
     other = await page.locator('.top-title').textContent();
   }
   expect(other).not.toBe(first);
+  expect(errors).toEqual([]);
+});
+
+test('scales: melodic minor modes, degrees, chords, random family', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openApp(page);
+  await page.click('#trainBtn');
+  await page.click('#goScales');
+  await page.click('[data-sc=family][data-v=melodic]');
+  await expect(page.locator('[data-sc=mode][data-v="2"]')).toHaveText('Lydien ♯5');
+  await page.click('[data-sc=mode][data-v="6"]');
+  await page.click('.sc-circle [data-sc=tonic][data-v="7"]');
+  await page.click('[data-sc=dir][data-v=up]');
+  await page.click('#scGo');
+
+  await expect(page.locator('.top-title')).toHaveText('Sol altéré');
+  await expect(page.locator('#scNotes .sc-note-names td')).toHaveText([
+    'Sol',
+    'La♭',
+    'Si♭',
+    'Do♭',
+    'Ré♭',
+    'Mi♭',
+    'Fa',
+  ]);
+  await expect(page.locator('#scNotes .sc-degrees td')).toHaveText(['1', '♭2', '♭3', '♭4', '♭5', '♭6', '♭7']);
+  await expect(page.locator('#scChords b')).toHaveText('G7alt');
+  await page.click('#addTo');
+  await page.click('[data-a=newNote]');
+  await expect(page.locator('.ptoast')).toContainText('Sol altéré');
+  await expect.poll(async () => (await storedNotes(page)).notes.length).toBe(1);
+  const { notes } = await storedNotes(page);
+  const staff = notes[0].blocks.find((b) => b.type === 'staff');
+  expect(staff.ks).toBeUndefined(); // parent A♭ minor: seven flats, so none, accidentals written
+  expect(staff.items.filter((it) => !it.r).map((it) => it.a ?? null)).toEqual([
+    null,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    null,
+    null,
+  ]);
+
+  // Random family: the modes are drawn too, their row is hidden.
+  await page.click('#back');
+  await page.click('[data-sc=family][data-v=any]');
+  await expect(page.locator('#scModes')).toBeHidden();
+  await page.click('[data-sc=family][data-v=major]');
+  await expect(page.locator('[data-sc=mode][data-v="0"]')).toHaveText('Ionien');
+  await page.click('[data-sc=family][data-v=any]');
+  await page.click('#scGo');
+  await expect(page.locator('#reroll')).toBeVisible();
   expect(errors).toEqual([]);
 });

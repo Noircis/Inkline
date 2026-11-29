@@ -683,23 +683,71 @@
   font-size: 20px;
 }
 
-/* Scales (2.19). Modes: four per row; tonics in circle-of-fifths order, four per row. */
-.sc-modes,
-.sc-tonics {
+/* Scales (2.19). Modes: four per row. */
+.sc-modes {
   grid-template-columns: repeat(4, 1fr);
-}
-.sc-tonics button {
-  font-size: 15px;
 }
 .sc-select {
   width: 100%;
   min-height: 44px;
   margin-bottom: 14px;
 }
-/* Names of the notes of one octave, under the staff. */
-.sc-names {
-  margin: 4px 16px 12px;
+/* Tonics on a circle of fifths (2.20), "At random" in the middle. */
+.sc-circle {
+  position: relative;
+  width: min(100%, 300px);
+  aspect-ratio: 1;
+  margin: 4px auto 18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, transparent 57%, var(--rule) 57.5%, transparent 58.5%);
+}
+.sc-circle button {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.sc-circle .sc-center {
+  left: 50%;
+  top: 50%;
+  width: 92px;
+  height: 92px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.sc-circle button[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+/* Notes of one octave over their degrees, then the chords the mode fits. */
+.sc-notes {
+  margin: 4px auto 6px;
+  border-collapse: collapse;
+  text-align: center;
+}
+.sc-notes td {
+  padding: 2px 6px;
+  font-size: 14px;
+}
+.sc-degrees td {
+  color: var(--accent);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.sc-chords {
+  margin: 0 16px 12px;
   color: var(--muted);
   font-size: 14px;
   text-align: center;
+}
+.sc-chords b {
+  color: var(--ink);
 }

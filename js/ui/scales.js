@@ -3,12 +3,13 @@
  * @description
  * **Practice › Scales** (2.19), in two screens, like the random exercises:
  *
- * 1. `scales`: the settings (mode, tonic, range, height, direction, rhythm,
- *    clef, instrument), then "Write the scale";
- * 2. `scalesPlay`: the scale on a staff with the names of its notes, a
- *    playback bar (tempo, swing, loop) and "Add to…": a note and/or a
- *    practice program, where the scale stays as it is. With a mode or a
- *    tonic at random, ↻ draws another one.
+ * 1. `scales`: the settings (family, mode, tonic on a circle of fifths,
+ *    range, height, direction, rhythm, clef, instrument), then "Write the
+ *    scale";
+ * 2. `scalesPlay`: the scale on a staff with its notes and their degrees,
+ *    the chords it fits, a playback bar (tempo, swing, loop) and "Add to…":
+ *    a note and/or a practice program, where the scale stays as it is. With
+ *    something at random, ↻ draws another scale.
  *
  * The writing is done by the pure module {@link module:scales|scales}.
  * Settings are remembered (`meta.scale`); tempo, swing, loop and count-in
@@ -24,8 +25,9 @@ import { noteName } from '../pitch.js';
 import { staffSvg } from '../render-staff.js';
 import { newSeed } from '../exercise.js';
 import { meterOf } from '../placements.js';
+import { chordParts } from '../chords.js';
 import {
-  MODES,
+  FAMILIES,
   TONICS,
   SCALE_DEFAULTS,
   SCALE_OCTAVES,
@@ -34,7 +36,8 @@ import {
   SCALE_HEIGHTS,
   SCALE_CLEFS,
   scaleBlock,
-  modeSpelling,
+  spellScale,
+  SCALE_FAMILIES,
 } from '../scales.js';
 import * as audio from '../audio.js';
 import { registerScreen, goChild, backToList } from './nav.js';
@@ -111,13 +114,59 @@ const capitalize = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 const NUMERIC = new Set(['mode', 'tonic', 'octaves']);
 
 /**
- * Name of a tonic chip: its usual spelling as a major key (F♯, D♭…).
+ * Name of a tonic on the circle: its usual spelling as a major key (F♯, D♭…).
  * @param {number} pc
  * @returns {string}
  */
 function tonicLabel(pc) {
-  const { degree, acc } = modeSpelling(pc, 0);
-  return nameOf(degree, acc);
+  const { notes } = spellScale(pc, 'major', 0);
+  return nameOf(notes[0].degree, notes[0].acc);
+}
+
+/**
+ * Name of a mode on a button: short for the melodic minor modes
+ * ("Lydien ♯5"), as in a title otherwise, with a capital.
+ * @param {string} family
+ * @param {number} mode
+ * @returns {string}
+ */
+function modeButton(family, mode) {
+  const key = FAMILIES[family].modes[mode];
+  return capitalize(family === 'melodic' ? t('scales.short.' + key) : t('scales.modes.' + key));
+}
+
+/**
+ * Buttons of the modes of a family, "At random" last.
+ * @param {module:scales~ScaleSettings} s
+ * @returns {string}
+ */
+function modesHtml(s) {
+  const family = s.family === 'any' ? 'major' : s.family;
+  return choice(
+    'mode',
+    t('scales.mode'),
+    [0, 1, 2, 3, 4, 5, 6, -1],
+    s.mode,
+    (v) => (v < 0 ? t('scales.random') : modeButton(family, v)),
+    'seg seg-sm sc-modes',
+  );
+}
+
+/**
+ * The twelve tonics on a circle of fifths (sharps clockwise on the right,
+ * flats on the left), "At random" in the middle.
+ * @param {number} current
+ * @returns {string}
+ */
+function tonicCircle(current) {
+  const R = 40; // radius, in % of the circle's box
+  const buttons = TONICS.map((pc, k) => {
+    const a = (k * Math.PI) / 6;
+    const x = (50 + R * Math.sin(a)).toFixed(2);
+    const y = (50 - R * Math.cos(a)).toFixed(2);
+    return `<button type="button" role="radio" data-sc="tonic" data-v="${pc}" aria-checked="${pc === current}" style="left:${x}%;top:${y}%">${esc(tonicLabel(pc))}</button>`;
+  }).join('');
+  return `<div class="sc-circle" role="radiogroup" aria-label="${esc(t('scales.tonic'))}">${buttons}<button type="button" role="radio" class="sc-center" data-sc="tonic" data-v="-1" aria-checked="${current === -1}">${esc(t('scales.random'))}</button></div>`;
 }
 
 /**
@@ -127,34 +176,15 @@ function renderScales() {
   audio.stop();
   hideAllPalettes();
   const s = scale();
-  const random = t('scales.random');
   const row = (key, label, body) => `<h2 class="eyebrow" id="sc-${key}">${esc(label)}</h2>${body}`;
+  const families = choice('family', t('scales.family'), SCALE_FAMILIES, s.family, (v) =>
+    t('scales.families.' + v),
+  );
   app.innerHTML = `${header(t('home.training'), t('scales.title'))}
   <section class="opt sc-settings">
-    ${row(
-      'mode',
-      t('scales.mode'),
-      choice(
-        'mode',
-        t('scales.mode'),
-        [...MODES.keys(), -1],
-        s.mode,
-        (v) => (v < 0 ? random : capitalize(t('scales.modes.' + MODES[v]))),
-        'seg seg-sm sc-modes',
-      ),
-    )}
-    ${row(
-      'tonic',
-      t('scales.tonic'),
-      choice(
-        'tonic',
-        t('scales.tonic'),
-        [...TONICS, -1],
-        s.tonic,
-        (v) => (v < 0 ? random : tonicLabel(v)),
-        'seg seg-sm sc-tonics',
-      ),
-    )}
+    ${row('family', t('scales.family'), families)}
+    <div id="scModes"${s.family === 'any' ? ' hidden' : ''}>${row('mode', t('scales.mode'), modesHtml(s))}</div>
+    ${row('tonic', t('scales.tonic'), tonicCircle(s.tonic))}
     ${row(
       'octaves',
       t('scales.range'),
@@ -187,16 +217,22 @@ function renderScales() {
   </section>`;
 
   app.querySelector('#back').addEventListener('click', backToList);
-  app.querySelectorAll('[data-sc]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const el = /** @type {HTMLElement} */ (b);
-      const key = el.dataset.sc;
-      updateScale({ [key]: NUMERIC.has(key) ? Number(el.dataset.v) : el.dataset.v });
-      app
-        .querySelectorAll(`[data-sc="${key}"]`)
-        .forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-    }),
-  );
+  // One listener for every choice (the mode buttons are redrawn with the family).
+  app.querySelector('.sc-settings').addEventListener('click', (e) => {
+    const b = /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.target).closest('[data-sc]'));
+    if (!b) return;
+    const key = b.dataset.sc;
+    updateScale({ [key]: NUMERIC.has(key) ? Number(b.dataset.v) : b.dataset.v });
+    app
+      .querySelectorAll(`[data-sc="${key}"]`)
+      .forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    if (key === 'family') {
+      // Another family: other modes. "At random" draws the mode too.
+      const modes = /** @type {HTMLElement} */ (app.querySelector('#scModes'));
+      modes.hidden = b.dataset.v === 'any';
+      modes.innerHTML = `<h2 class="eyebrow" id="sc-mode">${esc(t('scales.mode'))}</h2>${modesHtml(scale())}`;
+    }
+  });
   const tr = /** @type {HTMLSelectElement} */ (app.querySelector('#scTr'));
   tr.addEventListener('change', () => updateScale({ tr: tr.value }));
   app.querySelector('#scGo').addEventListener('click', () => {
@@ -222,6 +258,39 @@ function build() {
 }
 
 /**
+ * Chord symbol for display ("G7alt" → "G7alt", "C-^7" → "C−Δ7").
+ * @param {string} c iReal notation.
+ * @returns {string}
+ */
+function chordLabel(c) {
+  const p = chordParts(c);
+  return p ? p.root + p.quality : c;
+}
+
+/**
+ * Name of a written scale: tonic and mode ("Sol altéré").
+ * @param {module:scales~WrittenScale} sc
+ * @returns {string}
+ */
+function scaleTitle(sc) {
+  const tonic = sc.names[0];
+  return `${nameOf(tonic.degree, tonic.acc)} ${t('scales.modes.' + FAMILIES[sc.family].modes[sc.mode])}`;
+}
+
+/**
+ * Notes of one octave over their degrees, as a two-row table.
+ * @param {module:scales~WrittenScale} sc
+ * @returns {string}
+ */
+function notesTable(sc) {
+  const cells = (list) => list.map((x) => `<td>${esc(x)}</td>`).join('');
+  return `<table class="sc-notes" id="scNotes"><tbody>
+    <tr class="sc-note-names" aria-label="${esc(t('scales.notes'))}">${cells(sc.names.map((n) => nameOf(n.degree, n.acc)))}</tr>
+    <tr class="sc-degrees" aria-label="${esc(t('scales.degrees'))}">${cells(sc.degrees)}</tr>
+  </tbody></table>`;
+}
+
+/**
  * Scale screen.
  */
 function renderScalesPlay() {
@@ -230,21 +299,21 @@ function renderScalesPlay() {
   const s = scale();
   const p = settings();
   const sc = build();
-  const title = `${nameOf(sc.degree, sc.acc)} ${t('scales.modes.' + MODES[sc.mode])}`;
-  const random = s.mode < 0 || s.tonic < 0;
+  const title = scaleTitle(sc);
+  const random = s.family === 'any' || s.mode < 0 || s.tonic < 0;
   const info = [
     t('scales.octaves', { n: s.octaves }),
     t('scales.dirs.' + s.dir),
     t('scales.rhythms.' + s.rhythm),
   ];
-  const names = sc.names.map((n) => nameOf(n.degree, n.acc)).join(' · ');
   const reroll = random
     ? `<button type="button" class="btn icon-btn" id="reroll" aria-label="${esc(t('scales.another'))}">&#8635;</button>`
     : '';
   app.innerHTML = `${header(t('ex.settings'), title, reroll)}
   <p class="gen-info">${esc(info.join(' · '))}</p>
   <div class="gen-staff" id="scStaff"></div>
-  <p class="sc-names" id="scNames">${esc(names)}</p>
+  ${notesTable(sc)}
+  <p class="sc-chords" id="scChords">${esc(t('scales.fits'))} <b>${esc(sc.chords.map(chordLabel).join(' · '))}</b></p>
   <div class="transport">
     <div class="transport-bar">
       <button type="button" class="btn" data-tempo="-5" aria-label="${esc(t('ex.slower'))}">&minus;</button>${tempoField(p.tempo)}<button type="button" class="btn" data-tempo="5" aria-label="${esc(t('ex.faster'))}">+</button>
