@@ -4,6 +4,25 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.21.0] - 2026-11-30
+
+### Added
+
+- **Scales: the two diminished scales**, a third family next to major and melodic minor:
+  - **whole-half** (`1 2 ♭3 4 ♭5 ♭6 6 7`), over diminished seventh chords;
+  - **half-whole** (`1 ♭2 ♯2 3 ♯4 5 6 ♭7`), over dominants: 7♭9, 13♭9, 7♯9.
+  - Eight notes: one letter is used twice, each note written after its degree (from C: D♭ **and D♯**, on the same line). No key signature, every accidental in the staff. One octave of eighths fills a measure.
+  - "At random" for the family now draws among the three families.
+
+### Changed
+
+- The header of a scale shows a diminished scale by its short name ("C half-whole"); the line below starts with the family.
+
+### Technical
+
+- `scales.js` describes a mode by its degrees (`degreeLabels`): the sound, the letters and the line under the staff all come from them, so a scale may have eight notes. A family has either a parent scale (`steps`) or the degrees of each mode (`degrees`), and the key signature it uses (`key`).
+- A mode index the family does not have (after switching family) is drawn; the settings screen falls back to the first mode.
+
 ## [2.20.0] - 2026-11-29
 
 ### Added

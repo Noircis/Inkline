@@ -124,15 +124,16 @@ function tonicLabel(pc) {
 }
 
 /**
- * Name of a mode on a button: short for the melodic minor modes
- * ("Lydien ♯5"), as in a title otherwise, with a capital.
+ * Name of a mode on a button: short for the melodic minor and diminished
+ * modes ("Lydien ♯5", "Demi-ton / ton"), as in a title otherwise, with a
+ * capital.
  * @param {string} family
  * @param {number} mode
  * @returns {string}
  */
 function modeButton(family, mode) {
   const key = FAMILIES[family].modes[mode];
-  return capitalize(family === 'melodic' ? t('scales.short.' + key) : t('scales.modes.' + key));
+  return capitalize(family === 'major' ? t('scales.modes.' + key) : t('scales.short.' + key));
 }
 
 /**
@@ -142,13 +143,14 @@ function modeButton(family, mode) {
  */
 function modesHtml(s) {
   const family = s.family === 'any' ? 'major' : s.family;
+  const count = FAMILIES[family].modes.length;
   return choice(
     'mode',
     t('scales.mode'),
-    [0, 1, 2, 3, 4, 5, 6, -1],
+    [...Array(count).keys(), -1],
     s.mode,
     (v) => (v < 0 ? t('scales.random') : modeButton(family, v)),
-    'seg seg-sm sc-modes',
+    count > 3 ? 'seg seg-sm sc-modes' : 'seg seg-sm',
   );
 }
 
@@ -177,8 +179,13 @@ function renderScales() {
   hideAllPalettes();
   const s = scale();
   const row = (key, label, body) => `<h2 class="eyebrow" id="sc-${key}">${esc(label)}</h2>${body}`;
-  const families = choice('family', t('scales.family'), SCALE_FAMILIES, s.family, (v) =>
-    t('scales.families.' + v),
+  const families = choice(
+    'family',
+    t('scales.family'),
+    SCALE_FAMILIES,
+    s.family,
+    (v) => t('scales.families.' + v),
+    'seg seg-sm sc-families',
   );
   app.innerHTML = `${header(t('home.training'), t('scales.title'))}
   <section class="opt sc-settings">
@@ -227,7 +234,10 @@ function renderScales() {
       .querySelectorAll(`[data-sc="${key}"]`)
       .forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     if (key === 'family') {
-      // Another family: other modes. "At random" draws the mode too.
+      // Another family: other modes (the first one if the mode chosen does not exist there).
+      // "At random" draws the mode too.
+      const f = FAMILIES[b.dataset.v];
+      if (f && scale().mode >= f.modes.length) updateScale({ mode: 0 });
       const modes = /** @type {HTMLElement} */ (app.querySelector('#scModes'));
       modes.hidden = b.dataset.v === 'any';
       modes.innerHTML = `<h2 class="eyebrow" id="sc-mode">${esc(t('scales.mode'))}</h2>${modesHtml(scale())}`;
@@ -278,6 +288,20 @@ function scaleTitle(sc) {
 }
 
 /**
+ * Name of a written scale in the screen's header, where room is short: the
+ * diminished scales by their short name ("Do demi-ton / ton"), the family
+ * being shown just below.
+ * @param {module:scales~WrittenScale} sc
+ * @returns {string}
+ */
+function headerTitle(sc) {
+  if (sc.family !== 'diminished') return scaleTitle(sc);
+  const tonic = sc.names[0];
+  const short = t('scales.short.' + FAMILIES[sc.family].modes[sc.mode]);
+  return `${nameOf(tonic.degree, tonic.acc)} ${short.charAt(0).toLowerCase()}${short.slice(1)}`;
+}
+
+/**
  * Notes of one octave over their degrees, as a two-row table.
  * @param {module:scales~WrittenScale} sc
  * @returns {string}
@@ -302,6 +326,7 @@ function renderScalesPlay() {
   const title = scaleTitle(sc);
   const random = s.family === 'any' || s.mode < 0 || s.tonic < 0;
   const info = [
+    t('scales.families.' + sc.family),
     t('scales.octaves', { n: s.octaves }),
     t('scales.dirs.' + s.dir),
     t('scales.rhythms.' + s.rhythm),
@@ -309,7 +334,7 @@ function renderScalesPlay() {
   const reroll = random
     ? `<button type="button" class="btn icon-btn" id="reroll" aria-label="${esc(t('scales.another'))}">&#8635;</button>`
     : '';
-  app.innerHTML = `${header(t('ex.settings'), title, reroll)}
+  app.innerHTML = `${header(t('ex.settings'), headerTitle(sc), reroll)}
   <p class="gen-info">${esc(info.join(' · '))}</p>
   <div class="gen-staff" id="scStaff"></div>
   ${notesTable(sc)}

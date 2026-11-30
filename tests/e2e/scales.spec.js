@@ -116,3 +116,53 @@ test('scales: melodic minor modes, degrees, chords, random family', async ({ pag
   await expect(page.locator('#reroll')).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('scales: diminished half-whole, degrees faithful to the letters', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openApp(page);
+  await page.click('#trainBtn');
+  await page.click('#goScales');
+  await page.click('[data-sc=family][data-v=melodic]');
+  await page.click('[data-sc=mode][data-v="5"]');
+  // Diminished: two modes; the Locrian ♮9 chosen before does not exist there.
+  await page.click('[data-sc=family][data-v=diminished]');
+  await expect(page.locator('#scModes [data-sc=mode]')).toHaveText([
+    'Ton / demi-ton',
+    'Demi-ton / ton',
+    'Au hasard',
+  ]);
+  await expect(page.locator('[data-sc=mode][data-v="0"]')).toHaveAttribute('aria-checked', 'true');
+  await page.click('[data-sc=mode][data-v="1"]');
+  await page.click('.sc-circle [data-sc=tonic][data-v="0"]');
+  await page.click('[data-sc=dir][data-v=up]');
+  await page.click('#scGo');
+
+  await expect(page.locator('.top-title')).toHaveText('Do demi-ton / ton');
+  await expect(page.locator('.gen-info')).toContainText('Diminuée');
+  await expect(page.locator('#scNotes .sc-note-names td')).toHaveText([
+    'Do',
+    'Ré♭',
+    'Ré♯',
+    'Mi',
+    'Fa♯',
+    'Sol',
+    'La',
+    'Si♭',
+  ]);
+  await expect(page.locator('#scNotes .sc-degrees td')).toHaveText([
+    '1',
+    '♭2',
+    '♯2',
+    '3',
+    '♯4',
+    '5',
+    '6',
+    '♭7',
+  ]);
+  await expect(page.locator('#scChords b')).toHaveText('C7♭9 · C13♭9 · C7♯9');
+  await expect(page.locator('#scStaff .it ellipse')).toHaveCount(9); // eight notes and the octave
+  await page.click('#addTo');
+  await page.click('[data-a=newNote]');
+  await expect(page.locator('.ptoast')).toContainText('Gamme · Do diminuée demi-ton / ton');
+  expect(errors).toEqual([]);
+});

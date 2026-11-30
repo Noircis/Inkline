@@ -41,6 +41,8 @@ const MODE_STEPS = {
   mixolydianB13: [2, 2, 1, 2, 1, 2, 2],
   locrianN9: [2, 1, 2, 1, 2, 2, 2],
   altered: [1, 2, 1, 2, 2, 2, 2],
+  wholeHalf: [2, 1, 2, 1, 2, 1, 2, 1],
+  halfWhole: [1, 2, 1, 2, 1, 2, 1, 2],
 };
 
 /** Name of a spelled note, as letters. */
@@ -48,12 +50,12 @@ const N = (n) => 'CDEFGAB'[n.degree] + (n.acc < 0 ? 'b' : n.acc > 0 ? '#' : '');
 /** Notes of a scale, as letters. */
 const spelled = (tonic, family, mode) => spellScale(tonic, family, mode).notes.map(N).join(' ');
 
-test('every mode of both families on every tonic: the right intervals, from the right note', () => {
+test('every mode of every family on every tonic: the right intervals, from the right note', () => {
   Object.entries(FAMILIES).forEach(([family, f]) =>
     f.modes.forEach((name, mode) =>
       TONICS.forEach((tonic) => {
         const p = pitches({ family, mode, tonic, dir: 'up' });
-        assert.equal(p.length, 8);
+        assert.equal(p.length, MODE_STEPS[name].length + 1);
         assert.equal(p[0] % 12, tonic, `${name} on ${tonic}`);
         assert.deepEqual(steps(p), MODE_STEPS[name], `${name} on ${tonic}`);
       }),
@@ -89,8 +91,8 @@ test('spelling of the melodic minor modes', () => {
   assert.equal(spellScale(11, 'melodic', 2).ks, 5); // G♯ minor
   assert.equal(spelled(5, 'melodic', 3), 'F G A B C D Eb'); // F lydian ♭7
   // Never a double accidental, never more than six in the key signature.
-  Object.keys(FAMILIES).forEach((family) =>
-    [0, 1, 2, 3, 4, 5, 6].forEach((mode) =>
+  Object.entries(FAMILIES).forEach(([family, f]) =>
+    f.modes.forEach((_, mode) =>
       TONICS.forEach((tonic) => {
         const sp = spellScale(tonic, family, mode);
         assert.ok(Math.abs(sp.ks) <= 6);
@@ -203,7 +205,10 @@ test('random family, mode and tonic: drawn from the number, the same each time',
   assert.equal(resolveScale(settings({ mode: 3, tonic: -1, seed: 77 })).mode, 3);
   assert.equal(resolveScale(settings({ family: 'melodic', mode: -1, seed: 5 })).family, 'melodic');
   const drawn = Array.from({ length: 80 }, (_, k) => resolveScale(settings({ family: 'any', seed: k + 1 })));
-  assert.equal(new Set(drawn.map((d) => d.family)).size, 2); // both families
+  assert.equal(new Set(drawn.map((d) => d.family)).size, 3); // every family
+  assert.ok(drawn.filter((d) => d.family === 'diminished').every((d) => d.mode < 2)); // two modes only
+  // A mode the family does not have (Locrian from the major family) is drawn.
+  assert.ok(resolveScale(settings({ family: 'diminished', mode: 6, seed: 3 })).mode < 2);
   assert.equal(new Set(drawn.map((d) => d.mode)).size, 7); // the mode is drawn too
 });
 
@@ -238,4 +243,35 @@ test('sanitizeScale', () => {
     }),
     SCALE_DEFAULTS,
   );
+});
+
+test('diminished scales: degrees faithful to the letters, no key signature', () => {
+  assert.equal(spelled(0, 'diminished', 0), 'C D Eb F Gb Ab A B');
+  assert.equal(spelled(0, 'diminished', 1), 'C Db D# E F# G A Bb'); // ♯2 written D♯
+  assert.equal(spelled(7, 'diminished', 1), 'G Ab A# B C# D E F');
+  [0, 1].forEach((mode) =>
+    TONICS.forEach((tonic) => assert.equal(spellScale(tonic, 'diminished', mode).ks, 0)),
+  );
+  assert.deepEqual(degreeLabels('diminished', 1), ['1', '♭2', '♯2', '3', '♯4', '5', '6', '♭7']);
+  assert.deepEqual(modeChords({ degree: 4, acc: 0 }, 'diminished', 1), ['G7b9', 'G13b9', 'G7#9']);
+  assert.deepEqual(modeChords({ degree: 0, acc: 0 }, 'diminished', 0), ['Co7']);
+  // Eight notes: one octave of eighths fills a measure; D♭ and D♯ share a line.
+  const w = writeScale(settings({ family: 'diminished', mode: 1, tonic: 0, dir: 'up' }));
+  const notes = w.items.filter((it) => !it.r);
+  assert.equal(notes.length, 9);
+  assert.deepEqual(
+    notes.map((it) => [it.s, it.a ?? null]),
+    [
+      [-2, null],
+      [-1, -1],
+      [-1, 1],
+      [0, null],
+      [1, 1],
+      [2, null],
+      [3, null],
+      [4, -1],
+      [5, null],
+    ],
+  );
+  assert.equal(w.names.length, 8);
 });

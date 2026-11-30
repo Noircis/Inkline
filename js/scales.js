@@ -2,8 +2,17 @@
  * @module scales
  * @description
  * **Scales to read and play** (2.19): the modes of the major scale and, since
- * 2.20, of the melodic minor scale, on any tonic, written on a staff. Pure
- * functions.
+ * 2.20, of the melodic minor scale, since 2.21 the two diminished scales, on
+ * any tonic, written on a staff. Pure functions.
+ *
+ * ## Modes as degrees
+ *
+ * A mode is a list of degrees measured against the major scale of its tonic
+ * (`1 ♭2 ♯2 3 ♯4 5 6 ♭7` for the half-whole diminished scale). The degrees
+ * give the sound (semitones), the spelling (the degree's number is the
+ * letter: a ♯2 is written D♯ from C, not E♭) and the line shown under the
+ * staff. A scale may have more than seven notes: the diminished scales have
+ * eight, one letter being used twice.
  *
  * ## Spelling
  *
@@ -24,6 +33,7 @@
  *   (C melodic minor: three flats, A♮ and B♮). When that key signature would
  *   need seven accidentals, the scale is written without one, every
  *   accidental in the staff (G altered: parent A♭ minor).
+ * - **Diminished scales**: no key signature, every accidental in the staff.
  *
  * In the staff, an accidental is written once per measure and position, as a
  * musician would (it holds until the barline).
@@ -60,10 +70,16 @@ const NATURAL = MAJOR;
 const FIFTHS_OF = [0, 2, 4, -1, 1, 3, 5];
 
 /**
- * A family of scales: its parent scale and its modes, from the 1st degree.
+ * A family of scales and its modes.
+ *
+ * The modes of a parent scale (`steps`) are its rotations; a family of
+ * symmetric scales lists the degrees of each mode instead (`degrees`).
+ * `key`: the key signature its modes are written with (see the module header).
  * `chords`: the chords each mode fits, in iReal notation (without root).
  * @typedef {Object} ScaleFamily
- * @property {Array.<number>} steps Semitones of the parent scale.
+ * @property {Array.<number>} [steps] Semitones of the parent scale.
+ * @property {Array.<Array.<string>>} [degrees] Degrees of each mode (`'1'`, `'♭2'`…).
+ * @property {'major'|'minor'|null} key Parent major key, parent minor key, or none.
  * @property {Array.<string>} modes Keys of the modes (translated names: `scales.modes.<key>`).
  * @property {Array.<Array.<string>>} chords
  */
@@ -72,18 +88,33 @@ const FIFTHS_OF = [0, 2, 4, -1, 1, 3, 5];
 export const FAMILIES = Object.freeze({
   major: {
     steps: MAJOR,
+    key: 'major',
     modes: ['ionian', 'dorian', 'phrygian', 'lydian', 'mixolydian', 'aeolian', 'locrian'],
     chords: [['^7', '6'], ['-7'], ['-7', '7susb9'], ['^7#11'], ['7', '7sus'], ['-7', '-7b6'], ['h7']],
   },
   melodic: {
     steps: MELODIC,
+    key: 'minor',
     modes: ['melodicMinor', 'dorianB9', 'lydianAug', 'lydianDom', 'mixolydianB13', 'locrianN9', 'altered'],
     chords: [['-^7', '-69'], ['-7', 'sus4b9'], ['^7#5'], ['7', '7#11'], ['7b13'], ['h7'], ['7alt']],
+  },
+  // 2.21: whole-half (diminished seventh chords) and half-whole (dominants).
+  diminished: {
+    degrees: [
+      ['1', '2', '♭3', '4', '♭5', '♭6', '6', '7'],
+      ['1', '♭2', '♯2', '3', '♯4', '5', '6', '♭7'],
+    ],
+    key: null,
+    modes: ['wholeHalf', 'halfWhole'],
+    chords: [['o7'], ['7b9', '13b9', '7#9']],
   },
 });
 
 /** Families offered, `'any'`: one of them at random. */
-export const SCALE_FAMILIES = Object.freeze(['major', 'melodic', 'any']);
+export const SCALE_FAMILIES = Object.freeze(['major', 'melodic', 'diminished', 'any']);
+
+/** Families drawn by `'any'`. */
+const DRAWN_FAMILIES = SCALE_FAMILIES.filter((f) => f !== 'any');
 
 /** Tonics offered, as pitch classes (0 = C), in circle-of-fifths order: C G D A E B F♯ D♭ A♭ E♭ B♭ F. */
 export const TONICS = Object.freeze([0, 7, 2, 9, 4, 11, 6, 1, 8, 3, 10, 5]);
@@ -98,8 +129,9 @@ export const SCALE_CLEFS = Object.freeze(['treble', 'bass']);
 /**
  * Settings of a scale.
  * @typedef {Object} ScaleSettings
- * @property {'major'|'melodic'|'any'} family Family of the scale, `'any'` at random (2.20).
- * @property {number} mode Index of the mode in its family (0 to 6), or -1 at random.
+ * @property {'major'|'melodic'|'diminished'|'any'} family Family of the scale, `'any'` at random (2.20).
+ * @property {number} mode Index of the mode in its family (0 to 6), or -1 at random. An index the
+ *   family does not have is drawn too.
  * @property {number} tonic Pitch class of the tonic (0 = C), or -1 at random.
  * @property {number} octaves 1, 2 or 3.
  * @property {'up'|'down'|'updown'} dir Up, down, or up and back down.
@@ -153,25 +185,41 @@ export function sanitizeScale(r) {
  * @typedef {Object} SpelledNote
  * @property {number} degree
  * @property {number} acc -1, 0 or 1.
+ * @property {number} offset Letters from the tonic, in the octave (0 to 7): where the note sits
+ *   on the staff.
  * @property {number} [shift] Letters moved to avoid a double accidental (-1 or 1); absent: none.
  */
 
 /**
  * Spelling of a scale.
  * @typedef {Object} ScaleSpelling
- * @property {Array.<SpelledNote>} notes The seven notes, up from the tonic.
+ * @property {Array.<SpelledNote>} notes The notes of one octave (seven or eight), up from the tonic.
  * @property {number} ks Key signature (0 when the scale is written without one).
  */
 
 /**
- * Semitones of a mode, from its tonic.
+ * Degrees of a mode (see the module header): `'1'`, `'♭3'`, `'♯4'`…
  * @param {string} family
  * @param {number} mode
- * @returns {Array.<number>}
+ * @returns {Array.<string>}
  */
-function modeSteps(family, mode) {
-  const steps = FAMILIES[family].steps;
-  return steps.map((_, k) => mod(steps[(mode + k) % 7] - steps[mode], 12));
+export function degreeLabels(family, mode) {
+  const f = FAMILIES[family];
+  if (f.degrees) return f.degrees[mode].slice();
+  return f.steps.map((_, k) => {
+    const alt = mod(f.steps[(mode + k) % 7] - f.steps[mode], 12) - MAJOR[k];
+    return (alt < 0 ? '♭' : alt > 0 ? '♯' : '') + (k + 1);
+  });
+}
+
+/**
+ * A degree as numbers: `'♭3'` → `{num: 3, alt: -1}`.
+ * @param {string} label
+ * @returns {{num: number, alt: number}}
+ */
+function parseDegree(label) {
+  const alt = (label.match(/♯/g) || []).length - (label.match(/♭/g) || []).length;
+  return { num: parseInt(label.replace(/[♭♯]/g, ''), 10), alt };
 }
 
 /**
@@ -191,32 +239,34 @@ function majorKeyOf(n) {
  * @returns {ScaleSpelling}
  */
 export function spellScale(tonic, family, mode) {
-  const steps = modeSteps(family, mode);
-  const parent = (7 - mode) % 7; // degree of the mode holding the parent's tonic
+  const { key: keyKind } = FAMILIES[family];
+  const degrees = degreeLabels(family, mode).map(parseDegree);
+  const parent = (7 - mode) % 7; // note of the mode holding the parent's tonic (7-note modes)
   const options = [];
   for (let degree = 0; degree < 7; degree++) {
     const acc = mod(tonic - NATURAL[degree] + 6, 12) - 6;
     if (Math.abs(acc) > 1) continue;
     let moved = 0;
-    const notes = steps.map((st, k) => {
-      const pc = tonic + st;
-      const dg = (degree + k) % 7;
+    const notes = degrees.map(({ num, alt }) => {
+      const pc = tonic + MAJOR[num - 1] + alt;
+      const dg = (degree + num - 1) % 7;
       const a = mod(pc - NATURAL[dg] + 6, 12) - 6;
-      if (Math.abs(a) <= 1) return { degree: dg, acc: a };
+      if (Math.abs(a) <= 1) return { degree: dg, acc: a, offset: num - 1 };
       // Double accidental: the neighbouring letter (B𝄫 → A, F𝄪 → G).
       moved++;
       const shift = Math.sign(a);
       const near = mod(dg + shift, 7);
-      return { degree: near, acc: mod(pc - NATURAL[near] + 6, 12) - 6, shift };
+      return { degree: near, acc: mod(pc - NATURAL[near] + 6, 12) - 6, offset: num - 1 + shift, shift };
     });
     // Major: the parent major key. Melodic minor: the parent minor key, i.e. the major key a
-    // minor third above its tonic (the parent's 3rd degree).
-    const keyNote = family === 'major' ? notes[parent] : notes[(parent + 2) % 7];
-    const key = majorKeyOf(keyNote);
+    // minor third above its tonic (the parent's 3rd degree). Diminished: none.
+    const keyNote =
+      keyKind === 'major' ? notes[parent] : keyKind === 'minor' ? notes[(parent + 2) % 7] : null;
+    const key = keyNote ? majorKeyOf(keyNote) : 0;
     // A major mode keeps its key signature: another spelling of the tonic has one of at most six.
-    if (family === 'major' && (Math.abs(key) > 6 || keyNote.shift)) continue;
+    if (keyKind === 'major' && (Math.abs(key) > 6 || keyNote.shift)) continue;
     // No key signature beyond six accidentals, nor from a note moved off its letter.
-    const withKey = Math.abs(key) <= 6 && !keyNote.shift;
+    const withKey = !!keyNote && Math.abs(key) <= 6 && !keyNote.shift;
     const ks = withKey ? key : 0; // seven accidentals or more: no key signature
     const written = notes.filter((n) => n.acc !== degreeAcc(n.degree, ks)).length;
     options.push({ notes, ks, written, withKey, moved, tonicAcc: Math.abs(acc), sharp: acc > 0 });
@@ -238,20 +288,6 @@ export function spellScale(tonic, family, mode) {
 }
 
 /**
- * Degree of each note of a mode, measured against the major scale of its
- * tonic: `'1'`, `'♭3'`, `'♯4'`…
- * @param {string} family
- * @param {number} mode
- * @returns {Array.<string>}
- */
-export function degreeLabels(family, mode) {
-  return modeSteps(family, mode).map((st, k) => {
-    const alt = st - MAJOR[k];
-    return (alt < 0 ? '♭' : alt > 0 ? '♯' : '') + (k + 1);
-  });
-}
-
-/**
  * Chords a mode fits, rooted on its tonic, in iReal notation (`'G7alt'`).
  * @param {SpelledNote} tonic Spelled tonic.
  * @param {string} family
@@ -270,8 +306,10 @@ export function modeChords(tonic, family, mode) {
  */
 export function resolveScale(s) {
   const rnd = mulberry32(s.seed * 104729 + 17);
-  const family = s.family === 'any' ? (rnd() < 0.5 ? 'major' : 'melodic') : s.family || 'major';
-  const mode = s.family !== 'any' && s.mode >= 0 ? s.mode : Math.floor(rnd() * 7);
+  const family =
+    s.family === 'any' ? DRAWN_FAMILIES[Math.floor(rnd() * DRAWN_FAMILIES.length)] : s.family || 'major';
+  const count = FAMILIES[family].modes.length;
+  const mode = s.family !== 'any' && s.mode >= 0 && s.mode < count ? s.mode : Math.floor(rnd() * count);
   const tonic = s.tonic >= 0 ? s.tonic : TONICS[Math.floor(rnd() * TONICS.length)];
   return { family, mode, tonic };
 }
@@ -369,14 +407,17 @@ export function writeScale(s) {
   const { family, mode, tonic } = resolveScale(s);
   const { notes, ks } = spellScale(tonic, family, mode);
   const low = lowestTonic(s.clef, notes[0].degree, s.octaves, s.height);
-  const up = Array.from({ length: 7 * s.octaves + 1 }, (_, k) => k);
+  // Every note of every octave, then the tonic on top: position on the staff and accidental.
+  const up = [];
+  for (let o = 0; o < s.octaves; o++)
+    notes.forEach((n) => up.push({ s: low + 7 * o + n.offset, acc: n.acc }));
+  up.push({ s: low + 7 * s.octaves, acc: notes[0].acc });
   const order =
     s.dir === 'up' ? up : s.dir === 'down' ? up.slice().reverse() : [...up, ...up.slice(0, -1).reverse()];
   const triplet = s.rhythm === '8t';
   const d = s.rhythm === 'q' ? 'q' : '8';
-  const at = (k) => low + k + (notes[k % 7].shift || 0);
-  const items = order.map((k) => (triplet ? { d, s: at(k), tup: true } : { d, s: at(k) }));
-  const accs = order.map((k) => notes[k % 7].acc);
+  const items = order.map((n) => (triplet ? { d, s: n.s, tup: true } : { d, s: n.s }));
+  const accs = order.map((n) => n.acc);
   const len = s.rhythm === 'q' ? 1 : triplet ? 1 / 3 : 0.5;
   items.push(...fillRests((order.length * len) % 4, triplet));
   writeAccidentals(items, accs, s.clef, ks);

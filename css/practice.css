@@ -683,9 +683,12 @@
   font-size: 20px;
 }
 
-/* Scales (2.19). Modes: four per row. */
+/* Scales (2.19). Modes: four per row; families (2.21): two per row. */
 .sc-modes {
   grid-template-columns: repeat(4, 1fr);
+}
+.sc-families {
+  grid-template-columns: repeat(2, 1fr);
 }
 .sc-select {
   width: 100%;
