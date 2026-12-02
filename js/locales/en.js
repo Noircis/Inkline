@@ -437,6 +437,8 @@ export default {
   opt: {
     about: 'About',
     autoFold: 'Collapse long blocks automatically',
+    sizes: { l: 'Large', m: 'Normal', s: 'Small', xl: 'Extra large' },
+    staffSize: 'Staff size',
     autoFoldHint: 'Staves, rhythms and charts of {min} lines or more: only the first {n} are shown',
     backupDaysAgo: { one: 'Last backup: {n} day ago', other: 'Last backup: {n} days ago' },
     backupFile: 'inkline-notebook',

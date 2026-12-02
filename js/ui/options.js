@@ -46,6 +46,9 @@ import { APP_VERSION, readFile, metroButton } from './common.js';
 import { registerScreen, renderScreen, openNote, backToList } from './nav.js';
 import { openFolderSheet } from './folder-sheet.js';
 import { FOLD_MIN_LINES, FOLD_PREVIEW_LINES } from './fold.js';
+import { STAFF_SIZES, STAFF_SIZE_DEFAULT, staffWidth } from './staff-size.js';
+import { staffSvg } from '../render-staff.js';
+import { exampleNote } from '../model.js';
 
 /** Number of days without a backup before showing the reminder. */
 const BACKUP_REMINDER_DAYS = 30;
@@ -174,9 +177,13 @@ function bindLanguage() {
  */
 function displayHtml(meta) {
   const current = meta.listView || 'cards';
+  const size = meta.staffSize || STAFF_SIZE_DEFAULT;
   return `<section class="opt">
     <h2 class="eyebrow" id="viewLbl">${esc(t('opt.display'))}</h2>
     <div class="seg" role="radiogroup" aria-labelledby="viewLbl">${LIST_VIEWS.map((v) => `<button type="button" role="radio" data-view="${v.key}" aria-checked="${v.key === current}">${VIEW_ICONS[v.key]}<span>${esc(t('listView.' + v.key))}</span></button>`).join('')}</div>
+    <h3 class="opt-sub" id="sizeLbl">${esc(t('opt.staffSize'))}</h3>
+    <div class="seg seg-sm seg4" role="radiogroup" aria-labelledby="sizeLbl">${STAFF_SIZES.map((x) => `<button type="button" role="radio" data-size="${x.key}" aria-checked="${x.key === size}"><span>${esc(t('opt.sizes.' + x.key))}</span><small>${Math.round(x.zoom * 100)} %</small></button>`).join('')}</div>
+    <div class="opt-group opt-pad staff-preview" id="sizePreview" aria-hidden="true"></div>
     <div class="opt-group opt-gap">
       <label class="opt-row" for="optFold"><span>${esc(t('opt.autoFold'))}<small>${esc(t('opt.autoFoldHint', { min: FOLD_MIN_LINES, n: FOLD_PREVIEW_LINES }))}</small></span><input type="checkbox" class="switch" id="optFold"${meta.autoFold ? ' checked' : ''}></label>
     </div>
@@ -241,6 +248,20 @@ function bindDisplay() {
       app.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     };
   });
+  // Staff size (2.24): stored at once, shown on the example staff.
+  const preview = /** @type {HTMLElement} */ (app.querySelector('#sizePreview'));
+  const sample = exampleNote().blocks[1];
+  const drawPreview = () => {
+    preview.innerHTML = staffSvg(sample, staffWidth(preview)).svg;
+  };
+  app.querySelectorAll('[data-size]').forEach((b) => {
+    b.onclick = () => {
+      setMeta({ staffSize: b.dataset.size === STAFF_SIZE_DEFAULT ? undefined : b.dataset.size });
+      app.querySelectorAll('[data-size]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+      drawPreview();
+    };
+  });
+  requestAnimationFrame(drawPreview);
   const fold = /** @type {HTMLInputElement} */ (app.querySelector('#optFold'));
   fold.onchange = () => setMeta({ autoFold: fold.checked || undefined });
 }

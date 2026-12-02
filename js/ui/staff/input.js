@@ -50,6 +50,7 @@ import { closeChord } from './chord.js';
 import { openPartMenu } from './part-menu.js';
 import { partView } from '../../parts.js';
 import { toggleHead, moveHeads, copyHeads } from '../../noteheads.js';
+import { drawnScale } from '../staff-size.js';
 
 /** Width (px) of the clef zone, at the start of each line: a tap there opens the staff menu. */
 const CLEF_ZONE = 30;
@@ -145,7 +146,8 @@ function setStep(b, h, s) {
 
 /**
  * Where a tap lands: line, staff, item touched, insertion zones. Redoes the
- * layout with the same width, staff and cursor as the render.
+ * layout with the same width, staff and cursor as the render; `x` and `y` are
+ * in layout units (the staff may be drawn larger, see ui/staff-size).
  * @param {module:model~StaffBlock} block The whole block.
  * @param {HTMLElement} wrap
  * @param {number} cx X in the window.
@@ -153,12 +155,14 @@ function setStep(b, h, s) {
  */
 function hitTest(block, wrap, cx, cy) {
   const r = wrap.getBoundingClientRect();
-  const x = cx - r.left;
-  const y = cy - r.top;
+  const W = wrap._W || wrap.clientWidth;
+  const zoom = drawnScale(wrap, W);
+  const x = (cx - r.left) / zoom;
+  const y = (cy - r.top) / zoom;
   const write = state.mode === 'write';
   const ka = activePart(block);
   const b = partView(block, ka);
-  const L = layout(block, wrap._W || wrap.clientWidth, true, write ? state.cursor : null, ka);
+  const L = layout(block, W, true, write ? state.cursor : null, ka);
   const { sys: si, k } = bandAt(L, y);
   const g = geom(L, si);
   const mine = k === ka;
@@ -173,7 +177,7 @@ function hitTest(block, wrap, cx, cy) {
     (L.appendGap ? Math.abs(x - L.appendX) <= half : x >= L.appendX - 14);
   const inInsert = mine && L.insertX != null && si === L.insertSys && Math.abs(x - L.insertX) <= half;
   const onClef = x < L.left + CLEF_ZONE;
-  return { x, y, top: r.top, L, g, k, mine, onClef, hit, inAppend, inInsert };
+  return { x, y, top: r.top, zoom, L, g, k, mine, onClef, hit, inAppend, inInsert };
 }
 
 /**
@@ -320,7 +324,7 @@ export function selectPart(block, k) {
  * @param {number} W Render width.
  * @returns {string} HTML of the overlays (empty if none).
  */
-export function dragZonesHtml(block, W) {
+export function dragZonesHtml(block, W, zoom = 1) {
   if (state.activeId !== block.id || state.input.stack) return '';
   const ka = activePart(block);
   const b = partView(block, ka);
@@ -329,7 +333,7 @@ export function dragZonesHtml(block, W) {
   const L = layout(block, W, true, write ? state.cursor : null, ka);
   const band = L.parts[ka];
   const zone = (sys, x0, x1) =>
-    `<div class="drag-zone" style="left:${Math.max(0, x0)}px;top:${sys * L.SH + band.off}px;width:${Math.max(0, Math.min(W, x1) - Math.max(0, x0))}px;height:${band.H}px"></div>`;
+    `<div class="drag-zone" style="left:${zoom * Math.max(0, x0)}px;top:${zoom * (sys * L.SH + band.off)}px;width:${zoom * Math.max(0, Math.min(W, x1) - Math.max(0, x0))}px;height:${zoom * band.H}px"></div>`;
   const half = INSERT_GAP / 2 + 2;
   if (write) {
     if (L.insertX != null) return zone(L.insertSys, L.insertX - half, L.insertX + half);
@@ -430,7 +434,16 @@ export function bindStaffInput(n, block, wrap) {
       if (h < 0) return;
       // Rest, tied note (pitch imposed), rhythm line: nothing to drag.
       movable = !b.items[h].r && !ht.L.rh && !tie;
-      drag = { h, g: ht.g, top: ht.top, id: e.pointerId, s: b.items[h].s, start: b.items[h].s, fresh: true };
+      drag = {
+        h,
+        g: ht.g,
+        top: ht.top,
+        zoom: ht.zoom,
+        id: e.pointerId,
+        s: b.items[h].s,
+        start: b.items[h].s,
+        fresh: true,
+      };
     } else {
       if (ht.hit < 0) return;
       h = chainStart(b.items, ht.hit);
@@ -438,7 +451,16 @@ export function bindStaffInput(n, block, wrap) {
       movable = true;
       consumed = true;
       pushSnapshot(n);
-      drag = { h, g: ht.g, top: ht.top, id: e.pointerId, s: b.items[h].s, start: b.items[h].s, fresh: false };
+      drag = {
+        h,
+        g: ht.g,
+        top: ht.top,
+        zoom: ht.zoom,
+        id: e.pointerId,
+        s: b.items[h].s,
+        start: b.items[h].s,
+        fresh: false,
+      };
       moveTo(stepFromY(ht.g, ht.y));
       audio.previewItem(b, h);
     }
@@ -470,7 +492,7 @@ export function bindStaffInput(n, block, wrap) {
 
   wrap.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
-    if (moveTo(stepFromY(drag.g, e.clientY - drag.top))) audio.previewItem(b, drag.h);
+    if (moveTo(stepFromY(drag.g, (e.clientY - drag.top) / drag.zoom))) audio.previewItem(b, drag.h);
     showTip(pitchName(b.clef, drag.s, b.items[drag.h].a, b.ks), e.clientX, e.clientY);
   });
 

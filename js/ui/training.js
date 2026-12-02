@@ -21,6 +21,7 @@ import { t } from '../i18n.js';
 import { app } from './state.js';
 import { esc } from '../util.js';
 import { staffSvg } from '../render-staff.js';
+import { staffWidth } from './staff-size.js';
 import { placementSeries, seriesBlock, meterOf, slotsOf, startGlyphs, startLabel } from '../placements.js';
 import * as audio from '../audio.js';
 import { registerScreen, backToList } from './nav.js';
@@ -244,7 +245,7 @@ function draw(id) {
   const sec = sections.get(id);
   const el = /** @type {HTMLElement} */ (app.querySelector(`[data-drill="${id}"]`));
   if (!sec || !el) return;
-  const W = Math.max(220, el.clientWidth || 300);
+  const W = staffWidth(el);
   el.innerHTML = staffSvg(sec.block, W).svg;
   el._W = W;
   refreshMeasureSelect(el);

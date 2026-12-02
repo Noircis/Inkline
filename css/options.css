@@ -104,3 +104,20 @@
 .opt .status {
   margin: 6px 2px 0;
 }
+
+/* Staff size (2.24) */
+.opt-sub {
+  margin: 14px 0 6px 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.seg.seg4 {
+  grid-template-columns: repeat(4, 1fr);
+  margin-bottom: 8px;
+}
+.staff-preview svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}

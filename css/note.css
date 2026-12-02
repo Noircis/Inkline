@@ -153,8 +153,12 @@
   user-select: none;
   -webkit-user-select: none;
 }
-.staff-wrap svg {
+.staff-wrap svg,
+.drill-staff svg {
+  /* Laid out narrower when the staves are larger (2.24): drawn at full width. */
   display: block;
+  width: 100%;
+  height: auto;
 }
 .tools {
   display: none;

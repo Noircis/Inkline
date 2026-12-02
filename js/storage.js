@@ -562,6 +562,7 @@ function mergePractice(practice, d) {
  * @property {number} [dataVersion] Version of the local data format (2 since 2.0).
  * @property {'idb'} [storage] Present once the notebook has been migrated to IndexedDB (2.1).
  * @property {boolean} [autoFold] "Collapse long blocks automatically" option (2.2).
+ * @property {'s'|'l'|'xl'} [staffSize] Size of the staves (2.24); absent: normal.
  * @property {module:storage~DrillSettings} [drill] Last settings of Rhythm practice (2.3).
  * @property {module:storage~GenSettings} [gen] Last settings of random exercises (2.8).
  * @property {module:random-grid~RandomGridSettings} [rgrid] Last settings of random chord charts (2.18).
@@ -755,6 +756,7 @@ export function getMeta() {
       dataVersion: num(m.dataVersion),
       storage: m.storage === 'idb' ? 'idb' : undefined,
       autoFold: m.autoFold === true ? true : undefined,
+      staffSize: ['s', 'l', 'xl'].includes(m.staffSize) ? m.staffSize : undefined,
       drill: drillOf(m.drill),
       gen: genOf(m.gen),
       rgrid: sanitizeRandomGrid(m.rgrid),

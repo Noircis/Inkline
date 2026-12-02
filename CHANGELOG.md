@@ -4,6 +4,17 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.24.0] - 2026-12-02
+
+### Added
+
+- **Staff size**, in Settings > Display: Small (85 %), Normal, Large (120 %), Extra large (140 %), with a live preview on the example staff. Larger staves hold fewer measures per line, so nothing goes past the edge of the screen. It applies to every staff and rhythm line: notes, Placements, random exercises, scales, practice items. Chord charts keep their size.
+
+### Technical
+
+- New `ui/staff-size.js`: a staff is laid out narrower than its box (`staffWidth`), then drawn at the box's width by CSS. Taps, drags and the drag zones convert between screen pixels and layout units with the drawn scale (`drawnScale`).
+- Stored in the metadata (`staffSize`, absent for Normal).
+
 ## [2.23.0] - 2026-12-02
 
 ### Added

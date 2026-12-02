@@ -23,6 +23,7 @@ import { getMeta, setMeta } from '../storage.js';
 import { INSTRUMENTS } from '../model.js';
 import { noteName } from '../pitch.js';
 import { staffSvg } from '../render-staff.js';
+import { staffWidth } from './staff-size.js';
 import { newSeed } from '../exercise.js';
 import { meterOf } from '../placements.js';
 import { chordParts } from '../chords.js';
@@ -449,6 +450,6 @@ function play() {
 function draw() {
   const el = /** @type {HTMLElement} */ (app.querySelector('#scStaff'));
   if (!el || !block) return;
-  const W = Math.max(220, Math.round((el.clientWidth || 300) / 1.15));
+  const W = staffWidth(el, 1.15);
   el.innerHTML = staffSvg(block, W).svg;
 }

@@ -124,6 +124,7 @@ js/
                       input (taps, modes, chord mode), palette, bars, chord,
                       part-menu (staff menu), shared (common base)
     grid-ui.js        chart block: input, palette, iReal panel
+    staff-size.js     staff size chosen in Settings: layout width, drawn scale
     options.js        Settings screen: language, display, folders, backup, import, iReal, about
     list-view.js      list displays: Cards, Mosaic, List
 tests/                unit tests of the pure modules

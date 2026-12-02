@@ -20,6 +20,7 @@ import { app } from './state.js';
 import { esc } from '../util.js';
 import { getMeta, setMeta, GEN_DEFAULTS } from '../storage.js';
 import { staffSvg } from '../render-staff.js';
+import { staffWidth } from './staff-size.js';
 import { seriesBlock, meterOf, slotsOf, startGlyphs, startLabel } from '../placements.js';
 import { generateExercise, candidates, newSeed } from '../exercise.js';
 import * as audio from '../audio.js';
@@ -309,7 +310,7 @@ function play(extra = {}, done = () => {}) {
 function draw() {
   const el = /** @type {HTMLElement} */ (app.querySelector('#genStaff'));
   if (!el || !block) return;
-  const W = Math.max(220, Math.round((el.clientWidth || 300) / 1.15));
+  const W = staffWidth(el, 1.15);
   el.innerHTML = staffSvg(block, W).svg;
   el._W = W;
   refreshMeasureSelect(el);

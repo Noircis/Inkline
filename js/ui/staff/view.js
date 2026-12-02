@@ -19,6 +19,7 @@ import { changeInstrument } from '../../transpose.js';
 import { partsOf, partView, setKey, setPartClef, PARTS_MAX } from '../../parts.js';
 import { chainEnd } from '../../measure-fit.js';
 import { staffSvg } from '../../render-staff.js';
+import { staffWidth } from '../staff-size.js';
 import { layout } from '../../layout.js';
 import { pushSnapshot } from '../../history.js';
 import * as audio from '../../audio.js';
@@ -289,7 +290,7 @@ export function redrawStaff(id) {
   if (!b || b.type !== 'staff') return;
   const wrap = /** @type {HTMLElement} */ (app.querySelector(`[data-staff="${CSS.escape(id)}"]`));
   if (!wrap) return;
-  const W = Math.max(220, wrap.clientWidth || 300);
+  const W = staffWidth(wrap);
   const isAct = state.activeId === id;
   const write = isAct && state.mode === 'write';
   const part = activePart(b);
@@ -313,7 +314,7 @@ export function redrawStaff(id) {
       cursor: write,
       insertAt: write ? state.cursor : null,
       maxSystems: folded ? FOLD_PREVIEW_LINES : undefined,
-    }).svg + (folded ? '' : dragZonesHtml(b, W));
+    }).svg + (folded ? '' : dragZonesHtml(b, W, wrap.clientWidth ? wrap.clientWidth / W : 1));
   applyFold(wrap, b, lines, folded);
   wrap._W = W;
   const el = wrap.closest('.block');

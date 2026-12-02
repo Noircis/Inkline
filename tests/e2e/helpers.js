@@ -46,8 +46,13 @@ export async function staffPoint(page, what) {
     const b = blockById(state.activeId);
     const wrap = document.querySelector(`[data-staff="${b.id}"]`);
     const r = wrap.getBoundingClientRect();
+    // The staff may be drawn larger than its layout (staff size, 2.24).
+    const z = wrap.querySelector('svg').getBoundingClientRect().width / wrap._W;
     const L = layout(b, wrap._W, true, state.mode === 'write' ? state.cursor : null, state.part);
-    const at = (sys, x, k = L.part) => ({ x: r.left + x, y: r.top + yOfStep(L, geom(L, sys, k), w.s ?? 4) });
+    const at = (sys, x, k = L.part) => ({
+      x: r.left + z * x,
+      y: r.top + z * yOfStep(L, geom(L, sys, k), w.s ?? 4),
+    });
     if (w.t === 'clef') return at(0, L.left + 12, w.k ?? L.part);
     if (w.t === 'staff') return at(0, L.systems[0].start + 4, w.k);
     // The add zone is narrow when other staves go further: aim at its middle.
