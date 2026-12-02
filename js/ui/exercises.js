@@ -82,90 +82,100 @@ const stepper = (key, label, value) =>
   `<span class="stepper" role="group" aria-label="${esc(label)}"><button type="button" class="btn" data-step="${key}" data-d="-1" aria-label="${esc(label + ' : ' + t('ex.less'))}">&minus;</button><output id="v_${key}">${value}</output><button type="button" class="btn" data-step="${key}" data-d="1" aria-label="${esc(label + ' : ' + t('ex.more'))}">+</button></span>`;
 
 /**
- * Settings screen.
+ * HTML of the settings screen.
+ * @param {Object} g Settings of the generator.
+ * @param {Object} m Time signature (see `meterOf`).
+ * @returns {string}
  */
-function renderGen() {
-  audio.stop();
-  hideAllPalettes();
-  const g = gen();
-  const m = meterOf(g.meter);
+function genHtml(g, m) {
   const starts = new Set(startsFor(m));
-  app.innerHTML = `${header(t('home.training'), t('ex.title'))}
+  const lengths = [1, 2, 4]
+    .map(
+      (n) =>
+        `<button type="button" role="radio" data-len="${n}" aria-checked="${n === g.measures}">${esc(t('train.bars', { n }))}</button>`,
+    )
+    .join('');
+  const firsts = Array.from(
+    { length: slotsOf(m) },
+    (_, p) =>
+      `<button type="button" data-start="${p}" aria-pressed="${starts.has(p)}" aria-label="Sur ${esc(startLabel(p, m))}"><span class="mus" aria-hidden="true">${startGlyphs(p, m)}</span></button>`,
+  ).join('');
+  return `${header(t('home.training'), t('ex.title'))}
   <section class="opt">
     <h2 class="eyebrow">${esc(t('staff.time'))}</h2>
     ${meterChips(m.key)}
     <h2 class="eyebrow">${esc(t('ex.length'))}</h2>
-    <div class="seg seg-sm" role="radiogroup" aria-label="${esc(t('ex.length'))}">${[1, 2, 4]
-      .map(
-        (n) =>
-          `<button type="button" role="radio" data-len="${n}" aria-checked="${n === g.measures}">${esc(t('train.bars', { n }))}</button>`,
-      )
-      .join('')}</div>
+    <div class="seg seg-sm" role="radiogroup" aria-label="${esc(t('ex.length'))}">${lengths}</div>
     <h2 class="eyebrow">${esc(t('train.notesPerBar'))}</h2>
     <div class="drill-row gen-range"><span class="drill-lbl">${esc(t('ex.from'))}</span>${stepper('min', t('ex.atLeast'), g.min)}<span class="drill-lbl">${esc(t('ex.to'))}</span>${stepper('max', t('ex.atMost'), g.max)}</div>
     <h2 class="eyebrow">${esc(t('ex.firstNote'))}</h2>
-    <div class="starts" role="group" aria-label="${esc(t('ex.firstNoteLabel'))}">${Array.from(
-      { length: slotsOf(m) },
-      (_, p) =>
-        `<button type="button" data-start="${p}" aria-pressed="${starts.has(p)}" aria-label="Sur ${esc(startLabel(p, m))}"><span class="mus" aria-hidden="true">${startGlyphs(p, m)}</span></button>`,
-    ).join('')}</div>
+    <div class="starts" role="group" aria-label="${esc(t('ex.firstNoteLabel'))}">${firsts}</div>
     <p class="hint" id="startsHint" hidden>${esc(t('ex.keepOne'))}</p>
     <p class="hint" id="fewHint" hidden></p>
     <h2 class="eyebrow">${esc(t('train.subdivision'))}</h2>
     ${subdivisionSeg()}
     <button type="button" class="btn primary wide" id="genGo">${esc(t('ex.generate'))}</button>
   </section>`;
+}
 
+/**
+ * "From" and "to" notes per bar after a − or +: within 1 to `n`, "from"
+ * never beyond "to".
+ * @param {{min: number, max: number}} range
+ * @param {'min'|'max'} which Stepper pressed.
+ * @param {number} d −1 or +1.
+ * @param {number} n Slots in a bar.
+ * @returns {{min: number, max: number}}
+ */
+function steppedRange({ min, max }, which, d, n) {
+  if (which === 'min') {
+    min = Math.max(1, Math.min(n, min + d));
+    return { min, max: Math.max(max, min) };
+  }
+  max = Math.max(1, Math.min(n, max + d));
+  return { min: Math.min(min, max), max };
+}
+
+/**
+ * Settings screen.
+ */
+function renderGen() {
+  audio.stop();
+  hideAllPalettes();
+  const m = meterOf(gen().meter);
+  app.innerHTML = genHtml(gen(), m);
   app.querySelector('#back').addEventListener('click', backToList);
-  app.querySelectorAll('[data-meter]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const nm = meterOf(/** @type {HTMLElement} */ (b).dataset.meter);
-      const n = slotsOf(nm);
-      const min = Math.min(gen().min, n);
-      updateGen({ meter: nm.key, min, max: Math.max(min, Math.min(gen().max, n)) });
-      renderGen();
-    }),
-  );
-  app.querySelectorAll('[data-len]').forEach((b) =>
-    b.addEventListener('click', () => {
-      updateGen({ measures: Number(/** @type {HTMLElement} */ (b).dataset.len) });
-      updateFewHint();
-      app.querySelectorAll('[data-len]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-    }),
-  );
-  app.querySelectorAll('[data-step]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const el = /** @type {HTMLElement} */ (b);
-      const n = slotsOf(m);
-      let { min, max } = gen();
-      const d = Number(el.dataset.d);
-      if (el.dataset.step === 'min') {
-        min = Math.max(1, Math.min(n, min + d));
-        max = Math.max(max, min); // "from" never goes beyond "to"
-      } else {
-        max = Math.max(1, Math.min(n, max + d));
-        min = Math.min(min, max);
-      }
-      updateGen({ min, max });
-      updateFewHint();
-      app.querySelector('#v_min').textContent = String(min);
-      app.querySelector('#v_max').textContent = String(max);
-    }),
-  );
-  app.querySelectorAll('[data-start]').forEach((b) =>
-    b.addEventListener('click', () => {
-      const p = Number(/** @type {HTMLElement} */ (b).dataset.start);
-      const set = new Set(startsFor(m));
-      if (set.has(p)) set.delete(p);
-      else set.add(p);
-      const hint = /** @type {HTMLElement} */ (app.querySelector('#startsHint'));
-      hint.hidden = set.size > 0;
-      if (!set.size) return;
-      updateGen({ starts: { ...gen().starts, [m.key]: [...set].sort((a, b2) => a - b2) } });
-      updateFewHint();
-      b.setAttribute('aria-pressed', String(set.has(p)));
-    }),
-  );
+  const on = (sel, fn) => app.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)));
+  on('[data-meter]', (b) => {
+    const nm = meterOf(b.dataset.meter);
+    const n = slotsOf(nm);
+    const min = Math.min(gen().min, n);
+    updateGen({ meter: nm.key, min, max: Math.max(min, Math.min(gen().max, n)) });
+    renderGen();
+  });
+  on('[data-len]', (b) => {
+    updateGen({ measures: Number(b.dataset.len) });
+    updateFewHint();
+    app.querySelectorAll('[data-len]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+  });
+  on('[data-step]', (b) => {
+    const r = steppedRange(gen(), b.dataset.step, Number(b.dataset.d), slotsOf(m));
+    updateGen(r);
+    updateFewHint();
+    app.querySelector('#v_min').textContent = String(r.min);
+    app.querySelector('#v_max').textContent = String(r.max);
+  });
+  on('[data-start]', (b) => {
+    const p = Number(b.dataset.start);
+    const set = new Set(startsFor(m));
+    if (set.has(p)) set.delete(p);
+    else set.add(p);
+    /** @type {HTMLElement} */ (app.querySelector('#startsHint')).hidden = set.size > 0;
+    if (!set.size) return; // at least one first note stays
+    updateGen({ starts: { ...gen().starts, [m.key]: [...set].sort((x, y) => x - y) } });
+    updateFewHint();
+    b.setAttribute('aria-pressed', String(set.has(p)));
+  });
   updateFewHint();
   app.querySelector('#genGo').addEventListener('click', () => {
     updateGen({ seed: newSeed() });

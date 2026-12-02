@@ -375,6 +375,60 @@ function showTip(text, cx = 0, cy = 0) {
 }
 
 /**
+ * A note being dragged.
+ * @typedef {Object} Drag
+ * @property {number} h Index of the note.
+ * @property {Object} g Geometry of its staff (frozen for the gesture).
+ * @property {number} top Top of the staff on screen when the gesture began.
+ * @property {number} zoom Drawn scale of the staff.
+ * @property {number} id Pointer.
+ * @property {number} s Current position.
+ * @property {number} start Position at the start.
+ * @property {boolean} fresh Note just written (its undo is already taken).
+ */
+
+/**
+ * Write mode, finger down: writes a note at the cursor (or at the end), which
+ * can then be dragged, unless it cannot move (rest, tied note, rhythm line).
+ * @param {module:model~Note} n
+ * @param {module:model~StaffBlock} block
+ * @param {module:model~StaffBlock} b Staff edited.
+ * @param {Object} ht Hit test of the tap.
+ * @returns {{drag: ?Object, consumed: boolean}} `consumed`: the click that follows is ignored.
+ */
+function writeGesture(n, block, b, ht) {
+  const at = ht.inInsert
+    ? state.cursor
+    : ht.hit < 0 && ht.inAppend && state.cursor == null
+      ? b.items.length
+      : null;
+  if (at == null) return { drag: null, consumed: false };
+  const tie = state.input.tie && !state.input.rest;
+  const h = insertNote(n, b, ht.L, ht.g, ht.y, at);
+  hooks.redraw(block.id);
+  if (h < 0 || b.items[h].r || ht.L.rh || tie) return { drag: null, consumed: true };
+  const s = b.items[h].s;
+  return { drag: { h, g: ht.g, top: ht.top, zoom: ht.zoom, s, start: s, fresh: true }, consumed: true };
+}
+
+/**
+ * Edit mode, finger down on the selected note: it can be dragged (one undo
+ * for the whole gesture).
+ * @param {module:model~Note} n
+ * @param {module:model~StaffBlock} b Staff edited.
+ * @param {Object} ht Hit test of the tap.
+ * @returns {{drag: ?Object, consumed: boolean}}
+ */
+function editGesture(n, b, ht) {
+  if (ht.hit < 0) return { drag: null, consumed: false };
+  const h = chainStart(b.items, ht.hit);
+  if (state.sel !== h || b.items[h].r || ht.L.rh) return { drag: null, consumed: false };
+  pushSnapshot(n);
+  const s = b.items[h].s;
+  return { drag: { h, g: ht.g, top: ht.top, zoom: ht.zoom, s, start: s, fresh: false }, consumed: true };
+}
+
+/**
  * Wires touch on a staff's area: note dragging (2.8.2) and simple taps
  * ({@link staffTap}).
  *
@@ -401,7 +455,10 @@ function showTip(text, cx = 0, cy = 0) {
 export function bindStaffInput(n, block, wrap) {
   /** The staff being edited, seen as a block (it may change between gestures). */
   let b = block;
-  /** Gesture in progress. */
+  /**
+   * Gesture in progress.
+   * @type {?Drag}
+   */
   let drag = null;
   /** The `click` following a gesture must not be handled a second time. */
   let consumed = false;
@@ -418,62 +475,21 @@ export function bindStaffInput(n, block, wrap) {
     const ht = hitTest(block, wrap, e.clientX, e.clientY);
     // Another staff, or a clef: handled by the tap (see staffTap).
     if (!ht.mine || ht.onClef) return;
-    let h;
-    let movable;
-    if (state.mode === 'write') {
-      const at = ht.inInsert
-        ? state.cursor
-        : ht.hit < 0 && ht.inAppend && state.cursor == null
-          ? b.items.length
-          : null;
-      if (at == null) return;
-      const tie = state.input.tie && !state.input.rest;
-      h = insertNote(n, b, ht.L, ht.g, ht.y, at);
-      consumed = true;
-      hooks.redraw(block.id);
-      if (h < 0) return;
-      // Rest, tied note (pitch imposed), rhythm line: nothing to drag.
-      movable = !b.items[h].r && !ht.L.rh && !tie;
-      drag = {
-        h,
-        g: ht.g,
-        top: ht.top,
-        zoom: ht.zoom,
-        id: e.pointerId,
-        s: b.items[h].s,
-        start: b.items[h].s,
-        fresh: true,
-      };
-    } else {
-      if (ht.hit < 0) return;
-      h = chainStart(b.items, ht.hit);
-      if (state.sel !== h || b.items[h].r || ht.L.rh) return;
-      movable = true;
-      consumed = true;
-      pushSnapshot(n);
-      drag = {
-        h,
-        g: ht.g,
-        top: ht.top,
-        zoom: ht.zoom,
-        id: e.pointerId,
-        s: b.items[h].s,
-        start: b.items[h].s,
-        fresh: false,
-      };
+    const start = state.mode === 'write' ? writeGesture(n, block, b, ht) : editGesture(n, b, ht);
+    consumed = start.consumed;
+    if (!start.drag) return;
+    drag = { ...start.drag, id: e.pointerId };
+    if (!drag.fresh) {
+      // Edit mode: the selected note jumps under the finger.
       moveTo(stepFromY(ht.g, ht.y));
-      audio.previewItem(b, h);
-    }
-    if (!movable) {
-      drag = null;
-      return;
+      audio.previewItem(b, drag.h);
     }
     try {
       wrap.setPointerCapture(e.pointerId);
     } catch {
       /* pointer already released */
     }
-    showTip(pitchName(b.clef, drag.s, b.items[h].a, b.ks), e.clientX, e.clientY);
+    showTip(pitchName(b.clef, drag.s, b.items[drag.h].a, b.ks), e.clientX, e.clientY);
   });
 
   /**

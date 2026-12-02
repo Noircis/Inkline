@@ -109,6 +109,93 @@ const key = (label, attrs, cls = '', aria = '') =>
   `<button type="button" class="ck-k${cls ? ' ' + cls : ''}" ${attrs}${aria ? ` aria-label="${esc(aria)}"` : ''}>${label}</button>`;
 
 /**
+ * Rows of quality keys: the common ones, or the detail (extensions,
+ * alterations); the ⋯ key switches.
+ * @param {boolean} detail
+ * @returns {Array.<string>}
+ */
+function colorRowsHtml(detail) {
+  if (detail)
+    return DETAIL.map(
+      (r, k) =>
+        r.map(([l, v]) => key(esc(l), `data-ck="add" data-v="${esc(v)}"`)).join('') +
+        (k === 0 ? key('⋯', 'data-ck="more"', 'ck-more on', t('ck.common')) : ''),
+    );
+  return COLORS.map(
+    (r, k) =>
+      r.map(([l, v]) => key(esc(l), `data-ck="qual" data-v="${esc(v)}"`, 'ck-q')).join('') +
+      (k === 1 ? key('⋯', 'data-ck="more"', 'ck-more', t('ck.detail')) : ''),
+  );
+}
+
+/**
+ * Bottom row: bass, chart symbols (N.C., simile, space), erase, text field,
+ * undo, next.
+ * @param {boolean} grid Chord chart (otherwise a chord over a staff).
+ * @param {boolean} undo Offer the undo key.
+ * @returns {string}
+ */
+function bottomRowHtml(grid, undo) {
+  return [
+    key('/', 'data-ck="slash"', '', t('ck.bass')),
+    grid ? key('N.C.', 'data-ck="nc"', '', t('ck.noChord')) : '',
+    grid ? key('<span class="mus">&#x1D10E;</span>', 'data-ck="sim"', '', t('grid.simile')) : '',
+    grid ? key('␣', 'data-ck="space"', '', t('ck.space')) : '',
+    key('⌫', 'data-ck="back"', '', t('ck.erase')),
+    key('⌨', 'data-ck="text"', '', t('ck.text')),
+    grid && undo ? key('↶', 'data-ck="undo"', '', t('common.undo')) : '',
+    key(
+      esc(grid ? t('ck.next') : t('common.ok')),
+      'data-ck="next"',
+      'ck-next',
+      grid ? t('grid.nextMeasure') : t('ck.validate'),
+    ),
+  ].join('');
+}
+
+/**
+ * All the keys.
+ * @param {boolean} detail Detail of the qualities shown.
+ * @param {boolean} grid
+ * @param {boolean} undo
+ * @returns {string}
+ */
+function keysHtml(detail, grid, undo) {
+  return (
+    `<div class="ck-row ck-roots">${ROOTS.map((r) => key(r, `data-ck="root" data-v="${r}"`)).join('')}` +
+    key('♭', 'data-ck="acc" data-v="b"', 'ck-acc', t('acc.flat')) +
+    key('♯', 'data-ck="acc" data-v="#"', 'ck-acc', t('acc.sharp')) +
+    '</div>' +
+    colorRowsHtml(detail)
+      .map((r) => `<div class="ck-row">${r}</div>`)
+      .join('') +
+    `<div class="ck-row ck-bottom">${bottomRowHtml(grid, undo)}</div>`
+  );
+}
+
+/**
+ * Preview of a measure (or a chord) being typed: one slot per chord, the
+ * last one current; a pending bass (`C/`) shows the chord then the slash.
+ * @param {Array.<string>} slots
+ * @returns {string}
+ */
+function previewHtml(slots) {
+  const parts = slots.length ? slots : [''];
+  return (
+    parts
+      .map((c, k) => {
+        const cur = k === parts.length - 1 ? ' cur' : '';
+        if (c === '' && k === parts.length - 1) return `<span class="ck-slot${cur}"></span>`;
+        const p = splitChord(c);
+        const html =
+          p && p.slash && !p.bass ? chordHtml(p.root + p.q) + '<span class="cb">/</span>' : chordHtml(c);
+        return `<span class="ck-slot${cur}">${html}</span>`;
+      })
+      .join('') + '<span class="ck-caret" aria-hidden="true"></span>'
+  );
+}
+
+/**
  * Mounts a chord keyboard in `root` (once).
  * @param {HTMLElement} root
  * @param {KeyboardOptions} opt
@@ -118,53 +205,10 @@ const key = (label, attrs, cls = '', aria = '') =>
 export function mountChordKeyboard(root, opt) {
   const grid = opt.mode === 'grid';
   let detail = false;
-
-  const rows = () => {
-    const colorRows = detail
-      ? DETAIL.map(
-          (r, k) =>
-            r.map(([l, v]) => key(esc(l), `data-ck="add" data-v="${esc(v)}"`)).join('') +
-            (k === 0 ? key('⋯', 'data-ck="more"', 'ck-more on', t('ck.common')) : ''),
-        )
-      : COLORS.map(
-          (r, k) =>
-            r.map(([l, v]) => key(esc(l), `data-ck="qual" data-v="${esc(v)}"`, 'ck-q')).join('') +
-            (k === 1 ? key('⋯', 'data-ck="more"', 'ck-more', t('ck.detail')) : ''),
-        );
-    const bottom = [
-      key('/', 'data-ck="slash"', '', t('ck.bass')),
-      grid ? key('N.C.', 'data-ck="nc"', '', t('ck.noChord')) : '',
-      grid ? key('<span class="mus">&#x1D10E;</span>', 'data-ck="sim"', '', t('grid.simile')) : '',
-      grid ? key('␣', 'data-ck="space"', '', t('ck.space')) : '',
-      key('⌫', 'data-ck="back"', '', t('ck.erase')),
-      key('⌨', 'data-ck="text"', '', t('ck.text')),
-      grid && opt.onUndo ? key('↶', 'data-ck="undo"', '', t('common.undo')) : '',
-      key(
-        esc(grid ? t('ck.next') : t('common.ok')),
-        'data-ck="next"',
-        'ck-next',
-        grid ? t('grid.nextMeasure') : t('ck.validate'),
-      ),
-    ].join('');
-    return (
-      `<div class="ck-row ck-roots">${ROOTS.map((r) => key(r, `data-ck="root" data-v="${r}"`)).join('')}` +
-      key('♭', 'data-ck="acc" data-v="b"', 'ck-acc', t('acc.flat')) +
-      key('♯', 'data-ck="acc" data-v="#"', 'ck-acc', t('acc.sharp')) +
-      '</div>' +
-      colorRows.map((r) => `<div class="ck-row">${r}</div>`).join('') +
-      `<div class="ck-row ck-bottom">${bottom}</div>`
-    );
-  };
-
+  let last = [];
   root.innerHTML = `<div class="ck-field" aria-live="polite"></div><div class="ck-keys"></div>`;
   const field = /** @type {HTMLElement} */ (root.querySelector('.ck-field'));
   const keys = /** @type {HTMLElement} */ (root.querySelector('.ck-keys'));
-  let last = [];
-
-  const render = () => {
-    keys.innerHTML = rows();
-    show(last);
-  };
 
   /**
    * Preview of the measure (or chord) and state of the quality keys.
@@ -172,24 +216,16 @@ export function mountChordKeyboard(root, opt) {
    */
   function show(slots) {
     last = slots;
-    const parts = slots.length ? slots : [''];
-    field.innerHTML =
-      parts
-        .map((c, k) => {
-          const cur = k === parts.length - 1 ? ' cur' : '';
-          if (c === '' && k === parts.length - 1) return `<span class="ck-slot${cur}"></span>`;
-          const p = splitChord(c);
-          // Pending bass ("C/"): show the chord, then the slash.
-          const html =
-            p && p.slash && !p.bass ? chordHtml(p.root + p.q) + '<span class="cb">/</span>' : chordHtml(c);
-          return `<span class="ck-slot${cur}">${html}</span>`;
-        })
-        .join('') + '<span class="ck-caret" aria-hidden="true"></span>';
-    const p = splitChord(parts[parts.length - 1]);
+    field.innerHTML = previewHtml(slots);
+    const p = splitChord(slots.length ? slots[slots.length - 1] : '');
     keys.querySelectorAll('[data-ck="qual"]').forEach((b) => {
       b.setAttribute('aria-pressed', String(!!p && p.q === /** @type {HTMLElement} */ (b).dataset.v));
     });
   }
+  const render = () => {
+    keys.innerHTML = keysHtml(detail, grid, !!opt.onUndo);
+    show(last);
+  };
 
   // pointerdown + preventDefault: the tap does not take the focus away (no
   // keyboard closing, no stray scrolling).

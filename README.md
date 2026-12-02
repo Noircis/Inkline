@@ -86,7 +86,11 @@ js/
   random-grid.js      random chord charts: qualities, seeded draw, settings
   scales.js           scales: major, melodic minor and diminished modes, spelling, key signature, degrees, chords
   exercise.js         random rhythm exercises (reproducible draw by number)
-  metronome.js        metronome: any time signature, groups, levels, jazz modes, subdivisions, silences, tempo ramp, polyrhythm, presets, settings from a block or a note
+  metronome.js        metronome: any time signature, groups, levels, jazz modes, subdivisions, silences, tempo ramp, polyrhythm, presets, settings from a block or a note (re-exports the three files below)
+  metronome/
+    meter.js          time signature, groups, levels, labels, tempo markings, tap tempo
+    plan.js           clicks of a bar, polyrhythm, silences, tempo ramp, cycles, chunks
+    settings.js       defaults, validation, consistent changes, presets, settings from a block
   metro-clock.js      metronome timing: beats of a looping cycle, seamless swaps
   metro-lists.js      metronome lists: steps (preset + duration), pause, end, plan for the engine
   metro-engine.js     metronome audio: pre-rendered looping cycle, or bars rendered ahead (plays with the screen locked, lock-screen player, lists)
@@ -118,8 +122,16 @@ js/
     random-grid.js    random chord chart screens (settings, chart, playback)
     scales.js         scale screens (settings, staff, playback)
     drill-kit.js      shared practice pieces (settings, metronome, playback)
-    metronome.js      metronome sheet (any screen) with its sub-pages, mini-bar, presets, lights, vibration, flash
-    metro-lists.js    metronome lists: Lists tab, list editor, line of the list playing
+    metronome/        metronome sheet (any screen) with its sub-pages, mini-bar, presets, lights, vibration, flash
+      index.js        wiring, what other screens use (practice session, note targets)
+      store.js        shared state, sheet and mini-bar elements, hooks (no import cycle)
+      settings.js     settings changes, tempo without full redraw, hand-over to the engine
+      sheet.js        open, close, sub-pages, redraw
+      pages.js        HTML of the main page and sub-pages
+      targets.js      settings kept in a note or a practice item, settings from a block
+      display.js      mini-bar, beat lights, ramp, vibration, flash, wake lock
+      events.js       taps, drags, form changes
+      lists.js        metronome lists: Lists tab, list editor, line of the list playing
     measure-select.js measure selection by long press (play from here, loop)
     chord-keyboard.js on-screen chord keyboard (chart, note chord)
     staff/            staff block: index (registration), view (header, drawing),

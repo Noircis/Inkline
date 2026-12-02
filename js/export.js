@@ -168,8 +168,91 @@ function caption(b) {
   return `${kind} · ${b.time} · TEMPO ${b.tempo}${b.swing ? ' · SWING' : ''}`;
 }
 
+/** Width of the content (px). */
+const CW = W - 2 * PAD;
+
 /**
- * Lays out a note as a self-contained SVG.
+ * Title (on several lines if needed) and date of a note.
+ * @param {module:model~Note} note
+ * @param {CanvasRenderingContext2D} ctx To measure the text.
+ * @returns {{svg: string, height: number}} From the top padding.
+ */
+function headerSvg(note, ctx) {
+  let y = PAD;
+  let svg = '';
+  ctx.font = '700 30px "Bricolage Grotesque", sans-serif';
+  wrap(ctx, note.title || t('list.untitled'), CW).forEach((l) => {
+    y += 34;
+    svg += `<text class="ttl" x="${PAD}" y="${y}">${esc(l)}</text>`;
+  });
+  const date = t('export.created', {
+    date: new Date(note.created || note.updated).toLocaleDateString(locale(), {
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    }),
+  });
+  y += 24;
+  svg += `<text class="foot" x="${PAD}" y="${y}">${esc(date)}</text>`;
+  return { svg, height: y + 12 - PAD };
+}
+
+/**
+ * Empty measures at the end of a chart (created while typing) are not exported.
+ * @param {module:model~GridBlock} b
+ * @returns {Array.<module:model~GridMeasure>}
+ */
+function exportedMeasures(b) {
+  const measures = b.measures.slice();
+  while (
+    measures.length > 1 &&
+    !measures[measures.length - 1].ch.length &&
+    !measures[measures.length - 2].fin
+  )
+    measures.pop();
+  return measures;
+}
+
+/**
+ * Each kind of block in the export, drawn from `y`: its SVG and the height
+ * it takes. An empty text block draws nothing (`null`).
+ * @type {Object.<string, function(Object, number, CanvasRenderingContext2D): ?{svg: string, height: number}>}
+ */
+const BLOCK_SVG = {
+  text: (b, y, ctx) => {
+    if (!b.text.trim()) return null;
+    let h = 14;
+    let svg = '';
+    ctx.font = '16px "Instrument Sans", sans-serif';
+    wrap(ctx, b.text, CW).forEach((l) => {
+      h += 24;
+      svg += `<text class="txt" x="${PAD}" y="${y + h}" xml:space="preserve">${esc(l)}</text>`;
+    });
+    return { svg, height: h + 6 };
+  },
+  staff: (b, y) => {
+    // The band of each staff line reserves ~20 px at the top for chord
+    // symbols: it is placed right under the caption without overlap.
+    const { svg, L } = staffSvg(b, CW, { fmt: formatOf(getMeta()) });
+    return {
+      svg: `<text class="cap" x="${PAD}" y="${y + 30}">${esc(caption(b))}</text><g transform="translate(${PAD},${y + 34})">${svg}</g>`,
+      height: 30 + L.height - 6,
+    };
+  },
+  grid: (b, y) => {
+    const meta = getMeta();
+    const an = meta.anExport === false ? null : { style: meta.anStyle === 'full' ? 'full' : 'min' };
+    const g = gridSvg({ ...b, measures: exportedMeasures(b) }, CW, an);
+    return {
+      svg: `<text class="cap" x="${PAD}" y="${y + 30}">${esc(caption(b))}</text><g transform="translate(${PAD},${y + 42})">${g.svg}</g>`,
+      height: 30 + 12 + g.height,
+    };
+  },
+};
+
+/**
+ * Lays out a note as a self-contained SVG: title and date, its blocks one
+ * under the other, the app's name at the bottom.
  *
  * @param {module:model~Note} note
  * @returns {Promise<{svg: string, width: number, height: number, breaks: number[]}>}
@@ -184,66 +267,16 @@ async function noteToSvg(note) {
     );
   }
   const ctx = document.createElement('canvas').getContext('2d');
-  const CW = W - 2 * PAD;
-  let y = PAD;
-  let body = '';
+  const head = headerSvg(note, ctx);
+  let y = PAD + head.height;
+  let body = head.svg;
   const breaks = [];
-
-  // Title (on several lines if needed) and date.
-  ctx.font = '700 30px "Bricolage Grotesque", sans-serif';
-  wrap(ctx, note.title || t('list.untitled'), CW).forEach((l) => {
-    y += 34;
-    body += `<text class="ttl" x="${PAD}" y="${y}">${esc(l)}</text>`;
-  });
-  const date = t('export.created', {
-    date: new Date(note.created || note.updated).toLocaleDateString(locale(), {
-      day: 'numeric',
-      month: 'long',
-      year: 'numeric',
-    }),
-  });
-  y += 24;
-  body += `<text class="foot" x="${PAD}" y="${y}">${esc(date)}</text>`;
-  y += 12;
-
-  ctx.font = '16px "Instrument Sans", sans-serif';
   note.blocks.forEach((b) => {
-    if (b.type === 'text') {
-      if (!b.text.trim()) return;
-      breaks.push(y);
-      y += 14;
-      wrap(ctx, b.text, CW).forEach((l) => {
-        y += 24;
-        body += `<text class="txt" x="${PAD}" y="${y}" xml:space="preserve">${esc(l)}</text>`;
-      });
-      y += 6;
-    } else if (b.type === 'staff') {
-      breaks.push(y);
-      y += 30;
-      body += `<text class="cap" x="${PAD}" y="${y}">${esc(caption(b))}</text>`;
-      // The band of each staff line reserves ~20 px at the top for chord
-      // symbols: it is placed right under the caption without overlap.
-      const { svg, L } = staffSvg(b, CW, { fmt: formatOf(getMeta()) });
-      body += `<g transform="translate(${PAD},${y + 4})">${svg}</g>`;
-      y += L.height - 6;
-    } else if (b.type === 'grid') {
-      breaks.push(y);
-      y += 30;
-      body += `<text class="cap" x="${PAD}" y="${y}">${esc(caption(b))}</text>`;
-      // Empty measures at the end of a chart (created while typing) are not exported.
-      const measures = b.measures.slice();
-      while (
-        measures.length > 1 &&
-        !measures[measures.length - 1].ch.length &&
-        !measures[measures.length - 2].fin
-      )
-        measures.pop();
-      const meta = getMeta();
-      const an = meta.anExport === false ? null : { style: meta.anStyle === 'full' ? 'full' : 'min' };
-      const g = gridSvg({ ...b, measures }, CW, an);
-      body += `<g transform="translate(${PAD},${y + 12})">${g.svg}</g>`;
-      y += 12 + g.height;
-    }
+    const drawn = BLOCK_SVG[b.type] && BLOCK_SVG[b.type](b, y, ctx);
+    if (!drawn) return;
+    breaks.push(y);
+    body += drawn.svg;
+    y += drawn.height;
   });
   y += 30;
   body += `<text class="foot" x="${W - PAD}" y="${y}" text-anchor="end">Inkline</text>`;

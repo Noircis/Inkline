@@ -68,7 +68,7 @@ import './ui/practice/program.js';
 import './ui/practice/session.js';
 import './ui/practice/log.js';
 // Metronome (2.11): sheet and mini-bar, reachable from every screen.
-import './ui/metronome.js';
+import './ui/metronome/index.js';
 
 // Asynchronous loading (IndexedDB): top-level `await`. The rest of this
 // file, including the first render, only runs once the notebook is

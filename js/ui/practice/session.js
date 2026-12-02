@@ -37,7 +37,7 @@ import {
   openMetro,
   setMiniAllowed,
   onMetroChange,
-} from '../metronome.js';
+} from '../metronome/index.js';
 import { unitGlyph, meterLabel } from '../../metronome.js';
 import { newSession, recordVisit, worthKeeping, sessionSeconds, clock } from '../../practice.js';
 import {

@@ -1,0 +1,102 @@
+/**
+ * @module ui/metronome/store
+ * @description
+ * Shared state of the metronome interface: settings shown, presets, current page, timers, the sheet, mini-bar and flash elements, and the hooks that let lower modules redraw without importing the sheet.
+ * Part of {@link module:ui/metronome|ui/metronome}.
+ */
+
+import { getMeta } from '../../storage.js';
+import { sanitizeMetro, METRO_DEFAULTS } from '../../metronome.js';
+
+/**
+ * State of the interface, shared by the modules of the folder.
+ * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, editing: ?string, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number}}
+ */
+export const M = {
+  s: sanitizeMetro(getMeta().metro || METRO_DEFAULTS),
+  presets: getMeta().metroPresets || [],
+  /** Sheet page: `main`, one of {@link PAGES}, `presets`, `lists` or `list` (2.23). */
+  view: 'main',
+  /** Preset being renamed (id). */
+  editing: null,
+  /** Tap tempo series (ms). */
+  taps: [],
+  sheetOpen: false,
+  raf: 0,
+  lastK: null,
+  wake: null,
+  configTimer: 0,
+  /** Banner of the main page after settings were loaded: its text and the settings to go back to. */
+  banner: null,
+  /** Visit of a note (its `state.view` object) whose settings were already loaded or saved. */
+  loadedFor: null,
+  /** When the metronome last stopped (ms), and its tempo then (2.16). */
+  stoppedAt: 0,
+  stoppedTempo: 0,
+  /** Tempo heard last while playing (follows a ramp). */
+  liveTempo: 0,
+  /** Was it playing at the last engine change? */
+  wasRunning: false,
+  /** The mini-bar may show (a session screen has its own controls). */
+  miniAllowed: true,
+  /** A change waiting for the throttled hand-over asks to start the session again. */
+  pendingRestart: false,
+  /** Timer of a held − or + button. */
+  repeat: 0,
+  /** Last polyrhythm hit lit. */
+  lastPolyK: null,
+};
+
+/**
+ * Functions of higher modules, set by the index: lower modules call them
+ * without importing them (no import cycle).
+ */
+export const hooks = {
+  /** Redraws the sheet and the mini-bar. */
+  render: () => {},
+  /** Opens the sheet. @param {boolean} [_fromHeader] */
+  openSheet: (_fromHeader) => {},
+  /** HTML of the "save in the note" line. @returns {string} */
+  targetHtml: () => '',
+};
+
+export const sheet = document.createElement('section');
+sheet.id = 'metroSheet';
+sheet.className = 'metro-sheet';
+sheet.hidden = true;
+sheet.setAttribute('role', 'dialog');
+sheet.setAttribute('aria-modal', 'true');
+export const mini = document.createElement('div');
+mini.id = 'metroMini';
+mini.className = 'metro-mini';
+mini.hidden = true;
+export const flashEl = document.createElement('div');
+flashEl.className = 'metro-flash';
+flashEl.setAttribute('aria-hidden', 'true');
+document.body.append(sheet, mini, flashEl);
+
+/** Subdivision → dictionary key suffix (keys cannot hold dots). */
+export const SUB_KEYS = { none: 'none', 8: 's8', 3: 's3', 16: 's16', 5: 's5', 6: 's6', 7: 's7' };
+
+/** Sub-pages of the sheet, in the order of the rows. */
+export const PAGES = ['meter', 'subdiv', 'sound', 'jazz', 'poly', 'gap', 'ramp', 'options'];
+
+/** Tempo drag: pixels per BPM. */
+export const DRAG_PX = 6;
+
+/** Bar drag: pixels per level. */
+export const LEVEL_PX = 14;
+
+/** Movement (px) under which a press is a tap, not a drag. */
+export const SLOP = 6;
+
+/** Above this many pulses, the mini-bar shows a counter instead of dots. */
+export const MINI_DOTS_MAX = 12;
+
+/** @type {Array.<function()>} */
+export const listeners = [];
+
+/** Tells the screens that follow the metronome (practice session) that it changed. */
+export function notify() {
+  listeners.forEach((fn) => fn());
+}

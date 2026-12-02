@@ -1,0 +1,120 @@
+/**
+ * @module ui/metronome/display
+ * @description
+ * What moves while playing: mini-bar, beat lights, ramp progress, polyrhythm lights, vibration and flash, wake lock.
+ * Part of {@link module:ui/metronome|ui/metronome}.
+ */
+
+import * as engine from '../../metro-engine.js';
+import * as lists from './lists.js';
+import { t } from '../../i18n.js';
+import { LEVEL_MAX, meterLabel, pulseLevels, rampBars, unitGlyph } from '../../metronome.js';
+import { esc } from '../../util.js';
+import { M, MINI_DOTS_MAX, flashEl, mini, sheet } from './store.js';
+
+/** Shows the mini-bar while playing with the sheet closed; reserves its height. */
+export function renderMini() {
+  const show = engine.isRunning() && !M.sheetOpen && M.miniAllowed;
+  mini.hidden = !show;
+  if (show) {
+    const lv = pulseLevels(M.s);
+    const beats =
+      M.s.num <= MINI_DOTS_MAX
+        ? `<span class="mm-beats" id="mmBeats">${lv.map((v) => `<span class="mm-dot lv${v}"></span>`).join('')}</span>`
+        : `<span class="mm-count" id="mmCount">1/${M.s.num}</span>`;
+    mini.innerHTML = `<div class="mm-in">${beats}<button type="button" class="btn icon-btn" data-m="minus" aria-label="${esc(t('metro.stepN', { n: '-1' }))}">&minus;</button><span class="mm-tempo">${M.s.ramp.on ? '&#10548; ' : ''}${unitGlyph(M.s)} ${M.s.tempo}</span><button type="button" class="btn icon-btn" data-m="plus" aria-label="${esc(t('metro.stepN', { n: '+1' }))}">+</button><span class="mm-meter">${esc(meterLabel(M.s))}</span>${lists.miniStep() ? `<span class="mm-step">${esc(lists.miniStep())}</span>` : ''}<span class="grow"></span><button type="button" class="btn icon-btn" data-m="stop" aria-label="${esc(t('metro.stop'))}">&#9632;</button><button type="button" class="btn icon-btn" data-m="open" aria-label="${esc(t('metro.expand'))}">&#x2303;</button></div>`;
+    M.lastK = null;
+  }
+  document.documentElement.style.setProperty('--metro-h', show ? mini.offsetHeight + 'px' : '0px');
+}
+
+/**
+ * Lights the sounding pulse in the sheet and the mini-bar.
+ * @param {?{k: number, beat: number, bar: number, level: number}} p
+ */
+export function paintLights(p) {
+  const silent = !!p && p.silent;
+  for (const [box, sel] of [
+    [sheet.querySelector('#mBeats'), '[data-mbar]'],
+    [mini.querySelector('#mmBeats'), '.mm-dot'],
+  ]) {
+    if (!box) continue;
+    box.querySelectorAll(sel).forEach((el, i) => el.classList.toggle('on', !!p && i === p.beat));
+    box.classList.toggle('silent-bar', silent);
+  }
+  const count = mini.querySelector('#mmCount');
+  if (count && p) count.textContent = `${p.beat + 1}/${M.s.num}`;
+  const pb = sheet.querySelector('#mPoly');
+  if (pb) {
+    const hit = p && p.poly ? p.poly.hit : -1;
+    pb.querySelectorAll('.mpoly-dot').forEach((el, i) => el.classList.toggle('on', i === hit));
+    pb.classList.toggle('silent-bar', !!(p && p.poly && p.poly.silent));
+  }
+  if (p && M.s.ramp.on) showRamp(p);
+}
+
+/**
+ * During a ramp: the tempo playing now (the big number and the mini-bar),
+ * and the progress of the ramp.
+ * @param {{bar: number, tempo: number}} p
+ */
+function showRamp(p) {
+  const val = sheet.querySelector('#mTempoVal');
+  if (val) val.textContent = String(p.tempo);
+  const mt = mini.querySelector('.mm-tempo');
+  if (mt) mt.textContent = `\u2934 ${unitGlyph(M.s)} ${p.tempo}`;
+  const fill = /** @type {HTMLElement} */ (sheet.querySelector('#mRampFill'));
+  if (fill) {
+    const total = rampBars(M.s);
+    const done = M.s.ramp.end === 'loop' ? p.bar % total : Math.min(p.bar, total);
+    fill.style.width = `${Math.round((100 * done) / total)}%`;
+  }
+}
+
+/** Animation loop: lights, and vibration / flash on each new audible pulse. */
+function loop() {
+  M.raf = 0;
+  if (!engine.isRunning() || document.hidden) return;
+  const p = engine.position();
+  if (p && p.tempo) M.liveTempo = p.tempo;
+  lists.tick(p, sheet, mini);
+  const pk = p && p.poly ? p.poly.k : null;
+  if (p && p.k === M.lastK && pk !== M.lastPolyK) paintLights(p);
+  M.lastPolyK = pk;
+  if (p && p.k !== M.lastK) {
+    const first = M.lastK === null;
+    M.lastK = p.k;
+    paintLights(p);
+    if (!first && p.level && !p.silent) {
+      if (M.s.vibrate && navigator.vibrate) navigator.vibrate(p.level === LEVEL_MAX ? 45 : 25);
+      if (M.s.flash) {
+        flashEl.classList.remove('go', 'strong');
+        void flashEl.offsetWidth; // restart the animation
+        flashEl.classList.add('go');
+        if (p.level === LEVEL_MAX) flashEl.classList.add('strong');
+      }
+    }
+  }
+  M.raf = requestAnimationFrame(loop);
+}
+
+/** Starts the light loop if needed. */
+export function kick() {
+  if (!M.raf && engine.isRunning() && !document.hidden) M.raf = requestAnimationFrame(loop);
+}
+
+/** Holds or releases the screen Wake Lock according to the settings. */
+export async function syncWake() {
+  const want = engine.isRunning() && M.s.wake && !document.hidden;
+  if (want && !M.wake && navigator.wakeLock) {
+    try {
+      M.wake = await navigator.wakeLock.request('screen');
+      M.wake.addEventListener('release', () => (M.wake = null));
+    } catch (e) {
+      M.wake = null;
+    }
+  } else if (!want && M.wake) {
+    M.wake.release().catch(() => {});
+    M.wake = null;
+  }
+}

@@ -163,3 +163,40 @@ test('shared note: the .inkline file holds neither folder nor pin', () => {
   const r = importFile(notes, JSON.stringify(file), {});
   assert.ok(!('folder' in notes[r.firstId]));
 });
+
+test('Categories panel: drafts, then save (rename, order, delete, erased name)', async () => {
+  const { addCategoryDraft, saveCategories } = await import('../js/folders.js');
+  const folder = {
+    id: 'f',
+    name: 'Jazz',
+    color: 'blue',
+    cats: [
+      { id: 'a', name: 'Standards' },
+      { id: 'b', name: 'Blues' },
+      { id: 'c', name: 'Ballads' },
+    ],
+  };
+  const notes = {
+    n1: { id: 'n1', folder: 'f', cats: ['a', 'b'] },
+    n2: { id: 'n2', folder: 'f', cats: ['c'] },
+    n3: { id: 'n3', folder: 'g', cats: ['b'] },
+  };
+  const work = folder.cats.map((c) => ({ ...c }));
+  assert.equal(addCategoryDraft(work, '  blues '), false); // same name
+  assert.equal(addCategoryDraft(work, ''), false);
+  assert.equal(addCategoryDraft(work, 'Modal'), true);
+  work.splice(0, 1); // delete Standards
+  work[0].name = 'Blues en Fa';
+  work[1].name = ' '; // erased: dropped
+  work.reverse(); // Modal, (erased), Blues en Fa
+  saveCategories(folder, work, notes);
+  assert.deepEqual(
+    folder.cats.map((c) => c.name),
+    ['Modal', 'Blues en Fa'],
+  );
+  assert.equal(folder.cats[1].id, 'b');
+  assert.ok(folder.cats[0].id);
+  assert.deepEqual(notes.n1.cats, ['b']);
+  assert.equal(notes.n2.cats, undefined);
+  assert.deepEqual(notes.n3.cats, ['b']); // another folder: untouched
+});

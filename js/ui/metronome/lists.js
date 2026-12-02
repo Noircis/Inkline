@@ -1,5 +1,5 @@
 /**
- * @module ui/metro-lists
+ * @module ui/metronome/lists
  * @description
  * **Metronome lists** interface (2.23): presets played one after another.
  *
@@ -29,10 +29,10 @@
  * settings of the step shown.
  */
 
-import { t } from '../i18n.js';
-import { esc, uid } from '../util.js';
-import { getMeta, setMeta } from '../storage.js';
-import { unitGlyph, meterLabel, sanitizeMetro, applyPreset } from '../metronome.js';
+import { t } from '../../i18n.js';
+import { esc, uid } from '../../util.js';
+import { getMeta, setMeta } from '../../storage.js';
+import { unitGlyph, meterLabel, sanitizeMetro, applyPreset } from '../../metronome.js';
 import {
   LISTS_MAX,
   STEPS_MAX,
@@ -50,9 +50,9 @@ import {
   listPlan,
   listLength,
   cleanListName,
-} from '../metro-lists.js';
-import * as engine from '../metro-engine.js';
-import { confirmTap } from './common.js';
+} from '../../metro-lists.js';
+import * as engine from '../../metro-engine.js';
+import { confirmTap } from '../common.js';
 
 /**
  * What the sheet hands to this module.
@@ -380,11 +380,35 @@ export function onEngineChange() {
  */
 export function onListClick(el) {
   const d = el.dataset;
-  if (d.ltab) {
-    ctx.switchPage(d.ltab);
+  const key = Object.keys(LIST_ACTIONS).find((k) => d[k] !== undefined);
+  if (key) {
+    LIST_ACTIONS[key](d[key], el);
     return true;
   }
-  if (d.lnew !== undefined) {
+  const l = byId(editId);
+  const step = Object.keys(STEP_ACTIONS).find((k) => d[k] !== undefined);
+  if (!l || !step) return false;
+  STEP_ACTIONS[step](l, d[step]);
+  ctx.render();
+  return true;
+}
+
+/** Opens the editor of a list. @param {string} id @param {boolean} pick Preset picker open. */
+function openEditor(id, pick) {
+  editId = id;
+  renaming = false;
+  picking = pick;
+  ctx.openPage('list');
+}
+
+/**
+ * Buttons of the lists page and of the line of the list playing, by data
+ * attribute (`data-lnew` → `lnew`): value of the attribute, button.
+ * @type {Object.<string, function(string, HTMLElement)>}
+ */
+const LIST_ACTIONS = {
+  ltab: (page) => ctx.switchPage(page),
+  lnew: () => {
     const l = {
       id: uid(),
       name: t('lists.defaultName', { n: lists.length + 1 }),
@@ -394,84 +418,61 @@ export function onListClick(el) {
     };
     lists = [...lists, l];
     saveLists();
-    editId = l.id;
-    renaming = false;
-    picking = true;
-    ctx.openPage('list');
-    return true;
-  }
-  if (d.lopen) {
-    editId = d.lopen;
-    renaming = false;
-    picking = false;
-    ctx.openPage('list');
-    return true;
-  }
-  if (d.ldel) {
+    openEditor(l.id, true);
+  },
+  lopen: (id) => openEditor(id, false),
+  ldel: (id, el) =>
     confirmTap(el, t('lists.deleteConfirm'), () => {
-      lists = lists.filter((l) => l.id !== d.ldel);
-      if (armed && armed.id === d.ldel) quit();
+      lists = lists.filter((l) => l.id !== id);
+      if (armed && armed.id === id) quit();
       saveLists();
       ctx.render();
-    });
-    return true;
-  }
-  if (d.lplay) {
-    const l = byId(d.lplay);
-    if (!l || !l.steps.length) return true;
+    }),
+  lplay: (id) => {
+    const l = byId(id);
+    if (!l || !l.steps.length) return;
     if (engine.isRunning()) engine.stop();
     arm(l, 0);
     playArmed();
     ctx.toMain(); // the main page shows the list
-    return true;
-  }
-  if (d.lprev !== undefined || d.lnext !== undefined) {
-    const dir = d.lnext !== undefined ? 1 : -1;
-    if (engine.listPlaying()) engine.skipList(dir);
-    else {
-      const l = byId(armed && armed.id);
-      if (l) {
-        arm(l, Math.max(0, Math.min(l.steps.length - 1, armed.step + dir)));
-        ctx.render();
-      }
-    }
-    return true;
-  }
-  if (d.lquit !== undefined) {
+  },
+  lprev: () => skip(-1),
+  lnext: () => skip(1),
+  lquit: () => {
     quit();
     ctx.render();
-    return true;
-  }
-  const l = byId(editId);
-  if (!l) return false;
-  if (d.lren !== undefined) {
-    renaming = true;
-    ctx.render();
-    return true;
-  }
-  if (d.lpick !== undefined) {
-    picking = !picking;
-    ctx.render();
-    return true;
-  }
-  if (d.ladd) {
-    const p = ctx.presets().find((x) => x.id === d.ladd);
+  },
+};
+
+/**
+ * Buttons of the list editor, by data attribute: the list edited, value of
+ * the attribute. The editor is drawn again after each.
+ * @type {Object.<string, function(module:metro-lists~MetroList, string)>}
+ */
+const STEP_ACTIONS = {
+  lren: () => (renaming = true),
+  lpick: () => (picking = !picking),
+  ladd: (l, id) => {
+    const p = ctx.presets().find((x) => x.id === id);
     if (p && l.steps.length < STEPS_MAX) putList({ ...l, steps: [...l.steps, newStep(p)] });
     picking = false;
-    ctx.render();
-    return true;
-  }
-  if (d.lup || d.ldown) {
-    putList(moveStep(l, Number(d.lup || d.ldown), d.lup ? -1 : 1));
-    ctx.render();
-    return true;
-  }
-  if (d.lrm) {
-    putList({ ...l, steps: l.steps.filter((_, i) => i !== Number(d.lrm)) });
-    ctx.render();
-    return true;
-  }
-  return false;
+  },
+  lup: (l, i) => putList(moveStep(l, Number(i), -1)),
+  ldown: (l, i) => putList(moveStep(l, Number(i), 1)),
+  lrm: (l, i) => putList({ ...l, steps: l.steps.filter((_, k) => k !== Number(i)) }),
+};
+
+/**
+ * ◀ ▶ of the line: skip a step while playing, otherwise choose the step
+ * to start from.
+ * @param {number} dir
+ */
+function skip(dir) {
+  if (engine.listPlaying()) return engine.skipList(dir);
+  const l = byId(armed && armed.id);
+  if (!l) return;
+  arm(l, Math.max(0, Math.min(l.steps.length - 1, armed.step + dir)));
+  ctx.render();
 }
 
 /** Leaves the armed list (the settings shown stay). */

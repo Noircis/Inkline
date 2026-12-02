@@ -4,6 +4,20 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.27.1] - 2026-12-02
+
+### Technical
+
+Cleanup, no change for the user.
+
+- `metronome.js` (1188 lines) is split into `metronome/meter.js`, `metronome/plan.js` and `metronome/settings.js`; `metronome.js` re-exports them, so callers are unchanged.
+- `ui/metronome.js` (1468 lines) becomes a folder `ui/metronome/`: `store` (shared state, elements, hooks so lower modules never import higher ones), `settings`, `sheet`, `pages`, `targets`, `display`, `events`, `lists` (was `ui/metro-lists.js`) and `index`.
+- Functions that did several things are split:
+  - Categories and File note panels (`ui/folder-sheet.js`): HTML, wiring and a shared backdrop apart; saving the categories moves to the pure module `folders.js` (`saveCategories`, `addCategoryDraft`, `findCategoryNamed`), now unit-tested.
+  - Staff drag (`ui/staff/input.js`): the start of a gesture in Write and Edit modes are their own functions.
+  - Export (`export.js`): header and each kind of block drawn by its own function.
+  - Chord keyboard, settings of the random exercises, clicks of the metronome lists: HTML, ranges and actions apart (tables of actions instead of long `if` chains).
+
 ## [2.27.0] - 2026-12-02
 
 ### Added

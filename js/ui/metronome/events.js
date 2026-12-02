@@ -1,0 +1,347 @@
+/**
+ * @module ui/metronome/events
+ * @description
+ * Taps, drags and form changes of the sheet and of the mini-bar.
+ * Part of {@link module:ui/metronome|ui/metronome}.
+ */
+
+import * as engine from '../../metro-engine.js';
+import * as lists from './lists.js';
+import { t } from '../../i18n.js';
+import {
+  LEVEL_MAX,
+  PRESETS_MAX,
+  applyPreset,
+  audible,
+  cleanPresetName,
+  cutOrJoin,
+  presetPart,
+  sanitizeMetro,
+  tapTempo,
+  toggleLevel,
+  withGroups,
+  withMeter,
+  withPoly,
+  withShortcut,
+  withSubdiv,
+  withUnit,
+} from '../../metronome.js';
+import { setMeta } from '../../storage.js';
+import { uid } from '../../util.js';
+import { confirmTap } from '../common.js';
+import { closeOverlay } from '../nav.js';
+import { syncWake } from './display.js';
+import { editableLevels, swingLabel } from './pages.js';
+import { replace, save, savePresets, scheduleConfigure, setTempo, update } from './settings.js';
+import { openPage, openSheet, render } from './sheet.js';
+import { DRAG_PX, LEVEL_PX, M, SLOP, sheet } from './store.js';
+import { saveToTarget, target } from './targets.js';
+
+/** Starts or stops the metronome. */
+export function togglePlay() {
+  if (lists.togglePlayList()) return;
+  if (engine.isRunning()) engine.stop();
+  else {
+    engine.configure(M.s);
+    engine.start();
+  }
+}
+
+/**
+ * Sets the level of a pulse, subdivision or polyrhythm bar.
+ * @param {'levels'|'subLevels'|'poly'} field
+ * @param {number} i
+ * @param {function(number): number} fn New level from the current one.
+ * @returns {Object} Patch for {@link update}.
+ */
+function levelPatch(field, i, fn) {
+  const arr =
+    field === 'levels'
+      ? editableLevels()
+      : field === 'poly'
+        ? M.s.poly.levels.slice()
+        : M.s.subLevels.slice();
+  arr[i] = fn(arr[i]);
+  if (field === 'poly') return { poly: { ...M.s.poly, levels: arr } };
+  return field === 'levels' ? { levels: arr, jazz: 'off' } : { subLevels: arr };
+}
+
+/**
+ * Which levels a bar sets, and its index.
+ * @param {HTMLElement} bar
+ * @returns {{field: ('levels'|'subLevels'|'poly'), i: number}}
+ */
+function barTarget(bar) {
+  const d = bar.dataset;
+  if (d.mbar !== undefined) return { field: 'levels', i: Number(d.mbar) };
+  if (d.mpolybar !== undefined) return { field: 'poly', i: Number(d.mpolybar) };
+  return { field: 'subLevels', i: Number(d.msubbar) };
+}
+
+/**
+ * Current level of a bar.
+ * @param {{field: ('levels'|'subLevels'|'poly'), i: number}} tg
+ * @returns {number}
+ */
+function barLevel(tg) {
+  if (tg.field === 'levels') return editableLevels()[tg.i];
+  return tg.field === 'poly' ? M.s.poly.levels[tg.i] : M.s.subLevels[tg.i];
+}
+
+/**
+ * Switches a bar on or off (it keeps its level).
+ * @param {HTMLElement} bar
+ */
+function toggleBar(bar) {
+  const tg = barTarget(bar);
+  update(levelPatch(tg.field, tg.i, toggleLevel));
+}
+
+/** Adds a tap to the tap tempo series. */
+export function tap() {
+  const r = tapTempo(M.taps, performance.now());
+  M.taps = r.taps;
+  for (const el of sheet.querySelectorAll('.mtap, #mTempo')) {
+    el.classList.remove('hit');
+    void (/** @type {HTMLElement} */ (el).offsetWidth); // restart the animation
+    el.classList.add('hit');
+  }
+  if (r.bpm) setTempo(r.bpm);
+}
+
+/**
+ * Taps on the sheet and the mini-bar.
+ * @param {MouseEvent} e
+ */
+export function onClick(e) {
+  const el = /** @type {HTMLElement} */ (e.target).closest('button');
+  if (!el || el.disabled) return;
+  if (lists.onListClick(/** @type {HTMLButtonElement} */ (el))) return;
+  const d = el.dataset;
+  // Pointer gestures (steps, TAP, bars) act on pointerdown; a click with
+  // detail 0 comes from the keyboard.
+  if (d.step) return e.detail === 0 && setTempo(M.s.tempo + Number(d.step));
+  if (d.m === 'tap') return e.detail === 0 && tap();
+  if (d.mbar !== undefined || d.msubbar !== undefined || d.mpolybar !== undefined)
+    return e.detail === 0 && toggleBar(el);
+  if (d.m === 'close' || d.m === 'back') return closeOverlay();
+  if (d.m === 'open') return openSheet();
+  if (d.m === 'play' || d.m === 'stop') return togglePlay();
+  if (d.m === 'minus') return setTempo(M.s.tempo - 1);
+  if (d.m === 'plus') return setTempo(M.s.tempo + 1);
+  if (d.m === 'presets') return openPage('presets');
+  if (d.m === 'undo' && M.banner) {
+    M.s = M.banner.prev;
+    M.banner = null;
+    save();
+    return render();
+  }
+  if (d.m === 'targetSave') return saveToTarget();
+  if (d.m === 'targetForget')
+    return confirmTap(/** @type {HTMLButtonElement} */ (el), t('metro.noteForgetConfirm'), () => {
+      const tg = target();
+      if (!tg) return;
+      tg.forget();
+      render();
+    });
+  if (d.page) return openPage(d.page);
+  if (d.mcut) return replace(withGroups(M.s, cutOrJoin(M.s.groups, Number(d.mcut))));
+  if (d.msub) return replace(withSubdiv(M.s, d.msub));
+  if (d.load) {
+    const p = M.presets.find((x) => x.id === d.load);
+    if (p) {
+      M.s = applyPreset(M.s, p);
+      save();
+      closeOverlay(); // back to the main page
+    }
+    return;
+  }
+  if (d.edit) {
+    M.editing = d.edit;
+    render();
+    /** @type {HTMLInputElement} */ (sheet.querySelector('[data-rename] input'))?.focus();
+    return;
+  }
+  if (d.del)
+    confirmTap(/** @type {HTMLButtonElement} */ (el), t('metro.presetDeleteConfirm'), () => {
+      M.presets = M.presets.filter((x) => x.id !== d.del);
+      savePresets();
+      render();
+    });
+}
+
+/**
+ * Form submissions: save a preset, rename a preset.
+ * @param {SubmitEvent} e
+ */
+export function onSubmit(e) {
+  e.preventDefault();
+  const form = /** @type {HTMLFormElement} */ (e.target);
+  if (lists.onListSubmit(form)) return;
+  const name = cleanPresetName(/** @type {HTMLInputElement} */ (form.elements.namedItem('name')).value);
+  if (!name) return;
+  if (form.dataset.rename) {
+    M.presets = M.presets.map((p) => (p.id === form.dataset.rename ? { ...p, name } : p));
+    M.editing = null;
+  } else {
+    // Same name: the preset is updated instead of duplicated.
+    const same = M.presets.find((p) => p.name.toLowerCase() === name.toLowerCase());
+    if (same) M.presets = M.presets.map((p) => (p === same ? { ...p, s: presetPart(M.s) } : p));
+    else if (M.presets.length < PRESETS_MAX)
+      M.presets = [...M.presets, { id: uid(), name, s: presetPart(M.s) }];
+  }
+  savePresets();
+  render();
+}
+
+/**
+ * Swing slider while moving (no redraw: the finger keeps the slider).
+ * @param {Event} e
+ */
+export function onInput(e) {
+  const el = /** @type {HTMLInputElement} */ (e.target);
+  if (el.dataset.k !== 'swing') return;
+  M.s = { ...M.s, swing: Number(el.value) };
+  const out = sheet.querySelector('#mSwingVal');
+  if (out) out.textContent = swingLabel(M.s.swing);
+  scheduleConfigure();
+}
+
+/**
+ * Menus, choices, switches, end of a slider move: saved.
+ * @param {Event} e
+ */
+export function onChange(e) {
+  const el = /** @type {HTMLInputElement} */ (e.target);
+  if (el.dataset.lk && lists.onListChange(/** @type {any} */ (el))) return;
+  const k = el.dataset.k;
+  if (k === 'sound' || k === 'jazz') return update({ [k]: el.value });
+  if (k === 'onceBeat') return update({ onceBeat: Number(el.value) });
+  if (k === 'gapMode') return update({ gap: { ...M.s.gap, mode: el.value } });
+  if (k && k.startsWith('gap.')) return update({ gap: { ...M.s.gap, [k.slice(4)]: Number(el.value) } });
+  if (k === 'polyOn') return replace(withPoly(M.s, { on: el.checked }));
+  if (k === 'poly.sound') return replace(withPoly(M.s, { sound: el.value }));
+  if (k === 'poly.n' || k === 'poly.bars') return replace(withPoly(M.s, { [k.slice(5)]: Number(el.value) }));
+  if (k === 'rampOn') return update({ ramp: { ...M.s.ramp, on: el.checked } });
+  if (k === 'ramp.end') return update({ ramp: { ...M.s.ramp, end: el.value } });
+  if (k && k.startsWith('ramp.')) return update({ ramp: { ...M.s.ramp, [k.slice(5)]: Number(el.value) } });
+  if (k === 'vibrate' || k === 'flash' || k === 'wake') {
+    update({ [k]: el.checked });
+    return syncWake();
+  }
+  if (k === 'num') return replace(withMeter(M.s, Number(el.value), M.s.den));
+  if (k === 'den') return replace(withMeter(M.s, M.s.num, Number(el.value)));
+  if (k === 'shortcut') return el.value !== '' && replace(withShortcut(M.s, Number(el.value)));
+  if (k === 'groups') return replace(withGroups(M.s, el.value.split('+').map(Number)));
+  if (k === 'unit') return replace(withUnit(M.s, /** @type {'pulse'|'group'} */ (el.value)));
+  if (k === 'swing') save();
+}
+
+/**
+ * Pointer down: TAP (on the press, more precise than the click), − and +
+ * (a tap = 1, held = steps of 5), the tempo number (tap or drag), the bars.
+ * @param {PointerEvent} e
+ */
+export function onPointerDown(e) {
+  const tgt = /** @type {HTMLElement} */ (e.target);
+  if (tgt.closest('[data-m="tap"]')) return tap();
+  const st = /** @type {HTMLElement} */ (tgt.closest('[data-step]'));
+  if (st) return holdStep(Math.sign(Number(st.dataset.step)));
+  const bar = /** @type {HTMLElement} */ (tgt.closest('[data-mbar], [data-msubbar], [data-mpolybar]'));
+  if (bar) return dragBar(bar, e);
+  const zone = /** @type {HTMLElement} */ (tgt.closest('#mTempo'));
+  if (zone) dragTempo(zone, e);
+}
+
+/**
+ * − or + held: one step right away, then steps of 5 while held.
+ * @param {number} dir -1 or 1.
+ */
+function holdStep(dir) {
+  setTempo(M.s.tempo + dir);
+  const stopRepeat = () => {
+    clearTimeout(M.repeat);
+    M.repeat = 0;
+    window.removeEventListener('pointerup', stopRepeat);
+    window.removeEventListener('pointercancel', stopRepeat);
+  };
+  const again = () => {
+    setTempo(M.s.tempo + 5 * dir);
+    M.repeat = setTimeout(again, 220);
+  };
+  M.repeat = setTimeout(again, 450);
+  window.addEventListener('pointerup', stopRepeat);
+  window.addEventListener('pointercancel', stopRepeat);
+}
+
+/**
+ * Bar gesture: a tap switches the bar on or off; sliding up or down sets its
+ * level, snapped to the steps 0 to 4 ({@link LEVEL_PX} px per step).
+ * @param {HTMLElement} bar
+ * @param {PointerEvent} e
+ */
+function dragBar(bar, e) {
+  const { field, i } = barTarget(bar);
+  const y0 = e.clientY;
+  const start = audible(barLevel({ field, i }));
+  let moved = false;
+  bar.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const dy = y0 - ev.clientY;
+    if (!moved && Math.abs(dy) < SLOP) return;
+    moved = true;
+    const lv = Math.max(0, Math.min(LEVEL_MAX, start + Math.round(dy / LEVEL_PX)));
+    M.s = sanitizeMetro({ ...M.s, ...levelPatch(field, i, () => lv) });
+    bar.style.setProperty('--lv', String(lv / LEVEL_MAX));
+    bar.classList.toggle('off', lv === 0);
+    scheduleConfigure();
+  };
+  const end = () => {
+    bar.removeEventListener('pointermove', move);
+    bar.removeEventListener('pointerup', end);
+    bar.removeEventListener('pointercancel', end);
+    if (moved) {
+      save();
+      render();
+    } else toggleBar(bar);
+  };
+  bar.addEventListener('pointermove', move);
+  bar.addEventListener('pointerup', end);
+  bar.addEventListener('pointercancel', end);
+}
+
+/**
+ * Tempo number gesture: a tap is a tap-tempo tap (timed at the press); a
+ * drag changes the tempo, up = faster, one BPM every {@link DRAG_PX} px.
+ * @param {HTMLElement} zone
+ * @param {PointerEvent} e
+ */
+function dragTempo(zone, e) {
+  const y0 = e.clientY;
+  const t0 = M.s.tempo;
+  const pressed = performance.now();
+  let moved = false;
+  zone.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    if (!moved && Math.abs(y0 - ev.clientY) < SLOP) return;
+    moved = true;
+    zone.classList.add('drag');
+    setTempo(t0 + Math.round((y0 - ev.clientY) / DRAG_PX), false);
+  };
+  const end = () => {
+    zone.classList.remove('drag');
+    zone.removeEventListener('pointermove', move);
+    zone.removeEventListener('pointerup', end);
+    zone.removeEventListener('pointercancel', end);
+    if (moved) setMeta({ metro: M.s });
+    else {
+      // Timed at the press, like the TAP button.
+      const r = tapTempo(M.taps, pressed);
+      M.taps = r.taps;
+      if (r.bpm) setTempo(r.bpm);
+    }
+  };
+  zone.addEventListener('pointermove', move);
+  zone.addEventListener('pointerup', end);
+  zone.addEventListener('pointercancel', end);
+}

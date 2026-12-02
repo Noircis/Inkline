@@ -187,6 +187,56 @@ export function deleteFolder(id, notes, folders) {
 // ---------- Categories (2.8.6) ----------
 
 /**
+ * A category with this name, ignoring case and accents.
+ * @param {Array.<{name: string}>} cats
+ * @param {string} name
+ * @returns {?Object}
+ */
+export function findCategoryNamed(cats, name) {
+  return cats.find((c) => c.name.localeCompare(name, 'fr', { sensitivity: 'base' }) === 0) || null;
+}
+
+/**
+ * Adds a name to a list being edited, unless it is empty, already there or
+ * the list is full.
+ * @param {Array.<{id: (string|undefined), name: string}>} work Modified in place.
+ * @param {string} name
+ * @returns {boolean} Added.
+ */
+export function addCategoryDraft(work, name) {
+  const clean = cleanFolderName(name, CAT_NAME_MAX);
+  if (!clean || work.length >= MAX_CATS || findCategoryNamed(work, clean)) return false;
+  work.push({ name: clean });
+  return true;
+}
+
+/**
+ * Saves the edited list of a folder's categories (Categories panel):
+ * deleted categories leave their notes, the others keep their id and take
+ * their new name and order, new ones get an id. A category whose name was
+ * erased is dropped too. Modifies the folder and the notes in place.
+ * @param {Folder} folder
+ * @param {Array.<{id: (string|undefined), name: string}>} work Edited list.
+ * @param {Object.<string, module:model~Note>} notes
+ */
+export function saveCategories(folder, work, notes) {
+  const kept = new Set(work.map((c) => c.id).filter(Boolean));
+  (folder.cats || []).filter((c) => !kept.has(c.id)).forEach((c) => deleteCategory(folder, c.id, notes));
+  folder.cats = [];
+  work.forEach((c) => {
+    const name = cleanFolderName(c.name, CAT_NAME_MAX);
+    if (name) folder.cats.push({ id: c.id || uid(), name });
+  });
+  const ids = new Set(folder.cats.map((c) => c.id));
+  Object.values(notes).forEach((n) => {
+    if (n.folder !== folder.id || !n.cats) return;
+    n.cats = n.cats.filter((id) => ids.has(id));
+    if (!n.cats.length) delete n.cats;
+  });
+  if (!folder.cats.length) delete folder.cats;
+}
+
+/**
  * Adds a category to a folder (modifies the folder). A name already taken
  * (ignoring case and accents) returns the existing category.
  * @param {Folder} folder
@@ -197,7 +247,7 @@ export function addCategory(folder, name) {
   const clean = cleanFolderName(name, CAT_NAME_MAX);
   if (!clean) return null;
   const cats = folder.cats || (folder.cats = []);
-  const same = cats.find((c) => c.name.localeCompare(clean, 'fr', { sensitivity: 'base' }) === 0);
+  const same = findCategoryNamed(cats, clean);
   if (same) return same;
   if (cats.length >= MAX_CATS) return null;
   const c = { id: uid(), name: clean };
