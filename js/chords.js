@@ -30,6 +30,54 @@ export const CHORD_RE = /^([A-G])([b#♭♯]?)([^/]*)(?:\/([A-G][b#♭♯]?))?$/
 const LETTER_PC = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
 /**
+ * Reads the quality written after the root.
+ * @param {string} text
+ * @returns {{q: string, isMaj: boolean, isHalf: boolean, isDim: boolean, isMin: boolean, body: string, minMaj: boolean}}
+ */
+function readQuality(text) {
+  const q = text.replace(/\s/g, '');
+  const isMaj = /^(maj|Maj|MA|M(?=7|9|13|$)|\^|Δ|∆)/.test(q);
+  const isHalf = /^(ø|h|m7b5|-7b5|mi7b5|min7b5)/.test(q);
+  const isDim = /^(dim|o|°)/.test(q);
+  const isMin = !isMaj && !isHalf && !isDim && /^(min|mi|m|-)/.test(q);
+  const body = q.replace(/^(maj|Maj|MA|M|\^|Δ|∆|min|mi|m|-|ø|h|dim|o|°)/, '');
+  const minMaj = isMin && /^(maj|Maj|\^|Δ)/.test(body);
+  return { q, isMaj, isHalf, isDim, isMin, body, minMaj };
+}
+
+/**
+ * Root and family of a chord, for the analysis (2.27).
+ * @typedef {Object} ChordInfo
+ * @property {number} root Pitch class of the root (0 = C).
+ * @property {'maj'|'min'|'dom'|'half'|'dim'|'aug'} kind Family: major (triad,
+ *   6, Δ), minor, dominant (a minor seventh over a major third, also sus and
+ *   alt), half-diminished, diminished, augmented triad.
+ */
+
+/**
+ * Root and family of a chord.
+ * @example
+ * chordInfo('Bb7sus4') // {root: 10, kind: 'dom'}
+ * @param {string} c
+ * @returns {?ChordInfo} `null` if the chord is not recognized.
+ */
+export function chordInfo(c) {
+  const m = CHORD_RE.exec(c);
+  if (!m) return null;
+  const root = pitchClass(m[1] + m[2]);
+  const { q, isMaj, isHalf, isDim, isMin, body } = readQuality(m[3]);
+  /** @type {string} */
+  let kind = 'maj';
+  if (isHalf || (isMin && /7b5|7-5/.test(body))) kind = 'half';
+  else if (isDim) kind = 'dim';
+  else if (isMin) kind = 'min';
+  // A seventh, written or implied by 9, 11, 13 (not 6/9 nor add9).
+  else if (!isMaj && (/7|alt/.test(body) || (/9|11|13/.test(body) && !/6|add/.test(body)))) kind = 'dom';
+  else if (!isMaj && /^(\+|aug)/.test(q)) kind = 'aug';
+  return { root, kind };
+}
+
+/**
  * Pitch class of a note name (`'Bb'` → 10, `'F#'` → 6).
  * @param {string} s Letter + optional accidental.
  * @returns {number}
@@ -203,13 +251,7 @@ export function chordTones(c) {
   const m = CHORD_RE.exec(c);
   if (!m) return null;
   const root = pitchClass(m[1] + m[2]);
-  const q = m[3].replace(/\s/g, '');
-  const isMaj = /^(maj|Maj|MA|M(?=7|9|13|$)|\^|Δ|∆)/.test(q);
-  const isHalf = /^(ø|h|m7b5|-7b5|mi7b5|min7b5)/.test(q);
-  const isDim = /^(dim|o|°)/.test(q);
-  const isMin = !isMaj && !isHalf && !isDim && /^(min|mi|m|-)/.test(q);
-  const body = q.replace(/^(maj|Maj|MA|M|\^|Δ|∆|min|mi|m|-|ø|h|dim|o|°)/, '');
-  const minMaj = isMin && /^(maj|Maj|\^|Δ)/.test(body);
+  const { q, isMaj, isHalf, isDim, isMin, body, minMaj } = readQuality(m[3]);
 
   let third = isMin || isHalf || isDim ? 3 : 4;
   let fifth = 7;

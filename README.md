@@ -82,6 +82,7 @@ js/
   folding.js          collapsed display rule for long blocks
   placements.js       rhythm practice: time signatures, writing placements, series
   analysis.js         harmonic analysis of charts: degrees, writing styles, links, key areas
+  auto-analysis.js    proposed analysis of a chart (rules: keys, degrees, dominants, ii-V, blues)
   random-grid.js      random chord charts: qualities, seeded draw, settings
   scales.js           scales: major, melodic minor and diminished modes, spelling, key signature, degrees, chords
   exercise.js         random rhythm exercises (reproducible draw by number)
@@ -138,7 +139,7 @@ docs/                 generated documentation (npm run docs)
 
 The code is split into two layers:
 
-- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
+- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
 - **Interface** (`ui/*`, `audio`, `storage`, `main`): wires the logic to the browser.
 
 Screens (`ui/home`, `ui/note`, `ui/options`…) and musical blocks (`ui/staff`, `ui/grid-ui`) **register** at load time with two registries, `ui/nav` and `ui/blocks`, which then call them by name. These registries import no screen: the import graph has no cycle (see the `main` module).

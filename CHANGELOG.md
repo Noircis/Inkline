@@ -4,6 +4,23 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.27.0] - 2026-12-02
+
+### Added
+
+- **✨ Propose an analysis**, at the top of the Analysis tab. Rules, the way a harmony teacher reads a chart, so the result is predictable; you correct it afterwards:
+  - **key areas**: a dominant resolving onto a major or minor chord in another key starts a key area when the chart stays in that key for at least 2 measures (Autumn Leaves, All the Things You Are). The area starts at the ii of the cadence, or earlier when the measures before only fit the new key;
+  - **degrees** from the key in force, spelled like a major scale (`♭VI`, `♭VII`, borrowed chords too); a diminished chord takes the sharp of the degree below (`♯iv°`);
+  - **dominants**: `V` or `V/x` with an arrow when they fall a fifth, `subV` with a dashed arrow when they fall a half step;
+  - **ii-V**: a bracket, and `ii/x` when the V is secondary; a ii before a subV is bracketed too;
+  - **blues**: a I7 or IV7 without its ii stays I or IV.
+- Only chords without an analysis and measures without a key area are filled: what you wrote is kept. The info line says how many chords and key areas were added; ↶ (new in the Analysis tab) takes it all back in one step.
+
+### Technical
+
+- New pure module `auto-analysis.js`: `proposeAnalysis(b)` gives the key areas and chords to add, `applyAnalysis(b, p)` writes them where nothing is set.
+- `chords.js`: `chordInfo(c)` gives the root and family of a chord (major, minor, dominant, half-diminished, diminished, augmented); the quality reading is shared with `chordTones`.
+
 ## [2.26.0] - 2026-12-02
 
 ### Added

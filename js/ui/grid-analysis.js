@@ -7,6 +7,9 @@
  * its measure. The data and the way it is written are in
  * {@link module:analysis|analysis}.
  *
+ * ✨ proposes an analysis of the whole chart ({@link module:auto-analysis|auto-analysis}):
+ * chords not analyzed yet and new key areas only; ↶ takes it back.
+ *
  * Also draws the links on screen: the chart is HTML, so the places of the
  * degrees are only known once it is laid out; an SVG layer over the chart
  * receives the strokes ({@link drawLinks}).
@@ -29,6 +32,7 @@ import {
   degreeLabel,
   linkShapes,
 } from '../analysis.js';
+import { proposeAnalysis, applyAnalysis } from '../auto-analysis.js';
 
 const panel = /** @type {HTMLElement} */ (document.getElementById('gAn'));
 
@@ -39,6 +43,10 @@ let on = false;
  * @type {?{m: number, j: number}}
  */
 let sel = null;
+
+/** Message shown for a moment in the info line (after ✨). */
+let notice = '';
+let noticeTimer = 0;
 
 /** Redraws a chart (given by `ui/grid-ui`, which imports this module). */
 let redraw = (/** @type {string} */ _id) => {};
@@ -122,6 +130,7 @@ export function stepChord(b, dir) {
  * @returns {string}
  */
 export function analysisInfo(b) {
+  if (notice) return notice;
   if (!sel || !b.measures[sel.m]) return t('analysis.tapChord');
   const m = b.measures[sel.m];
   const c = m.ch[sel.j];
@@ -176,10 +185,12 @@ export function renderPanel(b) {
   const keys = ['', ...AREA_KEYS]
     .map((k) => `<option value="${k}"${k === ak ? ' selected' : ''}>${esc(k ? keyLabel(k) : '–')}</option>`)
     .join('');
-  panel.innerHTML = `<div class="pal-row g-row an-row">${acc}${deg}</div>
+  const any = b.measures.some((x) => x.ch.some(isChord));
+  panel.innerHTML = `<button type="button" class="an-auto" data-an="auto"${any ? '' : ' disabled'}>✨ ${esc(t('analysis.propose'))}</button>
+<div class="pal-row g-row an-row">${acc}${deg}</div>
 <div class="pal-row g-row an-row">${of}${btn('sub', 'subV', !!a && !!a.sub)}</div>
 <div class="an-line"><span>${esc(t('analysis.toNext'))}</span><div class="pal-row g-row an-row">${ln}</div></div>
-<div class="an-line"><label for="gAnKey">${esc(t('analysis.area'))}</label><select id="gAnKey" data-an-key${dis}>${keys}</select>${btn('clear', esc(t('analysis.clear')), false, ' class="an-clear"')}</div>`;
+<div class="an-line"><label for="gAnKey">${esc(t('analysis.area'))}</label><select id="gAnKey" data-an-key${dis}>${keys}</select>${btn('clear', esc(t('analysis.clear')), false, ' class="an-clear"')}<button type="button" class="an-clear" data-g="undo" aria-label="${esc(t('analysis.undo'))}">&#8630;</button></div>`;
 }
 
 /**
@@ -189,6 +200,10 @@ export function renderPanel(b) {
  */
 export function applyKey(b, k) {
   const n = curNote();
+  if (n && k === 'auto') {
+    propose(n, b);
+    return;
+  }
   if (!n || !sel || !b.measures[sel.m]) return;
   const m = b.measures[sel.m];
   pushSnapshot(n);
@@ -226,6 +241,31 @@ export function applyKey(b, k) {
   while (an.length && !an[an.length - 1]) an.pop();
   if (!an.length) delete m.an;
   touch(n);
+  redraw(b.id);
+}
+
+/**
+ * ✨: proposes an analysis and writes it (undoable as one step).
+ * @param {module:model~Note} n
+ * @param {module:model~GridBlock} b
+ */
+function propose(n, b) {
+  const p = proposeAnalysis(b);
+  const count = p.chords.length + p.areas.length;
+  if (count) {
+    pushSnapshot(n);
+    applyAnalysis(b, p);
+    touch(n);
+  }
+  notice = count
+    ? t('analysis.proposed', { n: p.chords.length }) +
+      (p.areas.length ? ' · ' + t('analysis.areasN', { n: p.areas.length }) : '')
+    : t('analysis.nothing');
+  clearTimeout(noticeTimer);
+  noticeTimer = window.setTimeout(() => {
+    notice = '';
+    redraw(b.id);
+  }, 4000);
   redraw(b.id);
 }
 

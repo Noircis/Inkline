@@ -332,6 +332,17 @@ a.btn {
   flex-direction: column;
   gap: 6px;
 }
+.an-auto {
+  min-height: 40px;
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+.an-auto:disabled {
+  opacity: 0.4;
+}
 #gAn[hidden] {
   display: none;
 }

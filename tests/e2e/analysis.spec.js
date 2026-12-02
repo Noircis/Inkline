@@ -68,3 +68,23 @@ test('analysis: degrees, bracket and arrow, key area, writing style', async ({ p
   await expect(page.locator('.glinks path')).toHaveCount(3);
   expect(errors).toEqual([]);
 });
+
+test('✨ proposes an analysis: chords and key areas, one undo takes it back', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openApp(page);
+  await newNoteWith(page, 'grid');
+  await typeChart(page, 'Dm7 G7 | Cmaj7 | Am7 D7 | Gmaj7 | Gmaj7');
+  await page.click('#gTabAn');
+  // A degree of the user's own is kept.
+  await an(page, 'd:4');
+  await an(page, 'auto');
+  await expect(page.locator('#gInfo')).toContainText('6 accords analysés · 1 zone tonale');
+  await expect.poll(() => degrees(page)).toEqual(['iv', 'V', 'I', 'ii', 'V', 'I', 'I']);
+  await expect(page.locator('[data-gm="2"] .gak')).toHaveText('G');
+  await an(page, 'auto');
+  await expect(page.locator('#gInfo')).toContainText('Rien à ajouter');
+  await page.click('#gAn [data-g="undo"]');
+  await expect.poll(() => degrees(page)).toEqual(['iv', '', '', '', '', '', '']);
+  await expect(page.locator('.gak')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

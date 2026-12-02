@@ -231,6 +231,10 @@ export default {
     replace: 'Replace this chart',
   },
   analysis: {
+    propose: 'Propose an analysis',
+    proposed: { one: '{n} chord analyzed', other: '{n} chords analyzed' },
+    areasN: { one: '{n} key area', other: '{n} key areas' },
+    nothing: 'Nothing to add: everything is analyzed',
     area: 'Key from here',
     clear: 'Clear',
     flat: 'Flat',
@@ -241,6 +245,7 @@ export default {
     tab: 'Analysis',
     tapChord: 'Tap a chord',
     toNext: 'To the next one',
+    undo: 'Undo',
   },
   key: {
     major: '{k} major',

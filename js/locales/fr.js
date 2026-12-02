@@ -235,6 +235,10 @@ export default {
     replace: 'Remplacer cette grille',
   },
   analysis: {
+    propose: "Proposer l'analyse",
+    proposed: { one: '{n} accord analysé', other: '{n} accords analysés' },
+    areasN: { one: '{n} zone tonale', other: '{n} zones tonales' },
+    nothing: 'Rien à ajouter : tout est déjà analysé',
     area: 'Tonalité ici',
     clear: 'Effacer',
     flat: 'Bémol',
@@ -245,6 +249,7 @@ export default {
     tab: 'Analyse',
     tapChord: 'Touchez un accord',
     toNext: 'Vers le suivant',
+    undo: 'Annuler',
   },
   key: {
     major: '{k} majeur',
