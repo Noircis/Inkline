@@ -35,7 +35,8 @@
  * two are never confused.
  *
  * Settings are remembered (`meta.metro`), as are the presets
- * (`meta.metroPresets`). What to play is computed by
+ * (`meta.metroPresets`) and the lists of presets (`meta.metroLists`, 2.23,
+ * {@link module:ui/metro-lists|ui/metro-lists}). What to play is computed by
  * {@link module:metronome|metronome}, played by {@link module:metro-engine|metro-engine}.
  *
  * ## Notes, blocks and practice items (2.15, 2.16)
@@ -113,6 +114,7 @@ import * as engine from '../metro-engine.js';
 import { openOverlay, closeOverlay } from './nav.js';
 import { confirmTap } from './common.js';
 import { state, curNote, blockById, touch } from './state.js';
+import * as lists from './metro-lists.js';
 
 /** Subdivision → dictionary key suffix (keys cannot hold dots). */
 const SUB_KEYS = { none: 'none', 8: 's8', 3: 's3', 16: 's16', 5: 's5', 6: 's6', 7: 's7' };
@@ -133,7 +135,7 @@ const MINI_DOTS_MAX = 12;
 let s = sanitizeMetro(getMeta().metro || METRO_DEFAULTS);
 /** @type {Array.<module:metronome~MetroPreset>} */
 let presets = getMeta().metroPresets || [];
-/** Sheet page: `main`, one of {@link PAGES}, or `presets`. */
+/** Sheet page: `main`, one of {@link PAGES}, `presets`, `lists` or `list` (2.23). */
 let view = 'main';
 /** Preset being renamed (id). */
 let editing = null;
@@ -288,10 +290,11 @@ function hideSheet() {
  * @param {string} page
  */
 function openPage(page) {
+  const from = view; // back returns there (the lists page, for a list)
   view = page;
   editing = null;
   openOverlay(() => {
-    view = 'main';
+    view = from;
     editing = null;
     render();
   });
@@ -304,7 +307,15 @@ function render() {
   if (sheetOpen) {
     sheet.setAttribute('aria-label', t('metro.title'));
     sheet.innerHTML =
-      view === 'main' ? mainHtml() : view === 'presets' ? presetsHtml() : pageHtml(view, PAGE_BODIES[view]());
+      view === 'main'
+        ? mainHtml()
+        : view === 'presets'
+          ? presetsHtml()
+          : view === 'lists'
+            ? lists.listsPageHtml()
+            : view === 'list'
+              ? lists.listPageHtml()
+              : pageHtml(view, PAGE_BODIES[view]());
     lastK = null;
     paintLights(engine.position());
   }
@@ -453,6 +464,7 @@ ${polyLightsHtml()}
 <div class="metro-steps">${step(-1)}${step(1)}</div>
 </div>
 ${s.ramp.on ? `<div class="mramp" aria-hidden="true"><span>&#10548; <span class="mglyph">${unitGlyph(s)}</span> ${s.tempo} → ${s.ramp.to}</span><span class="mramp-bar"><span id="mRampFill"></span></span></div>` : ''}
+${lists.lineHtml()}
 <ul class="mlist">${rows}</ul>
 ${targetHtml()}
 <button type="button" class="btn primary metro-play${on ? ' on' : ''}" data-m="play">${on ? '&#9632; ' + esc(t('metro.stop')) : '&#9654; ' + esc(t('metro.start'))}</button>
@@ -854,7 +866,8 @@ function presetsHtml() {
   const full = presets.length >= PRESETS_MAX;
   return pageHtml(
     'presets',
-    `<form class="mp-form" id="mpSave"><input type="text" name="name" maxlength="${PRESET_NAME_MAX}" placeholder="${esc(t('metro.presetName'))}" aria-label="${esc(t('metro.presetName'))}"${full ? ' disabled' : ''}><button type="submit" class="btn primary"${full ? ' disabled' : ''}>${esc(t('metro.presetSave'))}</button></form>
+    `${lists.tabsHtml('presets')}
+<form class="mp-form" id="mpSave"><input type="text" name="name" maxlength="${PRESET_NAME_MAX}" placeholder="${esc(t('metro.presetName'))}" aria-label="${esc(t('metro.presetName'))}"${full ? ' disabled' : ''}><button type="submit" class="btn primary"${full ? ' disabled' : ''}>${esc(t('metro.presetSave'))}</button></form>
 <p class="mhint">${esc(t('metro.presetCurrent', { s: presetSummary(s) }))}</p>
 ${rows ? `<ul class="mpresets">${rows}</ul>` : `<p class="mhint">${esc(t('metro.presetEmpty'))}</p>`}`,
   );
@@ -877,7 +890,7 @@ function renderMini() {
       s.num <= MINI_DOTS_MAX
         ? `<span class="mm-beats" id="mmBeats">${lv.map((v) => `<span class="mm-dot lv${v}"></span>`).join('')}</span>`
         : `<span class="mm-count" id="mmCount">1/${s.num}</span>`;
-    mini.innerHTML = `<div class="mm-in">${beats}<button type="button" class="btn icon-btn" data-m="minus" aria-label="${esc(t('metro.stepN', { n: '-1' }))}">&minus;</button><span class="mm-tempo">${s.ramp.on ? '&#10548; ' : ''}${unitGlyph(s)} ${s.tempo}</span><button type="button" class="btn icon-btn" data-m="plus" aria-label="${esc(t('metro.stepN', { n: '+1' }))}">+</button><span class="mm-meter">${esc(meterLabel(s))}</span><span class="grow"></span><button type="button" class="btn icon-btn" data-m="stop" aria-label="${esc(t('metro.stop'))}">&#9632;</button><button type="button" class="btn icon-btn" data-m="open" aria-label="${esc(t('metro.expand'))}">&#x2303;</button></div>`;
+    mini.innerHTML = `<div class="mm-in">${beats}<button type="button" class="btn icon-btn" data-m="minus" aria-label="${esc(t('metro.stepN', { n: '-1' }))}">&minus;</button><span class="mm-tempo">${s.ramp.on ? '&#10548; ' : ''}${unitGlyph(s)} ${s.tempo}</span><button type="button" class="btn icon-btn" data-m="plus" aria-label="${esc(t('metro.stepN', { n: '+1' }))}">+</button><span class="mm-meter">${esc(meterLabel(s))}</span>${lists.miniStep() ? `<span class="mm-step">${esc(lists.miniStep())}</span>` : ''}<span class="grow"></span><button type="button" class="btn icon-btn" data-m="stop" aria-label="${esc(t('metro.stop'))}">&#9632;</button><button type="button" class="btn icon-btn" data-m="open" aria-label="${esc(t('metro.expand'))}">&#x2303;</button></div>`;
     lastK = null;
   }
   document.documentElement.style.setProperty('--metro-h', show ? mini.offsetHeight + 'px' : '0px');
@@ -937,6 +950,7 @@ function loop() {
   if (!engine.isRunning() || document.hidden) return;
   const p = engine.position();
   if (p && p.tempo) liveTempo = p.tempo;
+  lists.tick(p, sheet, mini);
   const pk = p && p.poly ? p.poly.k : null;
   if (p && p.k === lastK && pk !== lastPolyK) paintLights(p);
   lastPolyK = pk;
@@ -982,6 +996,7 @@ async function syncWake() {
 
 /** Starts or stops the metronome. */
 function togglePlay() {
+  if (lists.togglePlayList()) return;
   if (engine.isRunning()) engine.stop();
   else {
     engine.configure(s);
@@ -1065,6 +1080,7 @@ function tap() {
 function onClick(e) {
   const el = /** @type {HTMLElement} */ (e.target).closest('button');
   if (!el || el.disabled) return;
+  if (lists.onListClick(/** @type {HTMLButtonElement} */ (el))) return;
   const d = el.dataset;
   // Pointer gestures (steps, TAP, bars) act on pointerdown; a click with
   // detail 0 comes from the keyboard.
@@ -1135,6 +1151,7 @@ function saveToTarget() {
 function onSubmit(e) {
   e.preventDefault();
   const form = /** @type {HTMLFormElement} */ (e.target);
+  if (lists.onListSubmit(form)) return;
   const name = cleanPresetName(/** @type {HTMLInputElement} */ (form.elements.namedItem('name')).value);
   if (!name) return;
   if (form.dataset.rename) {
@@ -1169,6 +1186,7 @@ function onInput(e) {
  */
 function onChange(e) {
   const el = /** @type {HTMLInputElement} */ (e.target);
+  if (el.dataset.lk && lists.onListChange(/** @type {any} */ (el))) return;
   const k = el.dataset.k;
   if (k === 'sound' || k === 'jazz') return update({ [k]: el.value });
   if (k === 'onceBeat') return update({ onceBeat: Number(el.value) });
@@ -1415,8 +1433,30 @@ export function onMetroChange(fn) {
   };
 }
 
+lists.initLists({
+  settings: () => s,
+  presets: () => presets,
+  show: (next) => {
+    // The engine already plays these settings: shown and kept, not handed over again.
+    s = next;
+    setMeta({ metro: s });
+  },
+  render,
+  openPage,
+  switchPage: (page) => {
+    view = page;
+    render();
+  },
+  toMain: () => {
+    if (view === 'main') return render();
+    history.go(view === 'list' ? -2 : -1);
+  },
+  pageHtml,
+});
+
 engine.init({
   onChange: () => {
+    lists.onEngineChange();
     trackUse();
     render();
     kick();

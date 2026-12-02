@@ -27,7 +27,7 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.22.0';
+const CACHE = 'inkline-2.23.0';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
@@ -100,6 +100,7 @@ const CORE = [
   './js/metronome.js',
   './js/metro-clock.js',
   './js/metro-engine.js',
+  './js/metro-lists.js',
   './js/ui/state.js',
   './js/ui/nav.js',
   './js/ui/common.js',
@@ -136,6 +137,7 @@ const CORE = [
   './js/ui/options.js',
   './js/ui/list-view.js',
   './js/ui/metronome.js',
+  './js/ui/metro-lists.js',
 ];
 
 self.addEventListener('install', (e) => {

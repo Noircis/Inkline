@@ -4,6 +4,28 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.23.0] - 2026-12-02
+
+### Added
+
+- **Metronome lists.** The ★ page has two tabs, Presets and Lists. A list chains presets, each step with its duration: minutes, bars, or "until ▶" (until you skip it). Steps can be reordered. Per list: a pause between two steps (none, 3, 5, 10 or 15 s) and what happens at the end (stop or start again).
+  - "▶ Play the list" goes back to the main page, which shows a line: `◀ 2/4 Scales 3:20 ▶ ✕` with a progress bar. ◀ ▶ skip a step, ✕ leaves the list. The mini-bar shows "2/4".
+  - Steps change on the beat, also with the screen locked: the whole list is planned by the audio engine, not by the screen.
+  - A step plays its preset as it is now; if the preset was deleted, the step keeps the last version it played.
+  - Changing the tempo by hand while a list plays lasts until the next step. Stop then Start plays the current step again from its start.
+  - A tempo ramp that ends with "stop" does not cut a timed step short: the step stays at the target tempo until its time is up.
+
+### Fixed
+
+- Going back several pages at once (playing a list from its editor) closed only the top page of the metronome.
+
+### Technical
+
+- New pure module `metro-lists.js`: validation, steps, the plan given to the engine (one segment per step), length of a list.
+- `metro-engine.js`: `playList`, `skipList`, `clearList`; in stream mode each step ends on a barline and the pause is silence, so step changes stay on time while the screen is off. `position()` gives the step and the time spent in it.
+- `nav.js`: a `popstate` closes every overlay above the history entry it lands on.
+- Lists are stored in the metadata (`metroLists`), 30 lists of 24 steps at most.
+
 ## [2.22.0] - 2026-12-02
 
 ### Added

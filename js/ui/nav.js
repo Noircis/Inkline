@@ -167,7 +167,10 @@ export function closeOverlay() {
  */
 export function onHistoryBack(entry) {
   if (overlays.length) {
-    overlays.pop()();
+    // `history.go(-n)` fires one event: close every overlay above the entry.
+    const keep = entry && Number.isInteger(entry.overlay) ? entry.overlay : 0;
+    do overlays.pop()();
+    while (overlays.length > keep);
     return;
   }
   if (entry && entry.inkline && entry.view) show(entry.view, entry.id || null, {});

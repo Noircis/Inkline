@@ -86,7 +86,8 @@ js/
   exercise.js         random rhythm exercises (reproducible draw by number)
   metronome.js        metronome: any time signature, groups, levels, jazz modes, subdivisions, silences, tempo ramp, polyrhythm, presets, settings from a block or a note
   metro-clock.js      metronome timing: beats of a looping cycle, seamless swaps
-  metro-engine.js     metronome audio: pre-rendered looping cycle, or bars rendered ahead (plays with the screen locked, lock-screen player)
+  metro-lists.js      metronome lists: steps (preset + duration), pause, end, plan for the engine
+  metro-engine.js     metronome audio: pre-rendered looping cycle, or bars rendered ahead (plays with the screen locked, lock-screen player, lists)
   transpose.js        transposing instruments: rewriting a staff for another instrument
   chord-keys.js       chord keyboard: effect of each key
   i18n.js             interface language: t('key'), plurals, detection
@@ -116,6 +117,7 @@ js/
     scales.js         scale screens (settings, staff, playback)
     drill-kit.js      shared practice pieces (settings, metronome, playback)
     metronome.js      metronome sheet (any screen) with its sub-pages, mini-bar, presets, lights, vibration, flash
+    metro-lists.js    metronome lists: Lists tab, list editor, line of the list playing
     measure-select.js measure selection by long press (play from here, loop)
     chord-keyboard.js on-screen chord keyboard (chart, note chord)
     staff/            staff block: index (registration), view (header, drawing),
@@ -133,7 +135,7 @@ docs/                 generated documentation (npm run docs)
 
 The code is split into two layers:
 
-- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
+- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
 - **Interface** (`ui/*`, `audio`, `storage`, `main`): wires the logic to the browser.
 
 Screens (`ui/home`, `ui/note`, `ui/options`…) and musical blocks (`ui/staff`, `ui/grid-ui`) **register** at load time with two registries, `ui/nav` and `ui/blocks`, which then call them by name. These registries import no screen: the import graph has no cycle (see the `main` module).

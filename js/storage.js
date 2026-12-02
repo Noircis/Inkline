@@ -65,6 +65,7 @@ import { sanitizeMetro, sanitizePresets } from './metronome.js';
 import { sanitizePrograms, sanitizeSessions, putSession } from './practice.js';
 import { sanitizeRandomGrid } from './random-grid.js';
 import { sanitizeScale } from './scales.js';
+import { sanitizeLists } from './metro-lists.js';
 
 /** `localStorage` key of the notebook up to 2.0 (historical: do not change). */
 const STORAGE_KEY = 'carnet-portees-v1';
@@ -567,6 +568,7 @@ function mergePractice(practice, d) {
  * @property {module:scales~ScaleSettings} [scale] Last settings of the scales (2.19).
  * @property {module:metronome~MetroSettings} [metro] Metronome settings (2.11).
  * @property {Array.<module:metronome~MetroPreset>} [metroPresets] Metronome presets (2.11).
+ * @property {Array.<module:metro-lists~MetroList>} [metroLists] Lists of presets (2.23).
  */
 
 /**
@@ -759,6 +761,7 @@ export function getMeta() {
       scale: sanitizeScale(m.scale),
       metro: m.metro ? sanitizeMetro(m.metro) : undefined,
       metroPresets: sanitizePresets(m.metroPresets),
+      metroLists: sanitizeLists(m.metroLists),
     };
   } catch (e) {
     return {};

@@ -29,6 +29,15 @@
  * Chrome may then run timers only once a minute). A change of settings drops
  * what comes after the next bar line and plans again from there.
  *
+ * ## Lists (2.23)
+ *
+ * A list ({@link playList}) is played in the same stream: each step's bars
+ * with its own settings, each step ending on a barline, the pause between
+ * two as plain silence. The plan is done ahead like any stream, so the steps
+ * follow each other on time with the screen locked. A settings change while
+ * playing (the tempo by hand) only changes the step sounding; ▶ and ◀
+ * ({@link skipList}) move to another step right away.
+ *
  * ## Output
  *
  * The loop plays straight into `AudioContext.destination`. Two other routes
@@ -51,6 +60,7 @@
 
 import { getAudioContext, stop as stopPlayback, onPlaybackStart } from './audio.js';
 import { cycleEvents, chunkEvents, planBar, pulseSeconds, streams, METRO_DEFAULTS } from './metronome.js';
+import { segmentDone } from './metro-lists.js';
 import { beatAt, swapPoint } from './metro-clock.js';
 
 /** Minimum delay (s) between rendering a new cycle and swapping it in. */
@@ -62,6 +72,13 @@ const MASTER = 0.8;
 
 /** @type {module:metronome~MetroSettings} */
 let settings = { ...METRO_DEFAULTS };
+/**
+ * List being played (2.23), or `null`.
+ * @type {?module:metro-lists~ListPlan}
+ */
+let list = null;
+/** Step sounding when the engine last stopped (to start a list again there). */
+let lastStep = 0;
 let running = false;
 /** Render generation: a render whose generation is stale is dropped. */
 let gen = 0;
@@ -132,7 +149,141 @@ export function isRunning() {
 export function configure(s, opt = {}) {
   settings = s;
   updateSession();
+  if (running && list) return overrideStep(s, !!opt.restart);
   if (running) apply(!!opt.restart);
+}
+
+// ---------- Lists (2.23) ----------
+
+/**
+ * Plays a list, from its step `plan.from` (stops what was playing). Call
+ * from a tap, like {@link start}.
+ * @param {module:metro-lists~ListPlan} plan
+ */
+export function playList(plan) {
+  if (running) stop();
+  list = { ...plan, segs: plan.segs.map((g) => ({ ...g })) };
+  settings = list.segs[list.from].s;
+  start();
+}
+
+/**
+ * Forgets the list: the next start plays the settings alone.
+ */
+export function clearList() {
+  if (running && list) stop();
+  list = null;
+}
+
+/**
+ * Is a list being played?
+ * @returns {boolean}
+ */
+export function listPlaying() {
+  return running && !!list;
+}
+
+/**
+ * Step sounding when the engine last stopped.
+ * @returns {number}
+ */
+export function stoppedStep() {
+  return lastStep;
+}
+
+/**
+ * Step sounding now (or the step a pause leads to).
+ * @param {number} now Audio time.
+ * @returns {?{seg: number, t: number, pause: boolean}}
+ */
+function stepAt(now) {
+  if (!stream || !stream.steps.length) return null;
+  const i = lastBefore(stream.steps, now);
+  return i < 0 ? stream.steps[0] : stream.steps[i];
+}
+
+/**
+ * New settings for the step sounding (the tempo by hand): they last until
+ * the step ends. Bars already planned in that step are planned again from
+ * the next barline.
+ * @param {module:metronome~MetroSettings} s
+ * @param {boolean} restart Start the ramp again from there.
+ */
+function overrideStep(s, restart) {
+  const c = getAudioContext();
+  if (!c || !stream) return;
+  const cur = stepAt(c.currentTime);
+  if (!cur || cur.pause) return;
+  list.segs[cur.seg] = { ...list.segs[cur.seg], s };
+  const limit = c.currentTime + LEAD;
+  const next = stream.bars.find((b) => b.t >= limit);
+  if (!next || next.seg !== cur.seg) return; // the step ends before: nothing to plan again
+  gen++;
+  cutAt(next.t);
+  stream.seg = next.seg;
+  stream.nextBar = next.bar;
+  stream.elapsed = next.elapsed;
+  stream.inPause = false;
+  if (restart) stream.rampFrom = next.bar;
+  topUp(gen);
+}
+
+/**
+ * Moves to another step right away (▶ +1, ◀ -1). Past the last step, the list
+ * starts again if it loops, otherwise it stops.
+ * @param {number} dir
+ */
+export function skipList(dir) {
+  const c = getAudioContext();
+  if (!c || !running || !list || !stream) return;
+  const cur = stepAt(c.currentTime);
+  const n = list.segs.length;
+  let to = (cur ? cur.seg : 0) + dir;
+  if (to >= n) {
+    if (!list.loop) return stop();
+    to = 0;
+  }
+  if (to < 0) to = 0;
+  gen++;
+  const at = Math.max(c.currentTime + LEAD, startAt);
+  cutAt(at);
+  enterStep(to, at);
+  topUp(gen);
+}
+
+/**
+ * Drops everything scheduled from `t` on.
+ * @param {number} t Audio time.
+ */
+function cutAt(t) {
+  for (const ch of stream.chunks) {
+    if (ch.t0 >= t) ch.src?.stop();
+    else if (ch.t1 > t) ch.src?.stop(t);
+  }
+  stream.chunks = stream.chunks.filter((ch) => ch.t0 < t);
+  stream.marks = stream.marks.filter((m) => m.t < t);
+  stream.polys = stream.polys.filter((m) => m.t < t);
+  stream.bars = stream.bars.filter((b) => b.t < t);
+  stream.steps = stream.steps.filter((x) => x.t < t);
+  stream.nextT = t;
+  stream.endAt = null;
+}
+
+/**
+ * The stream goes on with step `seg`, from its first bar, at audio time `t`.
+ * @param {number} seg
+ * @param {number} t
+ */
+function enterStep(seg, t) {
+  stream.seg = seg;
+  stream.nextBar = 0;
+  stream.elapsed = 0;
+  stream.rampFrom = 0;
+  stream.inPause = false;
+  stream.nextT = t;
+  stream.steps.push({ t, seg, pause: false });
+  settings = list.segs[seg].s;
+  updateSession();
 }
 
 // ---------- Sounds ----------
@@ -359,6 +510,9 @@ function teardown() {
  */
 export function stop() {
   if (!running) return;
+  const c = getAudioContext();
+  const cur = list && c ? stepAt(c.currentTime) : null;
+  lastStep = cur ? cur.seg : 0;
   running = false;
   gen++;
   teardown();
@@ -377,7 +531,7 @@ async function apply(restart) {
   const c = getAudioContext();
   if (!c) return;
   const g = ++gen;
-  const want = streams(settings) ? 'stream' : 'loop';
+  const want = list || streams(settings) ? 'stream' : 'loop';
   if (mode && mode !== want) teardown();
   mode = want;
   if (want === 'stream') {
@@ -470,7 +624,12 @@ const TOP_UP = 3000;
  * @property {Array.<{src: AudioBufferSourceNode, t0: number, t1: number}>} chunks Scheduled chunks.
  * @property {Array.<Object>} marks Pulse starts, absolute audio times, with a counter `k`.
  * @property {Array.<Object>} polys Polyrhythm hits, absolute audio times, with a counter `k`.
- * @property {Array.<{t: number, bar: number, elapsed: number}>} bars Bar starts.
+ * @property {Array.<{t: number, bar: number, elapsed: number, seg: number}>} bars Bar starts
+ *   (`seg`: step of a list, 0 otherwise).
+ * @property {Array.<{t: number, seg: number, pause: boolean}>} steps Starts of the steps and pauses of a list.
+ * @property {number} seg Step of the list being planned.
+ * @property {boolean} inPause The next thing to plan is the pause before step `seg`.
+ * @property {number} rampFrom Bar of the step where its ramp starts (the tempo was set by hand).
  * @property {?number} endAt Audio time of the end (ramp ending with "stop").
  * @property {number} count Pulse counter (for `k`).
  * @property {number} busy Generation of the top-up running.
@@ -503,7 +662,12 @@ function startStream(c) {
     polyCount: 0,
     busy: -1,
     timer: setInterval(() => topUp(gen), TOP_UP),
+    steps: [],
+    seg: 0,
+    inPause: false,
+    rampFrom: 0,
   };
+  if (list) enterStep(list.from, at);
 }
 
 /**
@@ -515,19 +679,35 @@ function startStream(c) {
 function replan(c, restart) {
   const limit = c.currentTime + LEAD;
   const next = stream.bars.find((b) => b.t >= limit);
-  const cut = next ? next.t : stream.nextT;
-  for (const ch of stream.chunks) {
-    if (ch.t0 >= cut) ch.src.stop();
-    else if (ch.t1 > cut) ch.src.stop(cut);
-  }
-  stream.chunks = stream.chunks.filter((ch) => ch.t0 < cut);
-  stream.marks = stream.marks.filter((m) => m.t < cut);
-  stream.polys = stream.polys.filter((m) => m.t < cut);
-  stream.bars = stream.bars.filter((b) => b.t < cut);
-  stream.nextT = cut;
+  cutAt(next ? next.t : stream.nextT);
   stream.nextBar = restart ? 0 : next ? next.bar : stream.nextBar;
   stream.elapsed = restart ? 0 : next ? next.elapsed : stream.elapsed;
-  stream.endAt = null;
+}
+
+/**
+ * List: the step being planned is over; on to the pause or the next step.
+ * Past the last step: start again, or end the stream.
+ * @param {AudioContext} c
+ * @returns {boolean} The stream goes on.
+ */
+function nextStep(c) {
+  const n = list.segs.length;
+  let to = stream.seg + 1;
+  if (to >= n) {
+    if (!list.loop) {
+      endStream(c);
+      return false;
+    }
+    to = 0;
+  }
+  if (list.pause > 0 && n > 1) {
+    stream.seg = to;
+    stream.inPause = true;
+    stream.steps.push({ t: stream.nextT, seg: to, pause: true });
+    return true;
+  }
+  enterStep(to, stream.nextT);
+  return true;
 }
 
 /**
@@ -543,28 +723,44 @@ async function topUp(g) {
   while (running && g === gen && stream && stream.endAt === null) {
     const ahead = document.hidden ? AHEAD_HIDDEN : AHEAD_VISIBLE;
     if (stream.nextT >= c.currentTime + ahead) break;
-    // Plan bars until the chunk is long enough.
+    // List: a pause is silence, nothing to render.
+    if (list && stream.inPause) {
+      enterStep(stream.seg, stream.nextT + list.pause);
+      continue;
+    }
+    const seg = list ? list.segs[stream.seg] : null;
+    const s = seg ? seg.s : settings;
+    // Plan bars until the chunk is long enough (or the step is over).
     const plans = [];
     const bars = [];
     let dur = 0;
     let bar = stream.nextBar;
     let elapsed = stream.elapsed;
+    let over = false;
     while (dur < CHUNK && plans.length < 64) {
-      const p = planBar(settings, bar, elapsed, stream.seed);
-      if (!p) break;
-      bars.push({ t: stream.nextT + dur, bar, elapsed });
-      const d = settings.num * pulseSeconds(settings, p.tempo);
+      if (seg && segmentDone(seg, bar, elapsed)) {
+        over = true;
+        break;
+      }
+      const p = planBar(s, bar - stream.rampFrom, elapsed, stream.seed);
+      if (!p) {
+        over = true;
+        break;
+      }
+      bars.push({ t: stream.nextT + dur, bar, elapsed, seg: stream.seg });
+      const d = s.num * pulseSeconds(s, p.tempo);
       plans.push(p);
       dur += d;
       elapsed += d;
       bar++;
     }
     if (!plans.length) {
-      endStream(c);
+      if (seg && over && nextStep(c)) continue;
+      if (!seg) endStream(c);
       break;
     }
-    const ch = chunkEvents(settings, plans, stream.nextBar);
-    const buf = await renderEvents(sr, ch.events, settings, Math.round((ch.duration + TAIL) * sr));
+    const ch = chunkEvents(s, plans, stream.nextBar);
+    const buf = await renderEvents(sr, ch.events, s, Math.round((ch.duration + TAIL) * sr));
     if (g !== gen || !running || !stream) return;
     const t0 = stream.nextT;
     const node = source(c, buf, false);
@@ -579,6 +775,7 @@ async function topUp(g) {
     stream.nextBar = bar;
     stream.elapsed = elapsed;
     prune(c);
+    if (seg && over && !nextStep(c)) break;
   }
   if (stream && stream.busy === g) stream.busy = -1;
 }
@@ -613,6 +810,7 @@ function prune(c) {
   stream.marks = keep(stream.marks);
   stream.polys = keep(stream.polys);
   stream.bars = keep(stream.bars);
+  stream.steps = keep(stream.steps);
 }
 
 // Hidden page: schedule more ahead right away (timers may slow down).
@@ -660,7 +858,9 @@ export function position() {
     const j = lastBefore(stream.polys, now);
     const pm = j < 0 ? null : stream.polys[j];
     const poly = pm ? { k: pm.k, hit: pm.hit, silent: pm.silent } : null;
-    return { k: m.k, beat: m.beat, bar: m.bar, level: m.level, silent: m.silent, tempo: m.tempo, poly };
+    const st = list ? stepAt(now) : null;
+    const step = st ? { seg: st.seg, pause: st.pause, elapsed: now - st.t, at: st.t } : null;
+    return { k: m.k, beat: m.beat, bar: m.bar, level: m.level, silent: m.silent, tempo: m.tempo, poly, step };
   }
   if (!tl || !marks.length) return null;
   const k = beatAt(tl, now);
