@@ -29,6 +29,7 @@ import { COLOR_KEYS, cleanFolderName, CAT_NAME_MAX, MAX_CATS } from './folders.j
 import { sanitizeMetro, presetPart } from './metronome.js';
 import { HEADS_MAX } from './noteheads.js';
 import { PARTS_MAX } from './parts.js';
+import { sanitizeMeasureAnalysis, sanitizeAreaKey } from './analysis.js';
 
 /** Accepted format for an id: lowercase alphanumeric, 1 to 32 characters. */
 const ID_RE = /^[a-z0-9]{1,32}$/;
@@ -150,6 +151,10 @@ function measure(r) {
   if (r.dbl === true) m.dbl = true;
   if (r.fin === true) m.fin = true;
   if (r.ending === 1 || r.ending === 2 || r.ending === 3) m.ending = r.ending;
+  const an = sanitizeMeasureAnalysis(r.an, m.ch.length);
+  if (an) m.an = an;
+  const ak = sanitizeAreaKey(r.ak);
+  if (ak) m.ak = ak;
   return m;
 }
 

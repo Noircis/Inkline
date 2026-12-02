@@ -330,6 +330,26 @@
   font-weight: 700;
   font-size: 11px;
 }
+.pv-grid svg .gan {
+  fill: var(--accent);
+  font-family: var(--f-display);
+  font-weight: 600;
+}
+.pv-grid svg .gakl {
+  fill: var(--accent);
+  font-family: var(--f-body);
+  font-weight: 700;
+  font-style: italic;
+  font-size: 10px;
+}
+.pv-grid svg .glk {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.2;
+}
+.pv-grid svg .glk.dash {
+  stroke-dasharray: 3 3;
+}
 .pv-grid svg .volt {
   fill: var(--ink);
   font-family: var(--f-body);

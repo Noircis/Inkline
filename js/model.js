@@ -136,6 +136,8 @@ import { uid } from './util.js';
  * @property {boolean} [dbl] Double barline after the measure.
  * @property {boolean} [fin] Final barline after the measure.
  * @property {1|2|3} [ending] Start of a 1st/2nd/3rd ending (volta).
+ * @property {Array.<?module:analysis~ChordAnalysis>} [an] Harmonic analysis, one entry per chord slot (2.26).
+ * @property {string} [ak] Key area starting at this measure (2.26), iReal notation (`'Bb'`, `'C-'`).
  */
 
 /**

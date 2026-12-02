@@ -216,6 +216,37 @@ function notebookHtml(meta) {
 }
 
 /**
+ * HTML of the Analysis section (2.26): writing of the degrees, exports.
+ * @param {module:storage~Meta} meta
+ * @returns {string}
+ */
+function analysisHtml(meta) {
+  const style = meta.anStyle === 'full' ? 'full' : 'min';
+  const sample = { min: 'ii V I', full: 'II−7 V7 IΔ7' };
+  return `<section class="opt">
+    <h2 class="eyebrow">${esc(t('opt.analysis'))}</h2>
+    <h3 class="opt-sub" id="anStyleLbl">${esc(t('opt.anStyle'))}</h3>
+    <div class="seg seg-sm seg2" role="radiogroup" aria-labelledby="anStyleLbl">${['min', 'full'].map((k) => `<button type="button" role="radio" data-an-style="${k}" aria-checked="${k === style}"><span>${esc(t('opt.anStyles.' + k))}</span><small>${sample[k]}</small></button>`).join('')}</div>
+    <div class="opt-group">
+      <label class="opt-row" for="optAnExport"><span>${esc(t('opt.anExport'))}<small>${esc(t('opt.anExportHint'))}</small></span><input type="checkbox" class="switch" id="optAnExport"${meta.anExport === false ? '' : ' checked'}></label>
+    </div>
+  </section>`;
+}
+
+/** Wires the Analysis section. */
+function bindAnalysis() {
+  const all = app.querySelectorAll('[data-an-style]');
+  all.forEach((b) => {
+    b.onclick = () => {
+      setMeta({ anStyle: b.dataset.anStyle === 'full' ? 'full' : undefined });
+      all.forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+    };
+  });
+  const exp = /** @type {HTMLInputElement} */ (app.querySelector('#optAnExport'));
+  exp.onchange = () => setMeta({ anExport: exp.checked ? undefined : false });
+}
+
+/**
  * HTML of the iReal Pro section.
  * @returns {string}
  */
@@ -366,6 +397,7 @@ function renderOptions() {
     <h2 class="eyebrow">${esc(t('home.folders'))}</h2>
     <div class="opt-group" id="optFolders">${foldersHtml()}</div>
   </section>
+  ${analysisHtml(meta)}
   ${notebookHtml(meta)}
   ${irealHtml()}
   ${aboutHtml()}`;
@@ -373,6 +405,7 @@ function renderOptions() {
   bindLanguage();
   bindDisplay();
   bindFolders();
+  bindAnalysis();
   bindNotebook();
   bindIReal();
 }

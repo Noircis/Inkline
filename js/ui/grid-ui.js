@@ -40,6 +40,7 @@ import { setActive, undo, registerBlockKind } from './blocks.js';
 import { isFolded, applyFold, guardFoldedTaps, FOLD_PREVIEW_LINES } from './fold.js';
 import { renderScreen } from './nav.js';
 import { bindMeasureSelect, refreshMeasureSelect } from './measure-select.js';
+import * as an from './grid-analysis.js';
 
 /** Measures per chart line. */
 const GRID_COLS = 4;
@@ -108,16 +109,24 @@ function setTextMode(on) {
 }
 
 /**
- * Palette tab: chords or structure (barlines, sections, measures).
- * @param {'chords'|'struct'} tab
+ * Palette tab: chords, structure (barlines, sections, measures) or analysis
+ * (2.26).
+ * @param {'chords'|'struct'|'an'} tab
  */
 function setTab(tab) {
-  const chords = tab === 'chords';
-  document.getElementById('gChords').hidden = !chords;
-  document.getElementById('gStruct').hidden = chords;
-  document.getElementById('gTabChords').setAttribute('aria-selected', String(chords));
-  document.getElementById('gTabStruct').setAttribute('aria-selected', String(!chords));
-  if (!chords) gin.blur();
+  const panels = { chords: 'gChords', struct: 'gStruct', an: 'gAn' };
+  const tabs = { chords: 'gTabChords', struct: 'gTabStruct', an: 'gTabAn' };
+  Object.keys(panels).forEach((k) => {
+    document.getElementById(panels[k]).hidden = k !== tab;
+    document.getElementById(tabs[k]).setAttribute('aria-selected', String(k === tab));
+  });
+  if (tab !== 'chords') gin.blur();
+  const b = blockById(state.activeId);
+  const grid = b && b.type === 'grid' ? /** @type {module:model~GridBlock} */ (b) : null;
+  if (tab === 'an' || an.analysisOn()) {
+    an.setAnalysisOn(tab === 'an', grid);
+    if (grid) redrawGrid(grid.id);
+  }
   syncPaletteSpace();
 }
 
@@ -295,6 +304,8 @@ function bindMeasureSelection(n, b, el) {
       b.measures.push({ ch: [] });
       touch(n);
       state.sel = b.measures.length - 1;
+    } else if (an.analysisOn()) {
+      an.tapChord(b, Number(cell.dataset.gm), /** @type {Element} */ (e.target));
     } else {
       state.sel = Number(cell.dataset.gm);
     }
@@ -377,13 +388,16 @@ export function redrawGrid(id) {
   if (!w) return;
   const lines = Math.ceil(b.measures.length / GRID_COLS);
   const folded = isFolded(b, lines);
+  const view = an.analysisView(b);
   w.innerHTML = gridHtml(
     b,
-    state.activeId === id ? state.sel : null,
+    state.activeId === id && !view.edit ? state.sel : null,
     audio.isPlaying(id) ? state.playIdx : null,
     folded ? FOLD_PREVIEW_LINES * GRID_COLS : 0,
+    view,
   );
   applyFold(w, b, lines, folded);
+  an.drawLinks(w, b);
   refreshMeasureSelect(w);
   if (state.activeId === id) updateGridPalette();
 }
@@ -410,7 +424,10 @@ function showGridPalette(on) {
   if (!on) return;
   const b = /** @type {module:model~GridBlock} */ (blockById(state.activeId));
   if (!b) return;
-  if (state.sel == null) {
+  if (an.analysisOn()) {
+    an.setAnalysisOn(true, b);
+    redrawGrid(b.id);
+  } else if (state.sel == null) {
     const empty = b.measures.findIndex((m) => !m.ch.length);
     state.sel = empty >= 0 ? empty : 0;
     redrawGrid(b.id);
@@ -427,6 +444,12 @@ function updateGridPalette() {
   if (!b || b.type !== 'grid') return;
   const m = state.sel != null ? b.measures[state.sel] : null;
   const info = document.getElementById('gInfo');
+  if (an.analysisOn()) {
+    info.textContent = an.analysisInfo(b);
+    an.renderPanel(b);
+    syncPaletteSpace();
+    return;
+  }
   info.textContent = m
     ? t('grid.measureN', { n: state.sel + 1 }) +
       (m.sec ? ' · ' + t('grid.sectionN', { s: m.sec }) : '') +
@@ -513,6 +536,33 @@ gin.addEventListener('keydown', (e) => {
 document.getElementById('gKb').onclick = () => setTextMode(false);
 document.getElementById('gTabChords').onclick = () => setTab('chords');
 document.getElementById('gTabStruct').onclick = () => setTab('struct');
+document.getElementById('gTabAn').onclick = () => setTab('an');
+
+// Analysis keypad (2.26).
+an.initGridAnalysis({ redraw: (id) => redrawGrid(id) });
+document.getElementById('gAn').addEventListener('click', (e) => {
+  const x = /** @type {HTMLElement} */ (e.target).closest('[data-an]');
+  const b = blockById(state.activeId);
+  if (!x || !b || b.type !== 'grid') return;
+  an.applyKey(/** @type {module:model~GridBlock} */ (b), x.dataset.an);
+});
+document.getElementById('gAn').addEventListener('change', (e) => {
+  const x = /** @type {HTMLSelectElement} */ (e.target);
+  const b = blockById(state.activeId);
+  if (x.dataset.anKey === undefined || !b || b.type !== 'grid') return;
+  an.setArea(/** @type {module:model~GridBlock} */ (b), x.value);
+});
+// The links follow the degrees: drawn again when the width changes.
+let resizeTimer = 0;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = window.setTimeout(() => {
+    app.querySelectorAll('[data-grid]').forEach((w) => {
+      const b = blockById(/** @type {HTMLElement} */ (w).dataset.grid);
+      if (b && b.type === 'grid') an.drawLinks(/** @type {HTMLElement} */ (w), b);
+    });
+  }, 150);
+});
 document.getElementById('gOk').onclick = () => {
   nextMeasure();
   gin.focus();
@@ -529,6 +579,11 @@ gpal.addEventListener('click', (e) => {
   const n = curNote();
   const b = /** @type {module:model~GridBlock} */ (blockById(state.activeId));
   if (!n || !b) return;
+  if ((k === 'prev' || k === 'next') && an.analysisOn()) {
+    an.stepChord(b, k === 'prev' ? -1 : 1);
+    redrawGrid(b.id);
+    return;
+  }
   if (k === 'prev' || k === 'next') {
     if (state.sel != null && textMode) applyInput(false);
     state.sel =

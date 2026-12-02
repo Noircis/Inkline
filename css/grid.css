@@ -247,3 +247,120 @@ a.btn {
       box-shadow 0.15s;
   }
 }
+
+/* Analysis (2.26): degree under each chord, key areas, links. */
+.grid.an {
+  position: relative;
+  row-gap: 22px;
+}
+.grid.an .gm {
+  align-items: flex-start;
+}
+.grid.an .gc {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  overflow: visible;
+}
+.grid.an .gch {
+  max-width: 100%;
+  overflow: hidden;
+}
+.ga {
+  display: inline-block;
+  min-height: 1.2em;
+  font-family: var(--f-display);
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.2;
+  color: var(--accent);
+  white-space: nowrap;
+}
+/* 3 or 4 chords stay on one line, so the links run along it. */
+.grid.an .gm.n3 .gcs,
+.grid.an .gm.n4 .gcs {
+  display: flex;
+}
+.grid.an .gm.n3 .gc,
+.grid.an .gm.n4 .gc {
+  font-size: 11.5px;
+}
+.gm.n3 .ga,
+.gm.n4 .ga {
+  font-size: 9.5px;
+}
+.ga sup {
+  font-size: 0.7em;
+  vertical-align: 0.45em;
+}
+.gc.asel {
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--accent);
+  background: var(--accent-soft);
+}
+.gm .gak {
+  position: absolute;
+  top: -11px;
+  right: 3px;
+  font-size: 10px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--accent);
+  background: var(--surface);
+  padding: 0 3px;
+  line-height: 14px;
+}
+.glinks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: visible;
+}
+.glk {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.glk.dash {
+  stroke-dasharray: 3 3;
+}
+#gAn {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+#gAn[hidden] {
+  display: none;
+}
+.an-row button {
+  min-height: 40px;
+  font-family: var(--f-display);
+  font-weight: 600;
+}
+.an-row button:disabled {
+  opacity: 0.4;
+}
+.an-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.an-line > .pal-row {
+  flex: 1;
+}
+.an-line select {
+  flex: 1;
+  min-height: 38px;
+}
+.an-line .an-clear {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--bg);
+}

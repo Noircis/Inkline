@@ -81,6 +81,7 @@ js/
   search.js           search (titles, texts, chords) and sort
   folding.js          collapsed display rule for long blocks
   placements.js       rhythm practice: time signatures, writing placements, series
+  analysis.js         harmonic analysis of charts: degrees, writing styles, links, key areas
   random-grid.js      random chord charts: qualities, seeded draw, settings
   scales.js           scales: major, melodic minor and diminished modes, spelling, key signature, degrees, chords
   exercise.js         random rhythm exercises (reproducible draw by number)
@@ -123,6 +124,7 @@ js/
     staff/            staff block: index (registration), view (header, drawing),
                       input (taps, modes, chord mode), palette, bars, chord,
                       part-menu (staff menu), shared (common base)
+    grid-analysis.js  Analysis tab of the chart palette, links drawn on screen
     grid-ui.js        chart block: input, palette, iReal panel
     staff-size.js     staff size, note spacing and measures per line chosen in Settings
     options.js        Settings screen: language, display, folders, backup, import, iReal, about
@@ -136,7 +138,7 @@ docs/                 generated documentation (npm run docs)
 
 The code is split into two layers:
 
-- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
+- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
 - **Interface** (`ui/*`, `audio`, `storage`, `main`): wires the logic to the browser.
 
 Screens (`ui/home`, `ui/note`, `ui/options`…) and musical blocks (`ui/staff`, `ui/grid-ui`) **register** at load time with two registries, `ui/nav` and `ui/blocks`, which then call them by name. These registries import no screen: the import graph has no cycle (see the `main` module).

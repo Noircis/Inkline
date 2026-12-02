@@ -54,6 +54,9 @@ const SVG_CSS = `
 .chg,.chm{fill:${C.ink};font-family:"Bricolage Grotesque",sans-serif;font-weight:600}.chm{fill:${C.line};font-weight:400}
 .secl{fill:${C.paper};font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:11px}
 .volt{fill:${C.ink};font-family:"Instrument Sans",sans-serif;font-weight:600;font-size:10px}
+.gan{fill:${C.ink};font-family:"Bricolage Grotesque",sans-serif;font-weight:600}
+.gakl{fill:${C.ink};font-family:"Instrument Sans",sans-serif;font-weight:700;font-style:italic;font-size:10px}
+.glk{fill:none;stroke:${C.ink};stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.glk.dash{stroke-dasharray:3 3}
 .ttl{fill:${C.ink};font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:30px}
 .txt{fill:${C.ink};font-family:"Instrument Sans",sans-serif;font-size:16px}
 .cap{fill:${C.muted};font-family:"Instrument Sans",sans-serif;font-size:12px;font-weight:600;letter-spacing:.06em}
@@ -235,7 +238,9 @@ async function noteToSvg(note) {
         !measures[measures.length - 2].fin
       )
         measures.pop();
-      const g = gridSvg({ ...b, measures }, CW);
+      const meta = getMeta();
+      const an = meta.anExport === false ? null : { style: meta.anStyle === 'full' ? 'full' : 'min' };
+      const g = gridSvg({ ...b, measures }, CW, an);
       body += `<g transform="translate(${PAD},${y + 12})">${g.svg}</g>`;
       y += 12 + g.height;
     }

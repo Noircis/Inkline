@@ -4,6 +4,27 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.26.0] - 2026-12-02
+
+### Added
+
+- **Harmonic analysis of chord charts**, Berklee style. A third tab in the chart palette, **Analysis**: tap a chord (or move with ◀ ▶), then give it:
+  - its **degree** (I to VII, with ♭ or ♯), a **secondary dominant** (`V/IV`) or a **tritone substitute** (`subV`);
+  - a **link to the next chord**: bracket for a ii-V, arrow for a resolution, dashed arrow for a resolution by subV. A link that reaches the next line continues there;
+  - a **key area**: the key from that measure on (modulation), shown at the top right of the measure. The key of the chart is the starting key.
+- The degree is written under its chord. **Settings > Harmonic analysis** chooses the writing: minimal (`ii V I`, the case follows the chord, `ø` and `°` added) or with the quality (`II−7 V7 IΔ7`, as in the chart). Changing it rewrites every chart, nothing to retype.
+- The analysis goes into PNG and PDF exports, unless turned off in Settings. Practice items show it too.
+
+### Changed
+
+- With an analysis, a measure of 3 or 4 chords keeps them on one line (smaller), so the links run along it.
+- The tabs of the chart palette share the width (three tabs now).
+
+### Technical
+
+- New pure module `analysis.js`: analysis data (`an` per chord slot, `ak` per measure, both validated), writing of a degree (`degreeText`), key in force, next chord, strokes of a link (`linkShapes`).
+- `grid.js`: `gridHtml` and `gridSvg` take the analysis to show; `gridLinks` lists the links. On screen, `ui/grid-analysis.js` draws the links over the chart from the places of the degrees, and again when the width changes.
+
 ## [2.25.0] - 2026-12-02
 
 ### Added
