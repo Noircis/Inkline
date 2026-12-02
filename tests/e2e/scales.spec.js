@@ -166,3 +166,28 @@ test('scales: diminished half-whole, degrees faithful to the letters', async ({ 
   await expect(page.locator('.ptoast')).toContainText('Gamme · Do diminuée demi-ton / ton');
   expect(errors).toEqual([]);
 });
+
+test('scales: diminished note sets shown on the circle', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openApp(page);
+  await page.click('#trainBtn');
+  await page.click('#goScales');
+  await expect(page.locator('.sc-squares')).toHaveCount(0); // major: plain circle
+  await page.click('[data-sc=family][data-v=diminished]');
+  await page.click('[data-sc=mode][data-v="0"]');
+  const tonic = (pc) => page.locator(`.sc-circle [data-sc=tonic][data-v="${pc}"]`);
+  await expect(page.locator('.sc-squares polygon')).toHaveCount(3);
+  // Whole-half: C, E♭, F♯, A share set ①.
+  for (const pc of [0, 3, 6, 9]) await expect(tonic(pc)).toHaveClass('sc-set0');
+  await expect(tonic(0).locator('.sc-mark')).toHaveText('①');
+  await expect(tonic(0)).toHaveAttribute('aria-label', 'Do, réservoir 1');
+  await expect(tonic(1)).toHaveClass('sc-set1');
+  // Half-whole: the sets turn by one (C half-whole = D♭ whole-half).
+  await page.click('[data-sc=mode][data-v="1"]');
+  for (const pc of [0, 3, 6, 9]) await expect(tonic(pc)).toHaveClass('sc-set1');
+  await expect(tonic(11)).toHaveClass('sc-set0');
+  // A mode at random: no sets.
+  await page.click('[data-sc=mode][data-v="-1"]');
+  await expect(page.locator('.sc-squares')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});

@@ -37,6 +37,7 @@ import {
   SCALE_CLEFS,
   scaleBlock,
   spellScale,
+  diminishedSet,
   SCALE_FAMILIES,
 } from '../scales.js';
 import * as audio from '../audio.js';
@@ -154,21 +155,66 @@ function modesHtml(s) {
   );
 }
 
+/** Circled numbers of the three diminished note sets. */
+const SET_MARK = ['①', '②', '③'];
+
+/**
+ * Note set of each tonic when the diminished scales are chosen with a given
+ * mode (2.22), `null` otherwise (other families, or a mode at random).
+ * @param {module:scales~ScaleSettings} s
+ * @returns {?function(number): number}
+ */
+function setsShown(s) {
+  if (s.family !== 'diminished' || s.mode < 0) return null;
+  return (pc) => diminishedSet(pc, s.mode);
+}
+
 /**
  * The twelve tonics on a circle of fifths (sharps clockwise on the right,
  * flats on the left), "At random" in the middle.
- * @param {number} current
+ *
+ * With the diminished scales (2.22), the tonics that share their notes get
+ * the same colour and number, and a square joins them: they are a minor
+ * third apart, every third place on the circle. The colours turn by one
+ * place between whole-half and half-whole.
+ * @param {module:scales~ScaleSettings} s
  * @returns {string}
  */
-function tonicCircle(current) {
+function tonicCircle(s) {
   const R = 40; // radius, in % of the circle's box
-  const buttons = TONICS.map((pc, k) => {
+  const setOf = setsShown(s);
+  const at = (k) => {
     const a = (k * Math.PI) / 6;
-    const x = (50 + R * Math.sin(a)).toFixed(2);
-    const y = (50 - R * Math.cos(a)).toFixed(2);
-    return `<button type="button" role="radio" data-sc="tonic" data-v="${pc}" aria-checked="${pc === current}" style="left:${x}%;top:${y}%">${esc(tonicLabel(pc))}</button>`;
+    return [50 + R * Math.sin(a), 50 - R * Math.cos(a)];
+  };
+  const buttons = TONICS.map((pc, k) => {
+    const [x, y] = at(k).map((v) => v.toFixed(2));
+    const label = tonicLabel(pc);
+    const set = setOf ? setOf(pc) : null;
+    const extra =
+      set == null
+        ? ''
+        : ` class="sc-set${set}" aria-label="${esc(label + ', ' + t('scales.set', { n: set + 1 }))}"`;
+    const mark = set == null ? '' : `<span class="sc-mark" aria-hidden="true">${SET_MARK[set]}</span>`;
+    return `<button type="button" role="radio" data-sc="tonic" data-v="${pc}" aria-checked="${pc === s.tonic}"${extra} style="left:${x}%;top:${y}%">${esc(label)}${mark}</button>`;
   }).join('');
-  return `<div class="sc-circle" role="radiogroup" aria-label="${esc(t('scales.tonic'))}">${buttons}<button type="button" role="radio" class="sc-center" data-sc="tonic" data-v="-1" aria-checked="${current === -1}">${esc(t('scales.random'))}</button></div>`;
+  // The squares: places k, k + 3, k + 6, k + 9 of the circle hold the same set.
+  const squares = setOf
+    ? `<svg class="sc-squares" viewBox="0 0 100 100" aria-hidden="true">${[0, 1, 2]
+        .map((k) => {
+          const pts = [k, k + 3, k + 6, k + 9]
+            .map((j) =>
+              at(j)
+                .map((v) => v.toFixed(2))
+                .join(','),
+            )
+            .join(' ');
+          return `<polygon class="sc-set${setOf(TONICS[k])}" points="${pts}"/>`;
+        })
+        .join('')}</svg>`
+    : '';
+  const hint = setOf ? `<p class="hint sc-sets-hint">${esc(t('scales.setsHint'))}</p>` : '';
+  return `<div class="sc-circle" role="radiogroup" aria-label="${esc(t('scales.tonic'))}">${squares}${buttons}<button type="button" role="radio" class="sc-center" data-sc="tonic" data-v="-1" aria-checked="${s.tonic === -1}">${esc(t('scales.random'))}</button></div>${hint}`;
 }
 
 /**
@@ -191,7 +237,7 @@ function renderScales() {
   <section class="opt sc-settings">
     ${row('family', t('scales.family'), families)}
     <div id="scModes"${s.family === 'any' ? ' hidden' : ''}>${row('mode', t('scales.mode'), modesHtml(s))}</div>
-    ${row('tonic', t('scales.tonic'), tonicCircle(s.tonic))}
+    ${row('tonic', t('scales.tonic'), `<div id="scTonics">${tonicCircle(s)}</div>`)}
     ${row(
       'octaves',
       t('scales.range'),
@@ -242,6 +288,8 @@ function renderScales() {
       modes.hidden = b.dataset.v === 'any';
       modes.innerHTML = `<h2 class="eyebrow" id="sc-mode">${esc(t('scales.mode'))}</h2>${modesHtml(scale())}`;
     }
+    // The colours of the diminished note sets follow the family and the mode.
+    if (key === 'family' || key === 'mode') app.querySelector('#scTonics').innerHTML = tonicCircle(scale());
   });
   const tr = /** @type {HTMLSelectElement} */ (app.querySelector('#scTr'));
   tr.addEventListener('change', () => updateScale({ tr: tr.value }));

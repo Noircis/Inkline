@@ -604,6 +604,9 @@ export default {
     rhythm: 'Rhythm',
     rhythms: { 8: 'Eighths', '8t': 'Triplets', q: 'Quarters' },
     rowHint: 'Modes of the major and melodic minor scales, diminished scales, on every tonic',
+    set: 'note set {n}',
+    setsHint:
+      'Same colour, same notes: scales a minor third apart share their notes (squares on the circle).',
     short: {
       altered: 'Altered',
       dorianB9: 'Dorian ♭9',

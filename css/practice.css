@@ -754,3 +754,69 @@
 .sc-chords b {
   color: var(--ink);
 }
+
+/* Diminished note sets (2.22): one colour per set, a square joining its four tonics. */
+.sc-set0 {
+  --set: #c2410c;
+}
+.sc-set1 {
+  --set: #0f766e;
+}
+.sc-set2 {
+  --set: #7c3aed;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .sc-set0 {
+    --set: #fb923c;
+  }
+  :root:not([data-theme='light']) .sc-set1 {
+    --set: #2dd4bf;
+  }
+  :root:not([data-theme='light']) .sc-set2 {
+    --set: #a78bfa;
+  }
+}
+:root[data-theme='dark'] .sc-set0 {
+  --set: #fb923c;
+}
+:root[data-theme='dark'] .sc-set1 {
+  --set: #2dd4bf;
+}
+:root[data-theme='dark'] .sc-set2 {
+  --set: #a78bfa;
+}
+.sc-squares {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sc-squares polygon {
+  fill: none;
+  stroke: var(--set);
+  stroke-width: 0.8;
+  opacity: 0.55;
+}
+.sc-circle button[class^='sc-set'] {
+  border: 2px solid var(--set);
+  color: var(--set);
+}
+.sc-circle button[class^='sc-set'][aria-checked='true'] {
+  background: var(--set);
+  color: var(--surface);
+}
+.sc-mark {
+  position: absolute;
+  top: -7px;
+  right: -5px;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--set);
+  background: var(--bg);
+  border-radius: 50%;
+}
+.sc-sets-hint {
+  margin-top: -10px;
+  text-align: center;
+}

@@ -4,6 +4,17 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.22.0] - 2026-12-02
+
+### Added
+
+- **Scales: the diminished note sets on the circle of fifths.** A diminished scale has only three transpositions: the scales a minor third apart share their notes (C = E♭ = F♯ = A whole-half). With the diminished family and a mode chosen, the tonics of each set get the same colour and number (① ② ③), and a square joins them on the circle. Between whole-half and half-whole the colours turn by one place: C half-whole has the notes of D♭ whole-half.
+
+### Technical
+
+- `scales.js`: `diminishedSet(tonic, mode)` gives the note set (0, 1 or 2) of a diminished scale.
+- The colour is not the only cue: each tonic carries its number, also read by screen readers ("C, note set 1").
+
 ## [2.21.0] - 2026-11-30
 
 ### Added

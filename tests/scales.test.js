@@ -12,6 +12,7 @@ import {
   writeScale,
   scaleBlock,
   sanitizeScale,
+  diminishedSet,
 } from '../js/scales.js';
 import { chordTones } from '../js/chords.js';
 import { resolveMidis } from '../js/pitch.js';
@@ -274,4 +275,34 @@ test('diminished scales: degrees faithful to the letters, no key signature', () 
     ],
   );
   assert.equal(w.names.length, 8);
+});
+
+test('diminishedSet: three sets of notes, the same for scales a minor third apart', () => {
+  const notes = (tonic, mode) =>
+    pitches({ family: 'diminished', mode, tonic, dir: 'up' })
+      .slice(0, 8)
+      .map((m) => m % 12)
+      .sort((a, b) => a - b)
+      .join(',');
+  for (let tonic = 0; tonic < 12; tonic++)
+    for (let mode = 0; mode < 2; mode++)
+      for (let other = 0; other < 12; other++)
+        for (let m2 = 0; m2 < 2; m2++)
+          assert.equal(
+            diminishedSet(tonic, mode) === diminishedSet(other, m2),
+            notes(tonic, mode) === notes(other, m2),
+            `${tonic}/${mode} vs ${other}/${m2}`,
+          );
+  assert.equal(diminishedSet(0, 0), 0); // C whole-half: set 1
+  assert.equal(diminishedSet(0, 1), 1); // C half-whole = D♭ whole-half
+  assert.equal(diminishedSet(1, 0), 1);
+  // On the circle of fifths, a set is every third tonic: a square.
+  [0, 1, 2].forEach((set) =>
+    assert.deepEqual(
+      TONICS.map((pc, k) => [pc, k])
+        .filter(([pc]) => diminishedSet(pc, 0) === set)
+        .map(([, k]) => k % 3),
+      [set, set, set, set],
+    ),
+  );
 });

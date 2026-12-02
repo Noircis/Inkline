@@ -47,6 +47,11 @@
  * (`1 ♭2 ♭3 ♭4 ♭5 ♭6 ♭7` for the altered scale), and each mode the chords it
  * fits (`7alt`), in iReal notation.
  *
+ * ## Limited transposition
+ *
+ * The diminished scales share their notes four by four:
+ * {@link diminishedSet} tells which of the three sets a scale uses.
+ *
  * ## Draw
  *
  * Family, mode and tonic may be "at random": the draw comes from a number
@@ -297,6 +302,25 @@ export function spellScale(tonic, family, mode) {
 export function modeChords(tonic, family, mode) {
   const root = 'CDEFGAB'[tonic.degree] + (tonic.acc < 0 ? 'b' : tonic.acc > 0 ? '#' : '');
   return FAMILIES[family].chords[mode].map((q) => root + q);
+}
+
+/**
+ * Which of the three note sets a diminished scale uses (2.22).
+ *
+ * A diminished scale has only three transpositions (Messiaen's second mode
+ * of limited transposition): the scales a minor third apart share their
+ * notes (C, E♭, F♯ and A whole-half), and a half-whole scale has the notes of
+ * the whole-half scale a semitone above (C half-whole = D♭ whole-half).
+ * The sets are numbered from C whole-half: set 0 = C°7 + D°7, set 1 =
+ * C♯°7 + D♯°7, set 2 = D°7 + E°7.
+ *
+ * On the circle of fifths, the four tonics of a set form a square.
+ * @param {number} tonic Pitch class.
+ * @param {number} mode 0 whole-half, 1 half-whole.
+ * @returns {number} 0, 1 or 2.
+ */
+export function diminishedSet(tonic, mode) {
+  return mod(tonic + mode, 3);
 }
 
 /**

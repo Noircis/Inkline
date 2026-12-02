@@ -614,6 +614,9 @@ export default {
     rhythm: 'Rythme',
     rhythms: { 8: 'Croches', '8t': 'Triolets', q: 'Noires' },
     rowHint: 'Modes de la majeure et de la mineure mélodique, gammes diminuées, sur toutes les toniques',
+    set: 'réservoir {n}',
+    setsHint:
+      'Même couleur, mêmes notes : les gammes à une tierce mineure partagent leurs notes (carrés sur le cercle).',
     short: {
       altered: 'Altéré',
       dorianB9: 'Dorien ♭9',
