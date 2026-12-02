@@ -46,7 +46,8 @@ import { APP_VERSION, readFile, metroButton } from './common.js';
 import { registerScreen, renderScreen, openNote, backToList } from './nav.js';
 import { openFolderSheet } from './folder-sheet.js';
 import { FOLD_MIN_LINES, FOLD_PREVIEW_LINES } from './fold.js';
-import { STAFF_SIZES, STAFF_SIZE_DEFAULT, staffWidth } from './staff-size.js';
+import { STAFF_SIZES, STAFF_SIZE_DEFAULT, staffWidth, staffFormat } from './staff-size.js';
+import { SPACINGS, PER_LINE } from '../layout.js';
 import { staffSvg } from '../render-staff.js';
 import { exampleNote } from '../model.js';
 
@@ -178,11 +179,17 @@ function bindLanguage() {
 function displayHtml(meta) {
   const current = meta.listView || 'cards';
   const size = meta.staffSize || STAFF_SIZE_DEFAULT;
+  const spacing = meta.staffSpacing || 'normal';
+  const perLine = meta.perLine || 0;
   return `<section class="opt">
     <h2 class="eyebrow" id="viewLbl">${esc(t('opt.display'))}</h2>
     <div class="seg" role="radiogroup" aria-labelledby="viewLbl">${LIST_VIEWS.map((v) => `<button type="button" role="radio" data-view="${v.key}" aria-checked="${v.key === current}">${VIEW_ICONS[v.key]}<span>${esc(t('listView.' + v.key))}</span></button>`).join('')}</div>
     <h3 class="opt-sub" id="sizeLbl">${esc(t('opt.staffSize'))}</h3>
     <div class="seg seg-sm seg4" role="radiogroup" aria-labelledby="sizeLbl">${STAFF_SIZES.map((x) => `<button type="button" role="radio" data-size="${x.key}" aria-checked="${x.key === size}"><span>${esc(t('opt.sizes.' + x.key))}</span><small>${Math.round(x.zoom * 100)} %</small></button>`).join('')}</div>
+    <h3 class="opt-sub" id="spacingLbl">${esc(t('opt.spacing'))}</h3>
+    <div class="seg seg-sm seg4" role="radiogroup" aria-labelledby="spacingLbl">${SPACINGS.map((x) => `<button type="button" role="radio" data-spacing="${x.key}" aria-checked="${x.key === spacing}"><span>${esc(t('opt.spacings.' + x.key))}</span></button>`).join('')}</div>
+    <h3 class="opt-sub" id="perLineLbl">${esc(t('opt.perLine'))}</h3>
+    <div class="seg seg-sm seg6" role="radiogroup" aria-labelledby="perLineLbl">${PER_LINE.map((n) => `<button type="button" role="radio" data-per-line="${n}" aria-checked="${n === perLine}"><span>${n ? n : esc(t('opt.auto'))}</span></button>`).join('')}</div>
     <div class="opt-group opt-pad staff-preview" id="sizePreview" aria-hidden="true"></div>
     <div class="opt-group opt-gap">
       <label class="opt-row" for="optFold"><span>${esc(t('opt.autoFold'))}<small>${esc(t('opt.autoFoldHint', { min: FOLD_MIN_LINES, n: FOLD_PREVIEW_LINES }))}</small></span><input type="checkbox" class="switch" id="optFold"${meta.autoFold ? ' checked' : ''}></label>
@@ -248,19 +255,31 @@ function bindDisplay() {
       app.querySelectorAll('[data-view]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     };
   });
-  // Staff size (2.24): stored at once, shown on the example staff.
+  // Staff size, spacing, measures per line (2.24): stored at once, shown
+  // on the example staff.
   const preview = /** @type {HTMLElement} */ (app.querySelector('#sizePreview'));
   const sample = exampleNote().blocks[1];
   const drawPreview = () => {
-    preview.innerHTML = staffSvg(sample, staffWidth(preview)).svg;
+    preview.innerHTML = staffSvg(sample, staffWidth(preview), { fmt: staffFormat() }).svg;
   };
-  app.querySelectorAll('[data-size]').forEach((b) => {
-    b.onclick = () => {
-      setMeta({ staffSize: b.dataset.size === STAFF_SIZE_DEFAULT ? undefined : b.dataset.size });
-      app.querySelectorAll('[data-size]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
-      drawPreview();
-    };
-  });
+  /**
+   * Wires one picker: the value of a button is stored under `key`.
+   * @param {string} attr Data attribute of the buttons.
+   * @param {function(string): Object} patch Metadata to store for a value.
+   */
+  const picker = (attr, patch) => {
+    const all = app.querySelectorAll(`[data-${attr}]`);
+    all.forEach((b) => {
+      b.onclick = () => {
+        setMeta(patch(b.getAttribute(`data-${attr}`)));
+        all.forEach((x) => x.setAttribute('aria-checked', String(x === b)));
+        drawPreview();
+      };
+    });
+  };
+  picker('size', (v) => ({ staffSize: v === STAFF_SIZE_DEFAULT ? undefined : v }));
+  picker('spacing', (v) => ({ staffSpacing: v === 'normal' ? undefined : v }));
+  picker('per-line', (v) => ({ perLine: Number(v) || undefined }));
   requestAnimationFrame(drawPreview);
   const fold = /** @type {HTMLInputElement} */ (app.querySelector('#optFold'));
   fold.onchange = () => setMeta({ autoFold: fold.checked || undefined });

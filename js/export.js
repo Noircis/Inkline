@@ -28,7 +28,8 @@ import { t, locale } from './i18n.js';
 import { esc } from './util.js';
 import { staffSvg } from './render-staff.js';
 import { gridSvg, keyLabel } from './grid.js';
-import { noteFileJson } from './storage.js';
+import { noteFileJson, getMeta } from './storage.js';
+import { formatOf } from './layout.js';
 import { buildPdf, A4 } from './pdf.js';
 import { partsOf } from './parts.js';
 
@@ -219,7 +220,7 @@ async function noteToSvg(note) {
       body += `<text class="cap" x="${PAD}" y="${y}">${esc(caption(b))}</text>`;
       // The band of each staff line reserves ~20 px at the top for chord
       // symbols: it is placed right under the caption without overlap.
-      const { svg, L } = staffSvg(b, CW);
+      const { svg, L } = staffSvg(b, CW, { fmt: formatOf(getMeta()) });
       body += `<g transform="translate(${PAD},${y + 4})">${svg}</g>`;
       y += L.height - 6;
     } else if (b.type === 'grid') {

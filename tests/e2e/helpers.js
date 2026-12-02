@@ -43,12 +43,20 @@ export async function staffPoint(page, what) {
   return page.evaluate(async (w) => {
     const { state, blockById } = await import('/js/ui/state.js');
     const { layout, geom, yOfStep } = await import('/js/layout.js');
+    const { staffFormat } = await import('/js/ui/staff-size.js');
     const b = blockById(state.activeId);
     const wrap = document.querySelector(`[data-staff="${b.id}"]`);
     const r = wrap.getBoundingClientRect();
     // The staff may be drawn larger than its layout (staff size, 2.24).
     const z = wrap.querySelector('svg').getBoundingClientRect().width / wrap._W;
-    const L = layout(b, wrap._W, true, state.mode === 'write' ? state.cursor : null, state.part);
+    const L = layout(
+      b,
+      wrap._W,
+      true,
+      state.mode === 'write' ? state.cursor : null,
+      state.part,
+      staffFormat(),
+    );
     const at = (sys, x, k = L.part) => ({
       x: r.left + z * x,
       y: r.top + z * yOfStep(L, geom(L, sys, k), w.s ?? 4),

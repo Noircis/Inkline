@@ -19,7 +19,7 @@ import { changeInstrument } from '../../transpose.js';
 import { partsOf, partView, setKey, setPartClef, PARTS_MAX } from '../../parts.js';
 import { chainEnd } from '../../measure-fit.js';
 import { staffSvg } from '../../render-staff.js';
-import { staffWidth } from '../staff-size.js';
+import { staffWidth, staffFormat } from '../staff-size.js';
 import { layout } from '../../layout.js';
 import { pushSnapshot } from '../../history.js';
 import * as audio from '../../audio.js';
@@ -294,15 +294,17 @@ export function redrawStaff(id) {
   const isAct = state.activeId === id;
   const write = isAct && state.mode === 'write';
   const part = activePart(b);
+  const fmt = staffFormat();
   const view = partView(b, part);
   if (isAct) clampCursor(view);
   // Number of lines at this width, to decide on the collapsed display.
-  const lines = layout(b, W, isAct, null, part).systems.length;
+  const lines = layout(b, W, isAct, null, part, fmt).systems.length;
   const folded = isFolded(b, lines);
   const chord = staffUi.chordTarget;
   wrap.innerHTML =
     staffSvg(b, W, {
       part,
+      fmt,
       // In Write mode, nothing is selected; only the note whose chord symbol
       // is being typed is highlighted.
       sel: isAct ? (write ? (chord ? chord.i : null) : state.sel) : null,
@@ -335,5 +337,5 @@ hooks.redraw = redrawStaff;
 function renderedLayout(b, wrap) {
   if (!wrap._W) return null;
   const write = state.activeId === b.id && state.mode === 'write';
-  return layout(b, wrap._W, write, write ? state.cursor : null, activePart(b));
+  return layout(b, wrap._W, write, write ? state.cursor : null, activePart(b), staffFormat());
 }

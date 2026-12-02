@@ -20,7 +20,7 @@ import { app } from './state.js';
 import { esc } from '../util.js';
 import { getMeta, setMeta, GEN_DEFAULTS } from '../storage.js';
 import { staffSvg } from '../render-staff.js';
-import { staffWidth } from './staff-size.js';
+import { staffWidth, staffFormat } from './staff-size.js';
 import { seriesBlock, meterOf, slotsOf, startGlyphs, startLabel } from '../placements.js';
 import { generateExercise, candidates, newSeed } from '../exercise.js';
 import * as audio from '../audio.js';
@@ -269,7 +269,7 @@ function renderGenPlay() {
   const st = /** @type {HTMLElement} */ (app.querySelector('#genStaff'));
   bindMeasureSelect(
     st,
-    staffTarget(st, () => (st._W && block ? layout(block, st._W, false, null) : null), {
+    staffTarget(st, () => (st._W && block ? layout(block, st._W, false, null, 0, staffFormat()) : null), {
       playId: () => PLAY_ID,
       // One measure: to the end, looping if "Loop" is on.
       play: (a, to, loop, done) => play({ from: a, to, loop: loop || settings().loop }, done),
@@ -311,7 +311,7 @@ function draw() {
   const el = /** @type {HTMLElement} */ (app.querySelector('#genStaff'));
   if (!el || !block) return;
   const W = staffWidth(el, 1.15);
-  el.innerHTML = staffSvg(block, W).svg;
+  el.innerHTML = staffSvg(block, W, { fmt: staffFormat() }).svg;
   el._W = W;
   refreshMeasureSelect(el);
 }

@@ -444,6 +444,10 @@ export default {
     about: 'À propos',
     autoFold: 'Réduire automatiquement les blocs longs',
     sizes: { l: 'Grande', m: 'Normale', s: 'Petite', xl: 'Très grande' },
+    spacing: 'Espacement des notes',
+    spacings: { loose: 'Aéré', normal: 'Normal', tight: 'Serré', tighter: 'Très serré' },
+    perLine: 'Mesures par ligne',
+    auto: 'Auto',
     staffSize: 'Taille des portées',
     autoFoldHint:
       'Portées, rythmes et grilles de {min} lignes ou plus : seules les {n} premières sont affichées',

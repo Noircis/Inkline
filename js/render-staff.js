@@ -228,6 +228,7 @@ function tieSvg(x1, x2, y, dir) {
  * @property {boolean} [cursor] Show the add zone and cursor (block being edited, Write mode).
  * @property {?number} [insertAt] Insertion cursor before this item (with `cursor`); missing: at the end of the staff.
  * @property {number} [maxSystems] Limit the number of lines (list thumbnails).
+ * @property {module:layout~LayoutFormat} [fmt] Spacing and measures per line (2.24).
  */
 
 /** Thickness of a beam (px). */
@@ -759,7 +760,7 @@ function drawAppendZone(L, W, sysCount, on) {
  */
 export function staffSvg(b, W, opt = {}) {
   const ka = opt.part || 0;
-  const L = layout(b, W, !!opt.cursor, opt.cursor ? (opt.insertAt ?? null) : null, ka);
+  const L = layout(b, W, !!opt.cursor, opt.cursor ? (opt.insertAt ?? null) : null, ka, opt.fmt);
   const sysCount = opt.maxSystems ? Math.min(opt.maxSystems, L.systems.length) : L.systems.length;
   const height = sysCount * L.SH;
   const play = Array.isArray(opt.play) ? opt.play : [opt.play ?? null];

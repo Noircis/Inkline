@@ -1,6 +1,9 @@
 /**
  * @module ui/staff-size
- * @description Size of the staves (2.24), chosen in Settings > Display.
+ * @description Size, spacing and measures per line of the staves (2.24),
+ * chosen in Settings > Display. The spacing and measures per line are a
+ * {@link module:layout~LayoutFormat} ({@link staffFormat}): the render and the
+ * hit testing must lay out with the same one.
  *
  * A staff is laid out narrower than its box, then drawn at the box's width
  * (`width: 100%` in CSS): everything is larger, and fewer measures fit on a
@@ -8,6 +11,7 @@
  * in layout units by dividing by the drawn scale ({@link drawnScale}).
  */
 import { getMeta } from '../storage.js';
+import { formatOf } from '../layout.js';
 
 /**
  * Sizes offered, smallest first.
@@ -57,4 +61,12 @@ export function drawnScale(el, W) {
   const svg = el.querySelector('svg');
   const w = svg ? svg.getBoundingClientRect().width : el.clientWidth;
   return w > 0 && W > 0 ? w / W : 1;
+}
+
+/**
+ * Spacing and measures per line chosen in Settings.
+ * @returns {module:layout~LayoutFormat}
+ */
+export function staffFormat() {
+  return formatOf(getMeta());
 }

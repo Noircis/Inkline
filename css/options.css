@@ -116,6 +116,10 @@
   grid-template-columns: repeat(4, 1fr);
   margin-bottom: 8px;
 }
+.seg.seg6 {
+  grid-template-columns: repeat(6, 1fr);
+  margin-bottom: 8px;
+}
 .staff-preview svg {
   display: block;
   width: 100%;

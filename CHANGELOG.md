@@ -4,6 +4,20 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.25.0] - 2026-12-02
+
+### Added
+
+- **More measures per line**, two new settings in Settings > Display, under the staff size:
+  - **Note spacing**: Loose, Normal, Tight, Very tight. The notes keep their size, the measures get narrower, so more of them fit on a line. Accidentals, dots and chord symbols keep their room: nothing overlaps.
+  - **Measures per line**: Auto, 2, 3, 4, 6 or 8. A line holds at most that many measures and fills the width; the last line takes its share (3 measures out of 4: three quarters). When the next measure does not fit, it goes to the next line rather than squeezing the notes.
+  - Both apply to every staff and rhythm line, and to PNG and PDF exports. The preview in Settings follows them.
+
+### Technical
+
+- `layout.js`: `layout()` takes a `LayoutFormat` (`spacing`, `perLine`); `SPACINGS`, `PER_LINE` and `formatOf(meta)` describe the choices. The render and hit testing use the same format (`staffFormat()` in `ui/staff-size.js`).
+- Stored in the metadata (`staffSpacing`, `perLine`), absent for the defaults.
+
 ## [2.24.0] - 2026-12-02
 
 ### Added

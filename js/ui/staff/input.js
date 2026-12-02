@@ -50,7 +50,7 @@ import { closeChord } from './chord.js';
 import { openPartMenu } from './part-menu.js';
 import { partView } from '../../parts.js';
 import { toggleHead, moveHeads, copyHeads } from '../../noteheads.js';
-import { drawnScale } from '../staff-size.js';
+import { drawnScale, staffFormat } from '../staff-size.js';
 
 /** Width (px) of the clef zone, at the start of each line: a tap there opens the staff menu. */
 const CLEF_ZONE = 30;
@@ -162,7 +162,7 @@ function hitTest(block, wrap, cx, cy) {
   const write = state.mode === 'write';
   const ka = activePart(block);
   const b = partView(block, ka);
-  const L = layout(block, W, true, write ? state.cursor : null, ka);
+  const L = layout(block, W, true, write ? state.cursor : null, ka, staffFormat());
   const { sys: si, k } = bandAt(L, y);
   const g = geom(L, si);
   const mine = k === ka;
@@ -330,7 +330,7 @@ export function dragZonesHtml(block, W, zoom = 1) {
   const b = partView(block, ka);
   if (b.clef === 'rhythm') return '';
   const write = state.mode === 'write';
-  const L = layout(block, W, true, write ? state.cursor : null, ka);
+  const L = layout(block, W, true, write ? state.cursor : null, ka, staffFormat());
   const band = L.parts[ka];
   const zone = (sys, x0, x1) =>
     `<div class="drag-zone" style="left:${zoom * Math.max(0, x0)}px;top:${zoom * (sys * L.SH + band.off)}px;width:${zoom * Math.max(0, Math.min(W, x1) - Math.max(0, x0))}px;height:${zoom * band.H}px"></div>`;

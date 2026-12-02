@@ -4,6 +4,7 @@ import { openApp, newNoteWith, tapStaff, dragStaff, staffState, collectErrors } 
 
 /** Layout width and drawn width of the staff of a block. */
 async function widths(page) {
+  await page.locator('.staff-wrap svg').waitFor();
   return page.evaluate(() => {
     const wrap = document.querySelector('.staff-wrap');
     return { W: wrap._W, drawn: wrap.querySelector('svg').getBoundingClientRect().width };
@@ -47,5 +48,49 @@ test('staff size: Settings, larger staves, input still works', async ({ page }) 
   await dragStaff(page, { t: 'item', i: 1, s: 6 }, [7, 8, 9]);
   st = await staffState(page);
   expect(st.steps).toEqual([4, 9, 8, 2]);
+  expect(errors).toEqual([]);
+});
+
+/** Measures on each line of the staff being edited, as laid out on screen. */
+async function lineCounts(page) {
+  return page.evaluate(async () => {
+    const { blockById } = await import('/js/ui/state.js');
+    const { layout } = await import('/js/layout.js');
+    const { staffFormat } = await import('/js/ui/staff-size.js');
+    const wrap = document.querySelector('.staff-wrap');
+    return layout(blockById(wrap.dataset.staff), wrap._W, false, null, 0, staffFormat()).systems.map(
+      (s) => s.ms.length,
+    );
+  });
+}
+
+test('spacing and measures per line: Settings, then a staff of 4 measures', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openApp(page);
+  await newNoteWith(page, 'staff');
+  // 4 measures of quarter notes.
+  for (let i = 0; i < 16; i++) await tapStaff(page, { t: 'append', s: i % 8 });
+  expect((await staffState(page)).total).toBe(16);
+  const auto = await lineCounts(page);
+  await page.click('#back');
+
+  await page.click('#optBtn');
+  await expect(page.locator('[data-per-line="0"]')).toHaveAttribute('aria-checked', 'true');
+  await page.click('[data-spacing="tighter"]');
+  await expect(page.locator('[data-spacing="tighter"]')).toHaveAttribute('aria-checked', 'true');
+  await page.click('#back');
+  await page.locator('.card').first().click();
+  await page.locator('.staff-wrap svg').waitFor();
+  const tight = await lineCounts(page);
+  expect(tight[0]).toBeGreaterThan(auto[0]);
+
+  await page.click('#back');
+  await page.click('#optBtn');
+  await page.click('[data-per-line="2"]');
+  await expect(page.locator('[data-per-line="2"]')).toHaveAttribute('aria-checked', 'true');
+  await page.click('#back');
+  await page.locator('.card').first().click();
+  await page.locator('.staff-wrap svg').waitFor();
+  expect(await lineCounts(page)).toEqual([2, 2]);
   expect(errors).toEqual([]);
 });

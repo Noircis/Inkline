@@ -21,7 +21,7 @@ import { t } from '../i18n.js';
 import { app } from './state.js';
 import { esc } from '../util.js';
 import { staffSvg } from '../render-staff.js';
-import { staffWidth } from './staff-size.js';
+import { staffWidth, staffFormat } from './staff-size.js';
 import { placementSeries, seriesBlock, meterOf, slotsOf, startGlyphs, startLabel } from '../placements.js';
 import * as audio from '../audio.js';
 import { registerScreen, backToList } from './nav.js';
@@ -166,7 +166,7 @@ function renderSections() {
     const el = /** @type {HTMLElement} */ (list.querySelector(`[data-drill="${id}"]`));
     bindMeasureSelect(
       el,
-      staffTarget(el, () => (el._W ? layout(sec.block, el._W, false, null) : null), {
+      staffTarget(el, () => (el._W ? layout(sec.block, el._W, false, null, 0, staffFormat()) : null), {
         playId: () => id,
         play: (a, to, loop, done) => play(id, { from: a, to, loop }, done),
       }),
@@ -246,7 +246,7 @@ function draw(id) {
   const el = /** @type {HTMLElement} */ (app.querySelector(`[data-drill="${id}"]`));
   if (!sec || !el) return;
   const W = staffWidth(el);
-  el.innerHTML = staffSvg(sec.block, W).svg;
+  el.innerHTML = staffSvg(sec.block, W, { fmt: staffFormat() }).svg;
   el._W = W;
   refreshMeasureSelect(el);
 }

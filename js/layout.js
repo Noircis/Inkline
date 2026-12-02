@@ -33,6 +33,17 @@
  *    overfull line (measure wider than the screen) is compressed (`sc < 1`).
  * 5. **Final positions** of items, barlines and start repeats.
  *
+ * ## Format (2.24)
+ *
+ * A {@link LayoutFormat} chosen in Settings changes two steps:
+ * - `spacing` scales the base widths of step 1 (accidentals, dots and chord
+ *   symbols keep their room): narrower measures, more of them on a line;
+ * - `perLine` caps the measures of a line in step 3: a line ends after
+ *   `perLine` measures, or sooner when the next one does not fit (the notes
+ *   never get squeezed). Each line then fills the width whatever the
+ *   stretch, and the last line takes its share of the width (3 measures out
+ *   of 4: three quarters).
+ *
  * ## Vertical reference
  *
  * Each line (system) takes a band of fixed height `SH`, split into one band
@@ -45,6 +56,46 @@ import { mlen, qlen, STEP_MIN, STEP_MAX, STEP_FIT } from './model.js';
 import { headRoom, headsOf } from './noteheads.js';
 import { partsOf } from './parts.js';
 import { scoreMeasures, partEnd } from './score.js';
+
+/**
+ * How staves are laid out, chosen in Settings (2.24).
+ * @typedef {Object} LayoutFormat
+ * @property {number} spacing Factor on the base widths (1: normal).
+ * @property {number} perLine Measures per line, or 0 for automatic.
+ */
+
+/** Format used when none is given. */
+export const DEFAULT_FORMAT = Object.freeze({ spacing: 1, perLine: 0 });
+
+/**
+ * Spacings offered in Settings, loosest first.
+ * @type {ReadonlyArray.<{key: string, spacing: number}>}
+ */
+export const SPACINGS = Object.freeze([
+  Object.freeze({ key: 'loose', spacing: 1.25 }),
+  Object.freeze({ key: 'normal', spacing: 1 }),
+  Object.freeze({ key: 'tight', spacing: 0.8 }),
+  Object.freeze({ key: 'tighter', spacing: 0.6 }),
+]);
+
+/** Measures per line offered in Settings (0: automatic). */
+export const PER_LINE = Object.freeze([0, 2, 3, 4, 6, 8]);
+
+/**
+ * Format from the stored settings.
+ * @param {{staffSpacing: (string|undefined), perLine: (number|undefined)}} meta Stored settings.
+ * @returns {LayoutFormat}
+ */
+export function formatOf(meta) {
+  const sp = SPACINGS.find((x) => x.key === meta.staffSpacing);
+  return {
+    spacing: sp ? sp.spacing : 1,
+    perLine: PER_LINE.includes(meta.perLine) ? meta.perLine : 0,
+  };
+}
+
+/** Narrowest base width of an item once spaced (a head and a little air). */
+const MIN_BASE = 14;
 
 /** Half a staff space, in pixels: the vertical gap between two consecutive positions `s`. */
 export const HALF_SPACE = 5;
@@ -156,11 +207,12 @@ const RHYTHM_H = 92;
  * Natural width (px) of an item.
  * @param {module:model~StaffItem} it
  * @param {boolean} rh Rhythm line (no accidentals).
+ * @param {number} spacing Factor on the base width (see {@link LayoutFormat}).
  * @returns {number}
  */
-function itemWidth(it, rh) {
+function itemWidth(it, rh, spacing) {
   const room = headRoom(it, rh);
-  let w = BASE_WIDTH[it.d] + room.left + room.right;
+  let w = Math.max(MIN_BASE, BASE_WIDTH[it.d] * spacing) + room.left + room.right;
   if (it.dot) w += 7;
   if (it.c) w = Math.max(w, it.c.length * 8 + 10); // the chord symbol must not run into the next one
   return w;
@@ -213,9 +265,10 @@ function measureWidth(mc) {
  * @param {number} ka Staff being edited.
  * @param {?number} gapAt Insertion cursor before this item of staff `ka`.
  * @param {?{m: number, on: number}} tail Narrow add zone.
+ * @param {number} spacing Factor on the base widths.
  * @returns {Array.<ScoreColumns>}
  */
-function buildColumns(measures, parts, ka, gapAt, tail) {
+function buildColumns(measures, parts, ka, gapAt, tail, spacing) {
   return measures.map((sm, mi) => {
     /** @type {Map.<number, Column>} */
     const byOn = new Map();
@@ -231,7 +284,7 @@ function buildColumns(measures, parts, ka, gapAt, tail) {
         const it = parts[k].items[i];
         const col = colAt(pm.on[j]);
         col.items.push({ k, i, end: snap(pm.on[j] + qlen(it)) });
-        col.w = Math.max(col.w, itemWidth(it, rh));
+        col.w = Math.max(col.w, itemWidth(it, rh, spacing));
         col.left = Math.max(col.left, headRoom(it, rh).left);
         if (k === ka && i === gapAt) col.gap = INSERT_GAP;
       });
@@ -265,13 +318,15 @@ function appendTarget(measures, ka, ML) {
 
 /**
  * Step 3: line breaking, greedy (*first-fit*) algorithm. A measure goes on
- * the current line if it fits, otherwise it opens a new line.
+ * the current line if it fits, otherwise it opens a new line. With a number
+ * of measures per line, a line also ends after `perLine` measures.
  * @param {Array.<ScoreColumns>} measures
  * @param {number} W
  * @param {function(boolean): number} startOf Start of a line (`true` for the first).
+ * @param {number} perLine Measures per line, 0 for automatic.
  * @returns {System[]}
  */
-function breakIntoSystems(measures, W, startOf) {
+function breakIntoSystems(measures, W, startOf, perLine) {
   const systems = [];
   const open = () => {
     const sys = { start: startOf(systems.length === 0), ms: [], used: 0, end: 0, firstMeasure: 1 };
@@ -282,7 +337,8 @@ function breakIntoSystems(measures, W, startOf) {
   measures.forEach((m) => {
     const w = measureWidth(m);
     const avail = W - sys.start - 4;
-    if (sys.ms.length && sys.used + w > avail) sys = open();
+    const full = sys.used + w > avail || (perLine > 0 && sys.ms.length >= perLine);
+    if (sys.ms.length && full) sys = open();
     sys.ms.push({ m, w });
     sys.used += w;
   });
@@ -301,11 +357,17 @@ function breakIntoSystems(measures, W, startOf) {
  * @param {boolean} isLast
  * @param {boolean} ended The pattern ends with a final barline.
  * @param {boolean} [justify=false] Stretch the last line too, like the others.
+ * @param {number} [perLine=0] Measures per line: every line fills the width
+ *   without cap, the last one its share.
  * @returns {number}
  */
-function stretchFactor(sys, W, isLast, ended, justify = false) {
+function stretchFactor(sys, W, isLast, ended, justify = false, perLine = 0) {
   const avail = W - sys.start - 4;
   if (sys.used > avail) return avail / sys.used;
+  if (perLine && sys.used > 0) {
+    const share = isLast ? Math.min(1, sys.ms.length / perLine) : 1;
+    return Math.max(1, (avail * share) / sys.used);
+  }
   if (!isLast && sys.used > 0) return Math.min(avail / sys.used, MAX_STRETCH);
   if (isLast && justify && sys.used > 0) return Math.min(avail / sys.used, MAX_STRETCH);
   if (isLast && ended && sys.used > avail * 0.5) return avail / sys.used;
@@ -326,9 +388,10 @@ function stretchFactor(sys, W, isLast, ended, justify = false) {
  * @param {boolean} ended
  * @param {boolean} justify
  * @param {?{m: number, on: number}} tail Narrow add zone.
+ * @param {number} perLine Fixed measures per line, 0 for automatic.
  * @returns {{pos: Array.<ItemPos[]>, bars: Array.<{sys: number, x: number, type: string}>, starts: Array.<{sys: number, x: number}>, measureCount: number, mrects: Array.<{sys: number, x0: number, x1: number}>, insert: ?{sys: number, x: number}, tailAt: ?{sys: number, x: number}}}
  */
-function placeSystems(systems, parts, W, ended, justify, tail) {
+function placeSystems(systems, parts, W, ended, justify, tail, perLine) {
   const pos = parts.map(() => []);
   let insert = null;
   let tailAt = null;
@@ -337,7 +400,7 @@ function placeSystems(systems, parts, W, ended, justify, tail) {
   const mrects = [];
   let measureCount = 0;
   systems.forEach((sys, si) => {
-    const sc = stretchFactor(sys, W, si === systems.length - 1, ended, justify);
+    const sc = stretchFactor(sys, W, si === systems.length - 1, ended, justify, perLine);
     sys.firstMeasure = measureCount + 1;
     let x = sys.start;
     sys.ms.forEach(({ m: mc }) => {
@@ -424,9 +487,12 @@ function bands(parts) {
  *   the staff being edited: a gap of {@link INSERT_GAP} px is opened there
  *   (Write mode).
  * @param {number} [part=0] Staff being edited (2.17).
+ * @param {LayoutFormat} [fmt] Spacing and measures per line (2.24).
  * @returns {Layout}
  */
-export function layout(b, W, active = false, insertAt = null, part = 0) {
+export function layout(b, W, active = false, insertAt = null, part = 0, fmt = DEFAULT_FORMAT) {
+  const spacing = fmt.spacing > 0 ? fmt.spacing : 1;
+  const perLine = Number.isInteger(fmt.perLine) && fmt.perLine > 0 ? fmt.perLine : 0;
   const parts = partsOf(b);
   const ka = Math.max(0, Math.min(parts.length - 1, part));
   const items = parts[ka].items;
@@ -435,13 +501,13 @@ export function layout(b, W, active = false, insertAt = null, part = 0) {
   const measures = scoreMeasures(b);
   const ended = measures.length > 0 && measures[measures.length - 1].type === 'final';
   const tail = active ? appendTarget(measures, ka, ML) : null;
-  const columns = buildColumns(measures, parts, ka, gapAt, tail);
+  const columns = buildColumns(measures, parts, ka, gapAt, tail, spacing);
 
   const ksw = Math.max(...parts.map(keySigWidth));
   const left = parts.length > 1 ? BRACE_W : 0;
   const allRh = parts.every((p) => p.clef === 'rhythm');
   const startOf = (first) => systemStart(allRh, first, ksw, left);
-  const systems = breakIntoSystems(columns, W, startOf);
+  const systems = breakIntoSystems(columns, W, startOf, perLine);
   const { pos, bars, starts, measureCount, insert, tailAt, mrects } = placeSystems(
     systems,
     parts,
@@ -449,6 +515,7 @@ export function layout(b, W, active = false, insertAt = null, part = 0) {
     ended,
     !!b.justify,
     tail,
+    perLine,
   );
 
   // Add zone: after the last measure, or on a new empty line

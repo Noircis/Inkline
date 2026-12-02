@@ -15,7 +15,7 @@ import { esc } from '../../util.js';
 import * as audio from '../../audio.js';
 import { staffSvg } from '../../render-staff.js';
 import { gridSvg } from '../../grid.js';
-import { staffWidth } from '../staff-size.js';
+import { staffWidth, staffFormat } from '../staff-size.js';
 import { highlight, updatePlay } from '../drill-kit.js';
 import { noteOf, blockOf, noteTitle, blockName } from './shared.js';
 
@@ -85,7 +85,10 @@ export function drawItem(root) {
     if (b.type === 'grid') {
       const g = gridSvg(b, W);
       box.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -14 ${W} ${g.height + 14}" width="${W}" height="${g.height + 14}">${g.svg}</svg>`;
-    } else box.innerHTML = staffSvg(/** @type {module:model~StaffBlock} */ (b), staffWidth(box)).svg;
+    } else
+      box.innerHTML = staffSvg(/** @type {module:model~StaffBlock} */ (b), staffWidth(box), {
+        fmt: staffFormat(),
+      }).svg;
   });
 }
 
