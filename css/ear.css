@@ -1,0 +1,129 @@
+/* Ear training (2.28): interval chips, quiz answers, verdict. */
+.ear-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+.ear-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  min-height: 48px;
+  padding: 4px 2px;
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 15px;
+}
+.ear-chip small {
+  font-family: var(--f-body);
+  font-weight: 500;
+  font-size: 11px;
+  color: var(--muted);
+}
+.ear-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ear-more {
+  margin: 4px 0 8px;
+}
+.ear-more summary {
+  cursor: pointer;
+  padding: 6px 2px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.ear-seg {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  grid-template-columns: none;
+  margin-bottom: 8px;
+}
+.ear-reset {
+  margin-top: 14px;
+}
+.ear-score {
+  font-weight: 700;
+  color: var(--muted);
+  margin-right: 6px;
+}
+.ear-listen {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 16px;
+}
+.ear-listen .btn {
+  flex: 1;
+  min-height: 52px;
+}
+.ear-answers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.ear-ans {
+  min-height: 56px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 18px;
+}
+.ear-ans.right {
+  border-color: var(--fc-green);
+  background: color-mix(in srgb, var(--fc-green) 15%, var(--surface));
+  color: var(--fc-green);
+}
+.ear-ans.wrong {
+  border-color: var(--danger);
+  background: color-mix(in srgb, var(--danger) 12%, var(--surface));
+  color: var(--danger);
+}
+.ear-verdict {
+  min-height: 1.5em;
+  margin: 14px 2px 8px;
+  font-weight: 700;
+  font-size: 16px;
+}
+.ear-verdict.ok {
+  color: var(--fc-green);
+}
+.ear-verdict.ko {
+  color: var(--danger);
+}
+.ear-after {
+  display: flex;
+  gap: 8px;
+}
+.ear-after .btn {
+  flex: 1;
+}
+.ear-total {
+  font-family: var(--f-display);
+  font-weight: 700;
+  font-size: 28px;
+  margin: 12px 2px 16px;
+}
+.ear-row .ear-rate {
+  font-weight: 700;
+  color: var(--fc-green);
+}
+.ear-row .ear-rate.ko {
+  color: var(--danger);
+}
+#earSettings {
+  margin-top: 8px;
+}
+.ear-listen .btn,
+.ear-after .btn {
+  justify-content: center;
+}

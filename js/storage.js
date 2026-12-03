@@ -65,6 +65,7 @@ import { sanitizeMetro, sanitizePresets } from './metronome.js';
 import { sanitizePrograms, sanitizeSessions, putSession } from './practice.js';
 import { sanitizeRandomGrid } from './random-grid.js';
 import { sanitizeScale } from './scales.js';
+import { sanitizeEar, sanitizeEarStats } from './ear.js';
 import { sanitizeLists } from './metro-lists.js';
 
 /** `localStorage` key of the notebook up to 2.0 (historical: do not change). */
@@ -571,6 +572,8 @@ function mergePractice(practice, d) {
  * @property {module:storage~GenSettings} [gen] Last settings of random exercises (2.8).
  * @property {module:random-grid~RandomGridSettings} [rgrid] Last settings of random chord charts (2.18).
  * @property {module:scales~ScaleSettings} [scale] Last settings of the scales (2.19).
+ * @property {module:ear~EarSettings} [ear] Last settings of the interval quiz (2.28).
+ * @property {module:ear~EarStats} [earStats] Results of the interval quiz, by interval (2.28).
  * @property {module:metronome~MetroSettings} [metro] Metronome settings (2.11).
  * @property {Array.<module:metronome~MetroPreset>} [metroPresets] Metronome presets (2.11).
  * @property {Array.<module:metro-lists~MetroList>} [metroLists] Lists of presets (2.23).
@@ -769,6 +772,8 @@ export function getMeta() {
       gen: genOf(m.gen),
       rgrid: sanitizeRandomGrid(m.rgrid),
       scale: sanitizeScale(m.scale),
+      ear: m.ear ? sanitizeEar(m.ear) : undefined,
+      earStats: m.earStats ? sanitizeEarStats(m.earStats) : undefined,
       metro: m.metro ? sanitizeMetro(m.metro) : undefined,
       metroPresets: sanitizePresets(m.metroPresets),
       metroLists: sanitizeLists(m.metroLists),

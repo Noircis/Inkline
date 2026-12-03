@@ -67,6 +67,12 @@ function renderHub() {
     </div>
   </section>
   <section class="opt">
+    <h2 class="eyebrow">${esc(t('ear.title'))}</h2>
+    <div class="opt-group">
+      <button class="opt-row" type="button" id="goEar"><span>${esc(t('ear.intervals'))}<small>${esc(t('ear.rowHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
+    </div>
+  </section>
+  <section class="opt">
     <div class="opt-group">
       <button class="opt-row" type="button" id="goHistory"><span>${esc(t('practice.history'))}${sessions ? `<small>${esc(t('practice.sessionsN', { n: sessions }))}</small>` : ''}</span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
     </div>
@@ -76,6 +82,7 @@ function renderHub() {
   app.querySelector('#goExercises').addEventListener('click', () => goChild('gen'));
   app.querySelector('#goRgrid').addEventListener('click', () => goChild('rgrid'));
   app.querySelector('#goScales').addEventListener('click', () => goChild('scales'));
+  app.querySelector('#goEar').addEventListener('click', () => goChild('ear'));
   app.querySelector('#goHistory').addEventListener('click', () => goChild('history'));
   app.querySelector('#newProgram').addEventListener('click', () => {
     const p = newProgram(t('practice.defaultName'));

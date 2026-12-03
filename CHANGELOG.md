@@ -4,6 +4,22 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.28.0] - 2026-12-03
+
+### Added
+
+- **Ear training: intervals.** A new section **Ear** in Practice, first module **Intervals**:
+  - settings: intervals to work on (minor second to octave, and compound ones up to the major thirteenth), each with its success rate; played ascending, descending, harmonic or mixed; first note fixed (C4) or random; series of 10, 20 or endless;
+  - quiz: the interval is played, tap the answer. Right: the next one comes after a second. Wrong: the right answer is shown and the interval played again, then "Next". "Play again" and "First note" at any time;
+  - end of a series: the score and the detail by interval;
+  - **adaptive**: an interval often missed comes back more often. Results are kept between sessions and can be reset.
+- A **piano-like sound** for ear training, synthesized by the app (clear attack, decay): no sound file, works offline.
+
+### Technical
+
+- New pure module `ear.js`: settings and results (validated), adaptive draw (`nextQuestion`, `weightOf`), notes of a question, answers recorded.
+- `audio.js`: `playPiano(events)`. New `ui/ear.js` (screens `ear` and `earQuiz`), `css/ear.css`. Settings and results in the metadata (`ear`, `earStats`).
+
 ## [2.27.1] - 2026-12-02
 
 ### Technical

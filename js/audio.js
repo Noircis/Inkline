@@ -221,6 +221,82 @@ export function pad(t, dur, midi, nodes) {
 }
 
 /**
+ * Plays a piano-like note (2.28, ear training): a clear attack, then a
+ * decay, a little brighter at first. Synthesized: no sound file.
+ * @param {number} t
+ * @param {number} dur Held for (s); the note then fades out.
+ * @param {number} midi
+ * @param {AudioScheduledSourceNode[]} nodes
+ * @param {number} [level=1]
+ */
+function piano(t, dur, midi, nodes, level = 1) {
+  const c = audioContext();
+  if (!c) return;
+  const f = freq(midi);
+  const g = c.createGain();
+  const lp = c.createBiquadFilter();
+  lp.type = 'lowpass';
+  lp.frequency.setValueAtTime(Math.min(9000, f * 9), t);
+  lp.frequency.setTargetAtTime(Math.min(3000, f * 3), t + 0.02, 0.35);
+  const v = 0.22 * level;
+  const end = t + dur;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(v, t + 0.006);
+  g.gain.setTargetAtTime(v * 0.35, t + 0.01, 0.4);
+  g.gain.setTargetAtTime(0, end, 0.12);
+  // Fundamental, octave and twelfth, slightly detuned: a struck string.
+  [
+    [1, 'triangle', 1],
+    [2, 'sine', 0.35],
+    [3, 'sine', 0.12],
+  ].forEach(([mul, type, amp]) => {
+    const o = c.createOscillator();
+    const og = c.createGain();
+    o.type = /** @type {OscillatorType} */ (type);
+    o.frequency.value = f * /** @type {number} */ (mul);
+    o.detune.value = mul === 1 ? 0 : 3;
+    og.gain.value = /** @type {number} */ (amp);
+    o.connect(og);
+    og.connect(lp);
+    o.start(t);
+    o.stop(end + 0.8);
+    nodes.push(o);
+  });
+  lp.connect(g);
+  g.connect(c.destination);
+}
+
+/**
+ * Plays piano notes (ear training): groups of notes, each with its start
+ * time from now and its duration. Stops any other playback.
+ * @param {Array.<{at: number, midi: Array.<number>, dur: number}>} events
+ * @param {function()} [onEnd] When the last note ends (not when stopped).
+ */
+export function playPiano(events, onEnd = () => {}) {
+  stop();
+  startListeners.forEach((fn) => fn());
+  const c = audioContext();
+  if (!c) return;
+  const t0 = c.currentTime + 0.05;
+  const p = { id: 'piano', timers: [], nodes: [], onEnd: () => {} };
+  current = p;
+  events.forEach((e) =>
+    e.midi.forEach((m) => piano(t0 + e.at, e.dur, m, p.nodes, 1 / Math.sqrt(e.midi.length))),
+  );
+  const last = Math.max(...events.map((e) => e.at + e.dur));
+  p.timers.push(
+    setTimeout(
+      () => {
+        if (current !== p) return;
+        current = null;
+        onEnd();
+      },
+      last * 1000 + 50,
+    ),
+  );
+}
+
+/**
  * Plays a percussion hit.
  * @param {number} t
  * @param {boolean} accent First beat (higher, louder).
