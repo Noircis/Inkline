@@ -27,7 +27,7 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.28.0';
+const CACHE = 'inkline-2.29.0';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
@@ -107,6 +107,7 @@ const CORE = [
   './js/metro-lists.js',
   './js/analysis.js',
   './js/ear.js',
+  './js/ear-chords.js',
   './js/auto-analysis.js',
   './js/ui/state.js',
   './js/ui/nav.js',

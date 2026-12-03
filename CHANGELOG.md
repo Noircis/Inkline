@@ -4,6 +4,23 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.29.0] - 2026-12-03
+
+### Added
+
+- **Ear training: chords.** Second module of the Ear section: which quality is it?
+  - qualities in three families: triads (major, minor, diminished, augmented, sus2, sus4), sevenths (Δ7, 7, −7, ø7, °7, −Δ7, 7sus4), colors (6, −6, 9, Δ9, −9, 13, 7♭9, 7♯9, 7♯11, 7alt). By default the five sevenths of jazz;
+  - voicing: root position, inversions (any chord tone in the bass), or **jazz**: the root low in the bass and a rootless voicing in the middle, from the third or from the seventh, as a pianist comps;
+  - played block, arpeggio, or both (arpeggio then block); root on C or random;
+  - the same quiz as the intervals: adaptive draw, "Root" button for a reference, score and detail by quality, results kept apart from the intervals.
+- `.gitattributes`: LF line endings on every platform (no more warnings on Windows).
+
+### Technical
+
+- New pure module `ear-chords.js`: qualities, settings, voicings (`invert`, `rootless`), questions and notes played.
+- `ear.js`: the adaptive draw (`pickWeighted`) and the results work for any items; every question carries its right answer (`answer`).
+- `ui/ear.js` is generic: each module (intervals, chords) is described by an `EarModule` (items by group, settings rows, names, draw, notes, reference), the screens are shared.
+
 ## [2.28.0] - 2026-12-03
 
 ### Added

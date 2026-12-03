@@ -69,7 +69,8 @@ function renderHub() {
   <section class="opt">
     <h2 class="eyebrow">${esc(t('ear.title'))}</h2>
     <div class="opt-group">
-      <button class="opt-row" type="button" id="goEar"><span>${esc(t('ear.intervals'))}<small>${esc(t('ear.rowHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
+      <button class="opt-row" type="button" data-ear="iv"><span>${esc(t('ear.intervals'))}<small>${esc(t('ear.rowHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
+      <button class="opt-row" type="button" data-ear="ch"><span>${esc(t('ear.chords'))}<small>${esc(t('ear.rowHintChords'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
     </div>
   </section>
   <section class="opt">
@@ -82,7 +83,11 @@ function renderHub() {
   app.querySelector('#goExercises').addEventListener('click', () => goChild('gen'));
   app.querySelector('#goRgrid').addEventListener('click', () => goChild('rgrid'));
   app.querySelector('#goScales').addEventListener('click', () => goChild('scales'));
-  app.querySelector('#goEar').addEventListener('click', () => goChild('ear'));
+  app
+    .querySelectorAll('[data-ear]')
+    .forEach((b) =>
+      b.addEventListener('click', () => goChild('ear', /** @type {HTMLElement} */ (b).dataset.ear)),
+    );
   app.querySelector('#goHistory').addEventListener('click', () => goChild('history'));
   app.querySelector('#newProgram').addEventListener('click', () => {
     const p = newProgram(t('practice.defaultName'));

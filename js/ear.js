@@ -1,8 +1,10 @@
 /**
  * @module ear
  * @description
- * **Ear training** (2.28): intervals first, chords and cadences later. The
- * questions, the settings and the results, without sound nor screen.
+ * **Ear training** (2.28): the intervals, and what every module shares: the
+ * adaptive draw ({@link pickWeighted}) and the results ({@link EarStats}).
+ * Chords are in {@link module:ear-chords|ear-chords}. No sound nor screen
+ * here.
  *
  * ## Intervals
  *
@@ -88,12 +90,13 @@ export function sanitizeEar(r) {
 /**
  * Validates the results.
  * @param {*} r
+ * @param {Array.<(number|string)>} [keys=INTERVALS] Items of the module (intervals, chord qualities).
  * @returns {EarStats}
  */
-export function sanitizeEarStats(r) {
+export function sanitizeEarStats(r, keys = INTERVALS) {
   const out = {};
   if (!r || typeof r !== 'object') return out;
-  INTERVALS.forEach((n) => {
+  keys.forEach((n) => {
     const x = r[n];
     if (!x || typeof x !== 'object') return;
     const asked = Number.isInteger(x.asked) && x.asked > 0 ? Math.min(x.asked, 1e6) : 0;
@@ -114,23 +117,45 @@ export function nameKeys(semis) {
 }
 
 /**
- * Weight of an interval in the draw: 1 when never asked, then from 0.5 (all
+ * Weight of an item in the draw: 1 when never asked, then from 0.5 (all
  * right) to 3 (all wrong); recent answers count as much as old ones.
  * @param {EarStats} stats
- * @param {number} semis
+ * @param {(number|string)} item
  * @returns {number}
  */
-export function weightOf(stats, semis) {
-  const s = stats[semis];
+export function weightOf(stats, item) {
+  const s = stats[item];
   if (!s || !s.asked) return 1;
   const miss = 1 - s.right / s.asked;
   return 0.5 + 2.5 * miss;
 }
 
 /**
+ * Draws an item, the ones often missed more likely ({@link weightOf}); the
+ * previous one is left out when there is a choice.
+ * @template T
+ * @param {Array.<T>} set Items asked.
+ * @param {EarStats} stats
+ * @param {function(): number} rnd Random numbers in [0, 1).
+ * @param {?T} [last]
+ * @returns {T}
+ */
+export function pickWeighted(set, stats, rnd, last = null) {
+  const pool = set.length > 1 && last != null ? set.filter((n) => n !== last) : set;
+  const weights = pool.map((n) => weightOf(stats, n));
+  let x = rnd() * weights.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < pool.length; i++) {
+    x -= weights[i];
+    if (x < 0) return pool[i];
+  }
+  return pool[pool.length - 1];
+}
+
+/**
  * A question.
  * @typedef {Object} EarQuestion
  * @property {number} semis The interval.
+ * @property {number} answer The right answer (the interval), as in every module.
  * @property {'up'|'down'|'harm'} play How it is played.
  * @property {number} first First note heard (MIDI); for a harmonic one, the low note.
  * @property {number} second Second note (MIDI).
@@ -146,17 +171,7 @@ export function weightOf(stats, semis) {
  * @returns {EarQuestion}
  */
 export function nextQuestion(s, stats, rnd, last = null) {
-  const pool = s.set.length > 1 && last != null ? s.set.filter((n) => n !== last) : s.set;
-  const weights = pool.map((n) => weightOf(stats, n));
-  let x = rnd() * weights.reduce((a, b) => a + b, 0);
-  let semis = pool[pool.length - 1];
-  for (let i = 0; i < pool.length; i++) {
-    x -= weights[i];
-    if (x < 0) {
-      semis = pool[i];
-      break;
-    }
-  }
+  const semis = pickWeighted(s.set, stats, rnd, last);
   const play =
     s.play === 'mix'
       ? /** @type {Array.<'up'|'down'|'harm'>} */ (['up', 'down', 'harm'])[Math.floor(rnd() * 3)]
@@ -170,7 +185,7 @@ export function nextQuestion(s, stats, rnd, last = null) {
     const hi = down ? HIGH : HIGH - semis;
     first = lo + Math.floor(rnd() * (hi - lo + 1));
   }
-  return { semis, play, first, second: down ? first - semis : first + semis };
+  return { semis, answer: semis, play, first, second: down ? first - semis : first + semis };
 }
 
 /**
@@ -189,22 +204,22 @@ export function questionNotes(q) {
 /**
  * Records an answer.
  * @param {EarStats} stats Not modified.
- * @param {number} semis Interval asked.
+ * @param {(number|string)} item Item asked (interval, chord quality).
  * @param {boolean} ok
  * @returns {EarStats}
  */
-export function recordAnswer(stats, semis, ok) {
-  const s = stats[semis] || { asked: 0, right: 0 };
-  return { ...stats, [semis]: { asked: s.asked + 1, right: s.right + (ok ? 1 : 0) } };
+export function recordAnswer(stats, item, ok) {
+  const s = stats[item] || { asked: 0, right: 0 };
+  return { ...stats, [item]: { asked: s.asked + 1, right: s.right + (ok ? 1 : 0) } };
 }
 
 /**
- * Success rate of an interval, in percent, or `null` when never asked.
+ * Success rate of an item, in percent, or `null` when never asked.
  * @param {EarStats} stats
- * @param {number} semis
+ * @param {(number|string)} item
  * @returns {?number}
  */
-export function successOf(stats, semis) {
-  const s = stats[semis];
+export function successOf(stats, item) {
+  const s = stats[item];
   return s && s.asked ? Math.round((100 * s.right) / s.asked) : null;
 }
