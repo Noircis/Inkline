@@ -94,7 +94,7 @@ const DETAIL = [
  * @property {'grid'|'staff'} mode Chart (several slots, `%`, `N.C.`, `␣`) or note.
  * @property {function(module:chord-keys~ChordKey): void} onKey Chord key.
  * @property {function(): void} onNext "Next" (chart) or "OK" (note).
- * @property {function(): void} onText `⌨` key: switch to the text field.
+ * @property {function(): void} [onText] `⌨` key: switch to the text field (no key without it).
  * @property {function(): void} [onUndo] Undo (chart).
  */
 
@@ -133,16 +133,17 @@ function colorRowsHtml(detail) {
  * undo, next.
  * @param {boolean} grid Chord chart (otherwise a chord over a staff).
  * @param {boolean} undo Offer the undo key.
+ * @param {boolean} [text=true] Offer the text field key.
  * @returns {string}
  */
-function bottomRowHtml(grid, undo) {
+function bottomRowHtml(grid, undo, text = true) {
   return [
     key('/', 'data-ck="slash"', '', t('ck.bass')),
     grid ? key('N.C.', 'data-ck="nc"', '', t('ck.noChord')) : '',
     grid ? key('<span class="mus">&#x1D10E;</span>', 'data-ck="sim"', '', t('grid.simile')) : '',
     grid ? key('␣', 'data-ck="space"', '', t('ck.space')) : '',
     key('⌫', 'data-ck="back"', '', t('ck.erase')),
-    key('⌨', 'data-ck="text"', '', t('ck.text')),
+    text ? key('⌨', 'data-ck="text"', '', t('ck.text')) : '',
     grid && undo ? key('↶', 'data-ck="undo"', '', t('common.undo')) : '',
     key(
       esc(grid ? t('ck.next') : t('common.ok')),
@@ -158,9 +159,10 @@ function bottomRowHtml(grid, undo) {
  * @param {boolean} detail Detail of the qualities shown.
  * @param {boolean} grid
  * @param {boolean} undo
+ * @param {boolean} text
  * @returns {string}
  */
-function keysHtml(detail, grid, undo) {
+function keysHtml(detail, grid, undo, text) {
   return (
     `<div class="ck-row ck-roots">${ROOTS.map((r) => key(r, `data-ck="root" data-v="${r}"`)).join('')}` +
     key('♭', 'data-ck="acc" data-v="b"', 'ck-acc', t('acc.flat')) +
@@ -169,7 +171,7 @@ function keysHtml(detail, grid, undo) {
     colorRowsHtml(detail)
       .map((r) => `<div class="ck-row">${r}</div>`)
       .join('') +
-    `<div class="ck-row ck-bottom">${bottomRowHtml(grid, undo)}</div>`
+    `<div class="ck-row ck-bottom">${bottomRowHtml(grid, undo, text)}</div>`
   );
 }
 
@@ -223,7 +225,7 @@ export function mountChordKeyboard(root, opt) {
     });
   }
   const render = () => {
-    keys.innerHTML = keysHtml(detail, grid, !!opt.onUndo);
+    keys.innerHTML = keysHtml(detail, grid, !!opt.onUndo, !!opt.onText);
     show(last);
   };
 
@@ -240,7 +242,7 @@ export function mountChordKeyboard(root, opt) {
       detail = !detail;
       render();
     } else if (kind === 'next') opt.onNext();
-    else if (kind === 'text') opt.onText();
+    else if (kind === 'text') opt.onText && opt.onText();
     else if (kind === 'undo') opt.onUndo && opt.onUndo();
     else opt.onKey(/** @type {any} */ ({ t: kind, v: b.dataset.v }));
   });

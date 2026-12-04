@@ -85,6 +85,7 @@ js/
   auto-analysis.js    proposed analysis of a chart (rules: keys, degrees, dominants, ii-V, blues)
   ear.js              ear training: intervals, settings, adaptive draw, results
   ear-chords.js       ear training: chord qualities, voicings (root, inversions, rootless jazz)
+  ear-grid.js         chart dictation: five levels of progressions, sound, checking
   random-grid.js      random chord charts: qualities, seeded draw, settings
   scales.js           scales: major, melodic minor and diminished modes, spelling, key signature, degrees, chords
   exercise.js         random rhythm exercises (reproducible draw by number)
@@ -124,6 +125,7 @@ js/
     random-grid.js    random chord chart screens (settings, chart, playback)
     scales.js         scale screens (settings, staff, playback)
     ear.js            ear training (intervals, chords): settings, quiz, results
+    ear-grid.js       chart dictation: levels, chart to fill, degree buttons or chord keyboard
     drill-kit.js      shared practice pieces (settings, metronome, playback)
     metronome/        metronome sheet (any screen) with its sub-pages, mini-bar, presets, lights, vibration, flash
       index.js        wiring, what other screens use (practice session, note targets)
@@ -154,7 +156,7 @@ docs/                 generated documentation (npm run docs)
 
 The code is split into two layers:
 
-- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
+- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-grid`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
 - **Interface** (`ui/*`, `audio`, `storage`, `main`): wires the logic to the browser.
 
 Screens (`ui/home`, `ui/note`, `ui/options`…) and musical blocks (`ui/staff`, `ui/grid-ui`) **register** at load time with two registries, `ui/nav` and `ui/blocks`, which then call them by name. These registries import no screen: the import graph has no cycle (see the `main` module).
