@@ -4,6 +4,26 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.31.0] - 2026-12-04
+
+### Added
+
+- **Cadences**, in the Ear section: the catalogue of a jazz harmony class, eight families and 22 cadences, from the ii-V-I to the diminished chords standing for secondary dominants (Anatole and its variants, Lady Bird, minor plagal, Coltrane, line clichés, modal cadences…), with the tunes to listen to.
+  - **Card** of a cadence: its chart in any of the 12 keys, its analysis on demand (degrees, brackets, arrows), listen, loop, tempo, and **chain the keys** in the loop (down a fifth, chromatic, random) to go through every key. "+ Add" puts it in a note or a program.
+  - **Recognize**: the quiz of the Ear section, with cadences (by family, in C or any key).
+  - **Write down**: chart dictation, new **level 6** "catalogue of cadences" (chord keyboard).
+
+### Fixed
+
+- A chord on C♭ (or any root whose name goes below C) got a wrong pitch class (-1) in a few places.
+
+### Technical
+
+- New pure module `cadences.js`: catalogue, charts read (`/` between measures), cadence in a key, next key of a loop, quiz questions.
+- `chords.js`: `spellDegree(deg, key)` spells a root from its degree, as a musician would (♭VI in D is B♭, ♯iv° in C is F♯); used by the dictation and the cadences.
+- `ear-grid.js`: `barsNotes` plays any measures of chord symbols; level 6.
+- New `ui/cadences.js` (screens `cad`, `cadCard`); `ui/ear.js` gets the `cad` module. Settings in the metadata (`cadCard`, `earCad`, `earCadStats`).
+
 ## [2.30.0] - 2026-12-04
 
 ### Added

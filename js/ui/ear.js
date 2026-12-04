@@ -1,7 +1,7 @@
 /**
  * @module ui/ear
  * @description
- * **Ear training** (2.28): intervals, then chords (2.29). Every module has
+ * **Ear training** (2.28): intervals, chords (2.29), cadences (2.31). Every module has
  * the same two screens, given by its {@link EarModule}:
  *
  * - **settings** (`ear`, id of the module): items to work on (each with its
@@ -49,6 +49,14 @@ import {
   chordNotes,
   qualityOf,
 } from '../ear-chords.js';
+import {
+  FAMILIES as CAD_FAMILIES,
+  CADENCES,
+  familyCadences,
+  sanitizeCadenceQuiz,
+  nextCadenceQuestion,
+} from '../cadences.js';
+import { barsNotes, voiceSymbol } from '../ear-grid.js';
 
 /** Pause after a right answer before the next question (ms). */
 const NEXT_DELAY = 1000;
@@ -148,6 +156,29 @@ const MODULES = {
     notes: chordNotes,
     reference: (q) => [{ at: 0, midi: [q.root], dur: 1 }],
     referenceLabel: 'ear.root',
+  },
+  cad: {
+    title: 'cad.title',
+    metaKey: 'earCad',
+    statsKey: 'earCadStats',
+    sanitize: sanitizeCadenceQuiz,
+    keys: CADENCES.map((c) => c.id),
+    groups: () =>
+      CAD_FAMILIES.map((f) => ({
+        label: `${f.roman}. ${t('cad.families.' + f.id)}`,
+        items: familyCadences(f.id).map((c) => c.id),
+        fold: f.id !== 'iiVI',
+      })),
+    rows: () => [fixedRow(t('dict.onC')), seriesRow()],
+    short: (id) => t('cad.short.' + id),
+    full: (id) => t('cad.items.' + id),
+    next: nextCadenceQuestion,
+    notes: (q) => barsNotes(q.bars, q.tempo),
+    reference: (q) => {
+      const v = voiceSymbol(q.key);
+      return [{ at: 0, midi: [v.bass, ...v.upper], dur: 1.6 }];
+    },
+    referenceLabel: 'dict.tonic',
   },
 };
 

@@ -72,6 +72,7 @@ function renderHub() {
       <button class="opt-row" type="button" data-ear="iv"><span>${esc(t('ear.intervals'))}<small>${esc(t('ear.rowHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
       <button class="opt-row" type="button" data-ear="ch"><span>${esc(t('ear.chords'))}<small>${esc(t('ear.rowHintChords'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
       <button class="opt-row" type="button" id="goDict"><span>${esc(t('dict.title'))}<small>${esc(t('dict.rowHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
+      <button class="opt-row" type="button" id="goCad"><span>${esc(t('cad.title'))}<small>${esc(t('cad.rowHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
     </div>
   </section>
   <section class="opt">
@@ -90,6 +91,7 @@ function renderHub() {
       b.addEventListener('click', () => goChild('ear', /** @type {HTMLElement} */ (b).dataset.ear)),
     );
   app.querySelector('#goDict').addEventListener('click', () => goChild('dict'));
+  app.querySelector('#goCad').addEventListener('click', () => goChild('cad'));
   app.querySelector('#goHistory').addEventListener('click', () => goChild('history'));
   app.querySelector('#newProgram').addEventListener('click', () => {
     const p = newProgram(t('practice.defaultName'));

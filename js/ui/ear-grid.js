@@ -61,7 +61,7 @@ const update = (patch) => setMeta({ earGrid: { ...settings(), ...patch } });
 function settingsHtml(s, b) {
   const levels = LEVELS.map(
     (l) =>
-      `<button type="button" class="opt-row dict-level" role="radio" data-level="${l.id}" aria-checked="${l.id === s.level}"><span><b>${l.id}</b> ${esc(t('dict.levels.' + l.id))}<small>${esc(t('dict.bars', { n: l.bars }))}</small></span><span class="dict-best">${b[l.id] != null ? `★ ${b[l.id]}/${SERIES_LENGTH}` : ''}</span></button>`,
+      `<button type="button" class="opt-row dict-level" role="radio" data-level="${l.id}" aria-checked="${l.id === s.level}"><span><b>${l.id}</b> ${esc(t('dict.levels.' + l.id))}<small>${esc(l.bars ? t('dict.bars', { n: l.bars }) : t('dict.barsVary'))}</small></span><span class="dict-best">${b[l.id] != null ? `★ ${b[l.id]}/${SERIES_LENGTH}` : ''}</span></button>`,
   ).join('');
   const chordsOnly = !LEVELS.find((l) => l.id === s.level).degrees;
   const seg = (key, values, cur, text, dis = false) =>

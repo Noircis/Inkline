@@ -228,3 +228,44 @@
 .dg-keys {
   margin-bottom: 10px;
 }
+
+/* Cadences (2.31) */
+.cad-ex {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 6px 0 12px;
+}
+.cad-ex .btn,
+.cad-card .ear-after .btn {
+  justify-content: center;
+}
+.cad-chart {
+  font-family: var(--f-display);
+  letter-spacing: 0.01em;
+}
+.cad-grid {
+  margin: 6px 0 10px;
+}
+.cad-key {
+  width: 100%;
+  min-height: 42px;
+  margin-bottom: 8px;
+}
+.cad-card .dg-transport .stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+.cad-card [aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.cad-name {
+  margin: 4px 2px 0;
+  font-weight: 700;
+  font-size: 17px;
+}

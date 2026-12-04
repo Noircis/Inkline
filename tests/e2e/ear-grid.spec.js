@@ -8,7 +8,7 @@ test('dictation by degrees: fill, check, corrections, a series, best score', asy
   await page.click('#trainBtn');
   await page.click('#goDict');
   await expect(page.locator('.top-title')).toHaveText('Relevé de grille');
-  await expect(page.locator('.dict-level')).toHaveCount(5);
+  await expect(page.locator('.dict-level')).toHaveCount(6);
   await page.click('[data-level="2"]');
   await expect(page.locator('[data-level="2"]')).toHaveAttribute('aria-checked', 'true');
   await page.click('#dictGo');

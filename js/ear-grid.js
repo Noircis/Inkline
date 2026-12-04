@@ -20,6 +20,7 @@
  * | 3     | ii-V-I, turnarounds, two chords a bar    | 8        | degrees, chords |
  * | 4     | + secondary dominants (V/ii, V/V…)       | 8        | chords          |
  * | 5     | + ii-V-I into other keys and back         | 8        | chords          |
+ * | 6     | the catalogue of cadences (2.31)          | 2 to 8   | chords          |
  *
  * ## Answers
  *
@@ -29,7 +30,8 @@
  * the same answer.
  */
 
-import { chordInfo, chordTones } from './chords.js';
+import { CHORD_RE, chordInfo, chordTones, spellDegree } from './chords.js';
+import { CADENCES, cadenceBars } from './cadences.js';
 
 /**
  * A chord as a degree: semitones above the tonic, quality (iReal notation).
@@ -42,7 +44,7 @@ import { chordInfo, chordTones } from './chords.js';
  * A level.
  * @typedef {Object} DictationLevel
  * @property {number} id 1 to 5.
- * @property {number} bars Measures.
+ * @property {number} bars Measures (0: it depends on the cadence).
  * @property {boolean} degrees Can be answered by degrees.
  */
 
@@ -54,6 +56,7 @@ export const LEVELS = Object.freeze(
     [3, 8, true],
     [4, 8, false],
     [5, 8, false],
+    [6, 0, false],
   ].map(([id, bars, degrees]) => Object.freeze({ id, bars, degrees })),
 );
 
@@ -288,6 +291,21 @@ function level5(rnd) {
 }
 
 /**
+ * Level 6: a cadence of the catalogue, as degree chords.
+ * @param {function(): number} rnd
+ * @returns {Array.<Array.<DegreeChord>>}
+ */
+function level6(rnd) {
+  const c = pick(/** @type {Array} */ (CADENCES), rnd);
+  return cadenceBars(c, 'C').map((bar) =>
+    bar.map((sym) => {
+      const m = CHORD_RE.exec(sym);
+      return ch(chordInfo(sym).root, m[3]);
+    }),
+  );
+}
+
+/**
  * A progression to dictate.
  * @typedef {Object} Dictation
  * @property {string} key Tonic (`'Bb'`).
@@ -303,26 +321,21 @@ function level5(rnd) {
 export function generateDictation(s, rnd) {
   const level = LEVELS.find((l) => l.id === s.level);
   const key = s.fixed ? 'C' : pick(DICTATION_KEYS, rnd);
-  const gen = [level1, level2, level3, level4, level5][level.id - 1];
+  const gen = [level1, level2, level3, level4, level5, level6][level.id - 1];
   return { key, bars: gen(rnd, level.bars) };
 }
 
 // ---------- Symbols and sound ----------
 
-const TONIC = { C: 0, F: 5, Bb: 10, Eb: 3, Ab: 8, G: 7, D: 2, A: 9 };
-const FLATS = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
-const SHARPS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-
 /**
- * Chord symbol of a degree chord in a key (iReal notation): flats in C and
- * the flat keys, sharps in the sharp keys.
+ * Chord symbol of a degree chord in a key (iReal notation), its root spelled
+ * from the degree ({@link module:chords.spellDegree|spellDegree}).
  * @param {DegreeChord} c
  * @param {string} key
  * @returns {string}
  */
 export function chordSymbol(c, key) {
-  const names = ['G', 'D', 'A'].includes(key) ? SHARPS : FLATS;
-  return names[(TONIC[key] + c.deg) % 12] + c.q;
+  return spellDegree(c.deg, key, c.q.startsWith('o')) + c.q;
 }
 
 /** Roman numerals by semitones above the tonic (major scale spelling). */
@@ -369,24 +382,60 @@ export function sameChord(a, b) {
 }
 
 /**
- * Notes of a chord for the piano: the root in the bass (E2 to E♭3), the
- * other notes close from G3.
- * @param {DegreeChord} c
- * @param {string} key
+ * Notes of a chord symbol for the piano: the root in the bass (E2 to E♭3),
+ * the other notes close from G3.
+ * @param {string} sym
  * @returns {{bass: number, upper: Array.<number>}}
  */
-export function voiceChord(c, key) {
-  const root = (TONIC[key] + c.deg) % 12;
+export function voiceSymbol(sym) {
+  const info = chordInfo(sym);
+  const root = info ? info.root : 0;
   const bass = 40 + ((root - 4 + 12) % 12); // E2 to E♭3, under the chord
-  const t = chordTones(chordSymbol(c, key));
+  const t = chordTones(sym);
   const pcs = t ? [...new Set(t.notes.map((m) => m % 12))] : [root];
   const upper = pcs.map((pc) => 55 + ((pc - 55 + 120) % 12)).sort((a, b) => a - b);
   return { bass, upper };
 }
 
 /**
- * Notes to play for some measures: each chord on its share of the measure
- * (4 beats), bass on the chord, then again on beat 3 of a whole measure.
+ * Notes of a degree chord in a key (see {@link voiceSymbol}).
+ * @param {DegreeChord} c
+ * @param {string} key
+ * @returns {{bass: number, upper: Array.<number>}}
+ */
+export function voiceChord(c, key) {
+  return voiceSymbol(chordSymbol(c, key));
+}
+
+/**
+ * Notes to play for measures of chord symbols: each chord on its share of
+ * the measure (4 beats), bass on the chord, then again on beat 3 of a whole
+ * measure.
+ * @param {Array.<Array.<string>>} bars
+ * @param {number} tempo
+ * @param {boolean} [bassOnly=false] The bass alone (hint).
+ * @returns {Array.<{at: number, midi: Array.<number>, dur: number}>}
+ */
+export function barsNotes(bars, tempo, bassOnly = false) {
+  const beat = 60 / tempo;
+  const out = [];
+  bars.forEach((bar, i) => {
+    const t0 = i * 4 * beat;
+    const share = 4 / bar.length;
+    bar.forEach((sym, k) => {
+      const at = t0 + k * share * beat;
+      const dur = share * beat - 0.05;
+      const v = voiceSymbol(sym);
+      out.push({ at, midi: [v.bass], dur: share === 4 ? 2 * beat - 0.05 : dur });
+      if (share === 4) out.push({ at: at + 2 * beat, midi: [v.bass], dur: 2 * beat - 0.05 });
+      if (!bassOnly) out.push({ at, midi: v.upper, dur });
+    });
+  });
+  return out;
+}
+
+/**
+ * Notes to play for some measures of a progression (see {@link barsNotes}).
  * @param {Dictation} d
  * @param {number} tempo
  * @param {number} [from=0] First measure.
@@ -395,21 +444,8 @@ export function voiceChord(c, key) {
  * @returns {Array.<{at: number, midi: Array.<number>, dur: number}>}
  */
 export function dictationNotes(d, tempo, from = 0, count = d.bars.length - from, bassOnly = false) {
-  const beat = 60 / tempo;
-  const out = [];
-  d.bars.slice(from, from + count).forEach((bar, i) => {
-    const t0 = i * 4 * beat;
-    const share = 4 / bar.length;
-    bar.forEach((c, k) => {
-      const at = t0 + k * share * beat;
-      const dur = share * beat - 0.05;
-      const v = voiceChord(c, d.key);
-      out.push({ at, midi: [v.bass], dur: share === 4 ? 2 * beat - 0.05 : dur });
-      if (share === 4) out.push({ at: at + 2 * beat, midi: [v.bass], dur: 2 * beat - 0.05 });
-      if (!bassOnly) out.push({ at, midi: v.upper, dur });
-    });
-  });
-  return out;
+  const bars = d.bars.slice(from, from + count).map((bar) => bar.map((c) => chordSymbol(c, d.key)));
+  return barsNotes(bars, tempo, bassOnly);
 }
 
 /**

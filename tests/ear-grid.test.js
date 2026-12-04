@@ -48,12 +48,14 @@ test('every level: its length, real chords, a sensible ending', () => {
   LEVELS.forEach((l) => {
     for (let i = 0; i < 200; i++) {
       const d = generateDictation(sanitizeDictation({ level: l.id, fixed: false }), r);
-      assert.equal(d.bars.length, l.bars, `level ${l.id}`);
+      if (l.bars) assert.equal(d.bars.length, l.bars, `level ${l.id}`);
+      else assert.ok(d.bars.length >= 2 && d.bars.length <= 8);
       assert.ok(DICTATION_KEYS.includes(d.key));
       d.bars.forEach((bar) => {
         assert.ok(bar.length >= 1 && bar.length <= 2);
         bar.forEach((c) => assert.ok(chordInfo(chordSymbol(c, d.key)), chordSymbol(c, d.key)));
       });
+      if (l.id === 6) continue; // a cadence of the catalogue may end anywhere
       const last = d.bars[d.bars.length - 1];
       assert.ok([0, 7].includes(last[last.length - 1].deg), `level ${l.id} ends on I or V`);
       if (l.id <= 2) {

@@ -77,6 +77,35 @@ export function chordInfo(c) {
   return { root, kind };
 }
 
+const FLAT_NAMES = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+const SCALE_PC = [0, 2, 4, 5, 7, 9, 11];
+/** Letters above the tonic of each interval, spelled from the major scale (♭III, ♭VI…). */
+const DEG_LETTER = [0, 1, 1, 2, 2, 3, 4, 4, 5, 5, 6, 6];
+/** A diminished chord on these intervals takes the letter below (♯I°, ♯II°, ♯IV°, ♯V°). */
+const DIM_LETTER = { 1: 0, 3: 1, 6: 3, 8: 4 };
+
+/**
+ * Name of the note `deg` semitones above a tonic, spelled from the degree,
+ * as a musician would (2.31): ♭VI in D is B♭, ♯iv° in C is F♯. Double
+ * accidentals and C♭, F♭, E♯, B♯ fall back to the usual flat names.
+ * @example
+ * spellDegree(8, 'D') // 'Bb'
+ * spellDegree(6, 'C', true) // 'F#'
+ * @param {number} deg 0 to 11.
+ * @param {string} key Tonic (`'Bb'`).
+ * @param {boolean} [dim=false] Root of a diminished chord.
+ * @returns {string}
+ */
+export function spellDegree(deg, key, dim = false) {
+  const pc = (pitchClass(key) + deg) % 12;
+  const li =
+    (LETTERS.indexOf(key[0]) + (dim && DIM_LETTER[deg] != null ? DIM_LETTER[deg] : DEG_LETTER[deg])) % 7;
+  const diff = ((((pc - SCALE_PC[li]) % 12) + 18) % 12) - 6;
+  const name =
+    diff === 0 ? LETTERS[li] : diff === -1 ? LETTERS[li] + 'b' : diff === 1 ? LETTERS[li] + '#' : '';
+  return name && !['Cb', 'Fb', 'E#', 'B#'].includes(name) ? name : FLAT_NAMES[pc];
+}
+
 /**
  * Pitch class of a note name (`'Bb'` → 10, `'F#'` → 6).
  * @param {string} s Letter + optional accidental.
@@ -84,7 +113,7 @@ export function chordInfo(c) {
  */
 function pitchClass(s) {
   const acc = s.slice(1);
-  return LETTER_PC[s[0]] + (/[b♭]/.test(acc) ? -1 : /[#♯]/.test(acc) ? 1 : 0);
+  return (LETTER_PC[s[0]] + (/[b♭]/.test(acc) ? -1 : /[#♯]/.test(acc) ? 1 : 0) + 12) % 12;
 }
 
 /** Letters in degree order. */

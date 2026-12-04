@@ -68,6 +68,7 @@ import { sanitizeScale } from './scales.js';
 import { sanitizeEar, sanitizeEarStats } from './ear.js';
 import { sanitizeChordEar, QUALITIES } from './ear-chords.js';
 import { sanitizeDictation, sanitizeBest } from './ear-grid.js';
+import { CADENCES, sanitizeCadenceSettings, sanitizeCadenceQuiz } from './cadences.js';
 import { sanitizeLists } from './metro-lists.js';
 
 /** `localStorage` key of the notebook up to 2.0 (historical: do not change). */
@@ -580,6 +581,9 @@ function mergePractice(practice, d) {
  * @property {module:ear~EarStats} [earChordStats] Results of the chord quiz, by quality (2.29).
  * @property {module:ear-grid~DictationSettings} [earGrid] Last settings of the chart dictation (2.30).
  * @property {Object.<string, number>} [earGridBest] Best score of each dictation level (2.30).
+ * @property {module:cadences~CadenceSettings} [cadCard] Key, chain, tempo, analysis of the cadence cards (2.31).
+ * @property {module:cadences~CadenceQuizSettings} [earCad] Last settings of the cadence quiz (2.31).
+ * @property {module:ear~EarStats} [earCadStats] Results of the cadence quiz, by cadence (2.31).
  * @property {module:metronome~MetroSettings} [metro] Metronome settings (2.11).
  * @property {Array.<module:metronome~MetroPreset>} [metroPresets] Metronome presets (2.11).
  * @property {Array.<module:metro-lists~MetroList>} [metroLists] Lists of presets (2.23).
@@ -789,6 +793,14 @@ export function getMeta() {
         : undefined,
       earGrid: m.earGrid ? sanitizeDictation(m.earGrid) : undefined,
       earGridBest: m.earGridBest ? sanitizeBest(m.earGridBest) : undefined,
+      cadCard: m.cadCard ? sanitizeCadenceSettings(m.cadCard) : undefined,
+      earCad: m.earCad ? sanitizeCadenceQuiz(m.earCad) : undefined,
+      earCadStats: m.earCadStats
+        ? sanitizeEarStats(
+            m.earCadStats,
+            CADENCES.map((c) => c.id),
+          )
+        : undefined,
       metro: m.metro ? sanitizeMetro(m.metro) : undefined,
       metroPresets: sanitizePresets(m.metroPresets),
       metroLists: sanitizeLists(m.metroLists),
