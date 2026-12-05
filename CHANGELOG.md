@@ -4,6 +4,17 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.32.2] - 2026-12-05
+
+### Changed
+
+- Fixed bass, singing: while a note is held in tune, the **outline of the tuner turns green** from the middle out to both ends; full, the note is validated. You see how long is left to hold it.
+- A chord missed no longer gets a red cross: the app does not judge. A chord sung right still gets its check mark.
+
+### Technical
+
+- `pitch-detect.js`: `holdProgress`, from 0 to 1, how far the expected note is held in tune. The tuner gets it in the CSS variable `--hold`.
+
 ## [2.32.1] - 2026-12-05
 
 ### Changed

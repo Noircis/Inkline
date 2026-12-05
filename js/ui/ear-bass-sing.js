@@ -41,7 +41,7 @@ import {
   bassEvents,
   seriesEvents,
 } from '../ear-bass.js';
-import { newSingCheck, feedSung, smoothPitch, nearestNote, IN_TUNE } from '../pitch-detect.js';
+import { newSingCheck, feedSung, holdProgress, smoothPitch, nearestNote, IN_TUNE } from '../pitch-detect.js';
 import { micSupported, startMic } from '../mic.js';
 import { settings, keepAnswer, pcName, revealText, renderEnd } from './ear-bass-kit.js';
 
@@ -121,14 +121,15 @@ function startSeries() {
 // ---------- Drawing ----------
 
 /**
- * Status mark of a chord: done right, done wrong, to sing now, to come.
+ * Status mark of a chord: done right, to sing now, to come. A chord missed
+ * gets no mark.
  * @param {number} i
  * @returns {string}
  */
 function markOf(i) {
   const c = run.chords[i];
   if (c.ok === true) return '<span class="bass-mark ok" aria-hidden="true">✓</span>';
-  if (c.ok === false) return '<span class="bass-mark ko" aria-hidden="true">✗</span>';
+  if (c.ok === false) return '<span class="bass-mark"></span>'; // no verdict: the app does not judge
   return i === run.ci
     ? '<span class="bass-mark cur" aria-hidden="true">▶</span>'
     : '<span class="bass-mark">·</span>';
@@ -380,6 +381,7 @@ function onFrame(raw, now) {
   if (run.phase !== 'listen' || now < run.quietUntil || atEnd() || run.chords[run.ci].shown) {
     run.history = [];
     tuner(null);
+    holding(0);
     return;
   }
   const sm = smoothPitch(run.history, raw);
@@ -388,8 +390,19 @@ function onFrame(raw, now) {
   const c = run.chords[run.ci];
   const r = feedSung(c.check, sm.midi, now);
   c.check = r.check;
+  holding(holdProgress(c.check, now));
   if (r.event === 'done') done(c.check.mistakes === 0);
   else if (r.event) app.querySelector(`[data-row="${run.ci}"] .bass-slots`).innerHTML = slotsOf(run.ci);
+}
+
+/**
+ * Progress of the note held in tune: the outline of the tuner turns green
+ * from the middle out to both ends, full when the note is validated.
+ * @param {number} p 0 to 1.
+ */
+function holding(p) {
+  const scale = /** @type {HTMLElement} */ (app.querySelector('.bass-scale'));
+  if (scale) scale.style.setProperty('--hold', p.toFixed(3));
 }
 
 /**

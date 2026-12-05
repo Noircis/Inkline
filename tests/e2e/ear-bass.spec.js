@@ -100,7 +100,7 @@ test('sing without the microphone: a series over C, symbols hidden, check, then 
   await page.click('#bassCheck');
   await expect(page.locator('#earVerdict')).toHaveText('A♭Δ7/C · Do = tierce');
   await page.click('#bassHad');
-  await expect(page.locator('.bass-mark').nth(1)).toHaveText('✗');
+  await expect(page.locator('.bass-mark').nth(1)).toHaveText('');
   for (let i = 0; i < 2; i++) {
     await page.click('#bassCheck');
     await page.click('#bassMissed');
@@ -205,6 +205,18 @@ test('sing with the microphone: the tuner follows the voice, each chord fills in
       await page.waitForTimeout(250);
     }
   };
+  // A note held in tune: the outline of the tuner fills in (highest value seen).
+  await page.evaluate(() => {
+    window.__hold = 0;
+    const el = document.querySelector('.bass-scale');
+    new MutationObserver(() => {
+      window.__hold = Math.max(window.__hold, Number(el.style.getPropertyValue('--hold')));
+    }).observe(el, { attributes: true });
+    window.__voice(72);
+  });
+  await expect.poll(() => page.evaluate(() => window.__hold)).toBeGreaterThan(0.5);
+  await page.evaluate(() => window.__voice(null));
+  await page.waitForTimeout(250);
   // C E G: right.
   await sing([60, 64, 67]);
   await expect(page.locator('.bass-mark').first()).toHaveText('✓');
@@ -217,7 +229,7 @@ test('sing with the microphone: the tuner follows the voice, each chord fills in
   await page.evaluate(() => window.__voice(null));
   await page.waitForTimeout(250);
   await sing([65, 69, 72]);
-  await expect(page.locator('.bass-mark')).toHaveText(['✓', '✗']);
+  await expect(page.locator('.bass-mark')).toHaveText(['✓', '']);
   await expect(page.locator('#earVerdict')).toHaveText('Série terminée : 1 sur 2');
   expect(errors).toEqual([]);
 });

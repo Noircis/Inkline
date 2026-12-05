@@ -8,6 +8,7 @@ import {
   newSingCheck,
   feedSung,
   singDone,
+  holdProgress,
   smoothPitch,
   SMOOTH_FRAMES,
   HOLD,
@@ -157,4 +158,20 @@ test('smoothing: a lone wrong frame and octave errors change nothing', () => {
   const h = [60, 60];
   smoothPitch(h, 60);
   assert.deepEqual(h, [60, 60]);
+});
+
+test('progress of a note held in tune: from 0 to 1, back to 0 when out of tune or validated', () => {
+  let c = newSingCheck([0, 4]);
+  c = feedSung(c, 60, 0).check;
+  assert.equal(holdProgress(c, 0), 0);
+  c = feedSung(c, 60.1, HOLD / 2).check;
+  assert.equal(holdProgress(c, HOLD / 2), 0.5);
+  c = feedSung(c, 60.6, HOLD / 2 + 50).check; // C♯ -40 c: out of tune
+  assert.equal(holdProgress(c, HOLD / 2 + 50), 0);
+  c = feedSung(c, 62, 1000).check; // a wrong note
+  assert.equal(holdProgress(c, 1000), 0);
+  c = feedSung(c, 60, 2000).check;
+  c = feedSung(c, 60, 2000 + HOLD).check; // validated
+  assert.equal(c.done, 1);
+  assert.equal(holdProgress(c, 2000 + HOLD), 0);
 });

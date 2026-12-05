@@ -239,6 +239,19 @@ export function newSingCheck(pcs) {
 export const singDone = (c) => c.done >= c.expected.length;
 
 /**
+ * How far the expected note is held in tune, toward its validation: 0 when
+ * it is not sung (or out of tune), 1 when it is about to be validated.
+ * @param {SingCheck} c
+ * @param {number} now Time of the last frame (ms).
+ * @returns {number} 0 to 1.
+ */
+export function holdProgress(c, now) {
+  const h = c.held;
+  if (!h || !h.tuned || singDone(c)) return 0;
+  return Math.min(1, Math.max(0, (now - h.since) / HOLD));
+}
+
+/**
  * Follows one frame. The check given is not modified.
  *
  * The note heard is the nearest semitone; it is "held" from the first frame
