@@ -21,6 +21,10 @@ import {
   chordEvents,
   arpEvents,
   demoEvents,
+  seriesOf,
+  sessionSeries,
+  maskedSymbol,
+  seriesEvents,
 } from '../js/ear-bass.js';
 import { qualityOf } from '../js/ear-chords.js';
 import { chordTones, chordOk } from '../js/chords.js';
@@ -208,4 +212,52 @@ test('note names in both languages, every label translated', () => {
     assert.ok(fr.bass.labels[r] && en.bass.labels[r], r);
   });
   LEVELS.forEach((l) => assert.ok(fr.bass.levels[l.id] && en.bass.levels[l.id], l.id));
+});
+
+test('series: every chord of a quality over one bass, in the order of the chord tones', () => {
+  const sr = seriesOf('maj7', [3, 0, 2, 1], 48);
+  assert.deepEqual(
+    sr.chords.map((q) => q.symbol),
+    ['CMaj7', 'AbMaj7/C', 'FMaj7/C', 'DbMaj7/C'],
+  );
+  assert.deepEqual(sr.chords.map(maskedSymbol), ['?', '?/C', '?/C', '?/C']);
+  // A triad: no seventh.
+  assert.equal(seriesOf('maj', POSITIONS, 48).chords.length, 3);
+  assert.equal(seriesOf('maj', [3], 48).chords.length, 0);
+});
+
+test('session: one series per quality of the level, on C or each on its own bass', () => {
+  const on = sessionSeries(sanitizeBass({ level: 6 }), rng(3));
+  assert.deepEqual(
+    on.map((x) => x.id),
+    ['maj7', 'min7', 'dom7'],
+  );
+  on.forEach((x) => {
+    assert.equal(x.bass, 48);
+    assert.equal(x.chords.length, 4);
+  });
+  assert.deepEqual(
+    sessionSeries(sanitizeBass({ level: 1 }), rng(1))[0].chords.map((q) => q.symbol),
+    ['C', 'F/C'],
+  );
+  const rnd = sessionSeries(sanitizeBass({ level: 7, fixed: false }), rng(5));
+  rnd.forEach((x) => {
+    assert.ok(x.bass >= 43 && x.bass <= 54);
+    x.chords.forEach((q) => assert.equal(q.bass, x.bass));
+  });
+  // Free level: positions without the seventh leave a triad its chords.
+  const free = sessionSeries(sanitizeBass({ level: 0, set: ['maj', 'dom7'], pos: [0, 3] }), rng(1));
+  assert.deepEqual(
+    free.map((x) => x.chords.length),
+    [1, 2],
+  );
+});
+
+test('series sound: every arpeggio in turn over the bass', () => {
+  const sr = seriesOf('maj7', POSITIONS, 48);
+  const ev = seriesEvents(sr);
+  assert.equal(ev.length, 4 * 5);
+  const starts = ev.filter((e) => e.midi.length === 1 && e.midi[0] === 48).map((e) => e.at);
+  assert.equal(starts.length, 4);
+  starts.slice(1).forEach((x, i) => assert.ok(x > starts[i] + 2));
 });

@@ -8,6 +8,8 @@ import {
   newSingCheck,
   feedSung,
   singDone,
+  smoothPitch,
+  SMOOTH_FRAMES,
   HOLD,
   WRONG_HOLD,
 } from '../js/pitch-detect.js';
@@ -124,4 +126,35 @@ test('the check given is never modified', () => {
   feedSung(c, 60, 0);
   feedSung(c, 60, 1000);
   assert.equal(JSON.stringify(c), copy);
+});
+
+/** Runs frames through the smoothing, returns the last output. */
+function smooth(frames) {
+  let h = [];
+  let out = null;
+  for (const f of frames) ({ history: h, midi: out } = smoothPitch(h, f));
+  return { out, h };
+}
+
+test('smoothing: a steady voice gives its median, wavering within half a semitone', () => {
+  const { out, h } = smooth([60.1, 59.9, 60.2, 60.0, 60.3, 59.8, 60.1, 60.0]);
+  assert.ok(Math.abs(out - 60.05) < 0.1, String(out));
+  assert.equal(h.length, SMOOTH_FRAMES);
+});
+
+test('smoothing: too few frames, a gliding voice or noise give nothing', () => {
+  assert.equal(smooth([60, 60, 60, 60]).out, null);
+  assert.equal(smooth([60, 60.7, 61.4, 62.1, 62.8, 63.5, 64.2]).out, null);
+  assert.equal(smooth([60, null, 60, null, 60, null, 60]).out, null);
+  assert.equal(smooth([60, 60, 60, 60, 60, 60, null]).out, null);
+});
+
+test('smoothing: a lone wrong frame and octave errors change nothing', () => {
+  assert.equal(smooth([60, 60, 60, 66, 60, 60, 60]).out, 60);
+  const { out } = smooth([60, 72, 60, 48, 60, 72, 60]);
+  assert.equal(out, 60);
+  // Never modified.
+  const h = [60, 60];
+  smoothPitch(h, 60);
+  assert.deepEqual(h, [60, 60]);
 });

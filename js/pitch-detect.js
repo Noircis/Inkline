@@ -11,10 +11,17 @@
  * itself, measured by a cumulative mean normalized difference. Quiet frames
  * (breath, room noise) and frames with no clear period give `null`.
  *
+ * ## Smoothing (2.32.1)
+ *
+ * A voice wavers, and a frame now and then is an octave off or noise.
+ * {@link smoothPitch} keeps the last {@link SMOOTH_FRAMES} frames and gives
+ * their median, octave errors folded back, only when most of them agree:
+ * a lone wrong frame changes nothing.
+ *
  * ## Checking a sung arpeggio
  *
- * {@link feedSung} follows the notes sung, one frame at a time. Only the
- * pitch class counts: a voice sings an octave or two above the piano.
+ * {@link feedSung} follows the notes sung, one smoothed frame at a time.
+ * Only the pitch class counts: a voice sings an octave or two above the piano.
  *
  * - The expected note is **validated** when it is held in tune (within
  *   {@link IN_TUNE} cents) for {@link HOLD} ms.
@@ -34,13 +41,19 @@ const SILENCE = 0.01;
 const THRESHOLD = 0.15;
 
 /** A note counts as in tune within this many cents. */
-export const IN_TUNE = 30;
+export const IN_TUNE = 35;
 
 /** Time (ms) a note must be held to be validated. */
-export const HOLD = 300;
+export const HOLD = 500;
 
 /** Time (ms) a wrong note must be held to be a mistake. */
-export const WRONG_HOLD = 400;
+export const WRONG_HOLD = 700;
+
+/** Frames looked at together by {@link smoothPitch}: about 350 ms. */
+export const SMOOTH_FRAMES = 7;
+
+/** Frames of the window that must agree (within half a semitone) for a pitch. */
+const AGREE = 5;
 
 /**
  * Pitch of a frame.
@@ -149,6 +162,36 @@ export function midiOfFreq(freq) {
 export function nearestNote(midi) {
   const note = Math.round(midi);
   return { note, cents: Math.round((midi - note) * 100) };
+}
+
+/**
+ * Last frames of a voice, for {@link smoothPitch}.
+ * @typedef {Array.<?number>} PitchHistory
+ */
+
+/**
+ * Smoothed pitch: the frame is added to the history, then the pitch of the
+ * last {@link SMOOTH_FRAMES} frames is given if it is steady.
+ *
+ * 1. Each voiced frame is folded to the octave of the newest one, so an
+ *    octave error of the detector counts as the same note.
+ * 2. The median of the folded frames is the pitch.
+ * 3. It is kept only if {@link AGREE} frames are within half a semitone of
+ *    it: otherwise the voice is moving, or it is noise.
+ *
+ * @param {PitchHistory} history Not modified.
+ * @param {?number} midi Raw pitch of the new frame.
+ * @returns {{history: PitchHistory, midi: ?number}}
+ */
+export function smoothPitch(history, midi) {
+  const h = [...history, midi].slice(-SMOOTH_FRAMES);
+  const voiced = h.filter((x) => x != null);
+  if (midi == null || voiced.length < AGREE) return { history: h, midi: null };
+  const folded = voiced.map((x) => x + 12 * Math.round((midi - x) / 12)).sort((a, b) => a - b);
+  const mid = folded.length >> 1;
+  const median = folded.length % 2 ? folded[mid] : (folded[mid - 1] + folded[mid]) / 2;
+  const agree = folded.filter((x) => Math.abs(x - median) <= 0.5).length;
+  return { history: h, midi: agree >= AGREE ? median : null };
 }
 
 /**

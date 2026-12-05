@@ -12,9 +12,18 @@
  * | fifth    | FΔ7/C  | F A C E                |
  * | seventh  | D♭Δ7/C | D♭ F A♭ C              |
  *
- * Three modes, from the easiest: **imitate** (the app plays the arpeggio, you
- * sing it back), **sing** (you sing the arpeggio from the root, then check),
- * **recognize** (a quiz: the role of the bass, or the chord).
+ * Three modes, from the easiest:
+ * - **imitate**: a series ({@link seriesOf}), the app plays each chord and
+ *   its arpeggio, you sing it back;
+ * - **sing**: the same series, with only the bass; you sing the arpeggio of
+ *   each chord in turn (the chord on demand, as a help);
+ * - **recognize**: a quiz, the role of the bass or the chord.
+ *
+ * ## Series (2.32.1)
+ *
+ * A series is every chord of one quality over one bass, in the order of the
+ * chord tones in the bass: CΔ7, A♭Δ7/C, FΔ7/C, D♭Δ7/C. The chords of a
+ * level make one series each.
  *
  * ## Path
  *
@@ -260,6 +269,7 @@ const BASS_SPELLINGS = [
  * A question.
  * @typedef {Object} BassQuestion
  * @property {string} id Quality.
+ * @property {number} idx Chord tone in the bass (0: root position).
  * @property {string} role Role of the bass (the answer by position).
  * @property {number} bass MIDI note of the bass.
  * @property {string} bassName As `C`, `Eb`.
@@ -307,6 +317,7 @@ export function bassQuestion(id, idx, bass) {
   const root = bass + (up < 5 ? up + 12 : up);
   return {
     id,
+    idx,
     role: roleOf(tone),
     bass,
     bassName,
@@ -352,6 +363,51 @@ const SYMBOLS = {
   minMaj7: 'mMaj7',
   sus7: '7sus4',
 };
+
+/**
+ * A series: the chords of one quality over one bass.
+ * @typedef {Object} BassSeries
+ * @property {string} id Quality.
+ * @property {number} bass MIDI note.
+ * @property {Array.<BassQuestion>} chords In the order of the chord tones in the bass.
+ */
+
+/**
+ * The series of a quality over a bass: one chord per position asked, in
+ * order (root, third, fifth, seventh).
+ * @param {string} id
+ * @param {Array.<number>} pos Positions asked.
+ * @param {number} bass
+ * @returns {BassSeries}
+ */
+export function seriesOf(id, pos, bass) {
+  const n = qualityOf(id).tones.length;
+  const chords = POSITIONS.filter((i) => i < n && pos.includes(i)).map((i) => bassQuestion(id, i, bass));
+  return { id, bass, chords };
+}
+
+/**
+ * The series of a session: one per quality of the level, each on C or on
+ * its own random bass.
+ * @param {BassSettings} s
+ * @param {function(): number} rnd
+ * @returns {Array.<BassSeries>} Series without chords are left out.
+ */
+export function sessionSeries(s, rnd) {
+  const plan = planOf(s);
+  return plan.set
+    .map((id) => seriesOf(id, plan.pos, s.fixed ? FIXED_BASS : BASS_LOW + Math.floor(rnd() * 12)))
+    .filter((x) => x.chords.length);
+}
+
+/**
+ * The chord symbol, its root hidden: `?` in root position, `?/C` over C.
+ * @param {BassQuestion} q
+ * @returns {string}
+ */
+export function maskedSymbol(q) {
+  return q.idx ? '?/' + q.bassName : '?';
+}
 
 /**
  * Whether an answer is right.
@@ -416,11 +472,25 @@ export function demoEvents(q) {
 
 /**
  * The bass alone.
- * @param {BassQuestion} q
+ * @param {{bass: number}} q A question or a series.
  * @returns {Array.<PianoEvent>}
  */
 export function bassEvents(q) {
   return [{ at: 0, midi: [q.bass], dur: 2 }];
+}
+
+/**
+ * Every arpeggio of a series, one after the other over the bass.
+ * @param {BassSeries} sr
+ * @returns {Array.<PianoEvent>}
+ */
+export function seriesEvents(sr) {
+  let at = 0;
+  return sr.chords.flatMap((q) => {
+    const ev = arpEvents(q, at);
+    at += q.notes.length * STEP + 1;
+    return ev;
+  });
 }
 
 /**

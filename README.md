@@ -85,8 +85,8 @@ js/
   analysis.js         harmonic analysis of charts: degrees, writing styles, links, key areas
   auto-analysis.js    proposed analysis of a chart (rules: keys, degrees, dominants, ii-V, blues)
   ear.js              ear training: intervals, settings, adaptive draw, results
-  ear-bass.js         fixed bass: chords over one bass note, levels, roles, spelling, sound
-  pitch-detect.js     sung pitch (YIN) and the check of a sung arpeggio
+  ear-bass.js         fixed bass: chords over one bass note, levels, series, roles, spelling, sound
+  pitch-detect.js     sung pitch (YIN), smoothing, and the check of a sung arpeggio
   ear-chords.js       ear training: chord qualities, voicings (root, inversions, rootless jazz)
   ear-grid.js         chart dictation: six levels of progressions, sound, checking
   cadences.js         catalogue of cadences: eight families, charts in any key, quiz questions
@@ -129,7 +129,10 @@ js/
     random-grid.js    random chord chart screens (settings, chart, playback)
     scales.js         scale screens (settings, staff, playback)
     ear.js            ear training (intervals, chords): settings, quiz, results
-    ear-bass.js       fixed bass: path, imitate, sing (tuner, microphone), recognize
+    ear-bass.js       fixed bass: settings (path, mode, microphone), session screen
+    ear-bass-sing.js  fixed bass, imitate and sing: series of chords over one bass, tuner
+    ear-bass-quiz.js  fixed bass, recognize: role of the bass or root of the chord
+    ear-bass-kit.js   fixed bass: settings and results kept, names, end of a session
     ear-grid.js       chart dictation: levels, chart to fill, degree buttons or chord keyboard
     cadences.js       cadences: catalogue, card (listen, loop through the keys, analysis)
     drill-kit.js      shared practice pieces (settings, metronome, playback)

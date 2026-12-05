@@ -5,8 +5,9 @@
  * bass module. Browser glue around the pure {@link module:pitch-detect|pitch-detect}.
  *
  * The voice goes through the shared audio context to an analyser, never to
- * the speakers. Every {@link FRAME_MS} ms, a frame of samples is read and
- * its pitch detected. The browser's echo cancellation, noise suppression
+ * the speakers. Every {@link FRAME_MS} ms, the last {@link FRAME} samples are
+ * read (the frames overlap) and their pitch detected. The pitch is raw:
+ * {@link module:pitch-detect.smoothPitch|smoothPitch} steadies it. The browser's echo cancellation, noise suppression
  * and gain control are turned off: they bend a sung note.
  */
 
@@ -16,8 +17,12 @@ import { detectPitch, midiOfFreq } from './pitch-detect.js';
 /** Time between two frames (ms). */
 const FRAME_MS = 50;
 
-/** Samples in a frame: about 40 ms at 48 kHz, enough for a low voice. */
-const FRAME = 2048;
+/**
+ * Samples read: about 85 ms at 48 kHz (2.32.1, 40 ms before), steadier.
+ * They are averaged two by two before the detection: a voice needs no more
+ * than half the sample rate, and the detection costs the same as before.
+ */
+const FRAME = 4096;
 
 /**
  * A running microphone.
@@ -55,9 +60,11 @@ export async function startMic(onFrame) {
   analyser.fftSize = FRAME;
   source.connect(analyser);
   const buf = new Float32Array(FRAME);
+  const half = new Float32Array(FRAME / 2);
   const timer = setInterval(() => {
     analyser.getFloatTimeDomainData(buf);
-    const p = detectPitch(buf, ctx.sampleRate);
+    for (let i = 0; i < half.length; i++) half[i] = (buf[2 * i] + buf[2 * i + 1]) / 2;
+    const p = detectPitch(half, ctx.sampleRate / 2);
     onFrame(p ? midiOfFreq(p.freq) : null, performance.now());
   }, FRAME_MS);
   return {

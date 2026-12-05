@@ -71,42 +71,76 @@ test('recognize by chord: twelve roots, the right one marked', async ({ page, co
   await expect(page.locator('#earNext')).toBeVisible();
 });
 
-test('sing without the microphone: check, the arpeggio shown, then I had it', async ({ page, context }) => {
+test('sing without the microphone: a series over C, symbols hidden, check, then I had it', async ({
+  page,
+  context,
+}) => {
   const errors = collectErrors(page);
-  await seedStorage(context, {
-    'inkline-meta': { earBass: { level: 3, mode: 'sing', mic: false, series: 10 } },
-  });
+  await seedStorage(context, { 'inkline-meta': { earBass: { level: 3, mode: 'sing', mic: false } } });
   await openBass(page);
+  await expect(page.locator('[data-key="series"]')).toHaveCount(0);
   await page.click('#bassGo');
-  await expect(page.locator('.bass-prompt')).toHaveText("Chante l'arpège depuis la fondamentale");
+  await expect(page.locator('.top-title')).toHaveText('Série 1 / 1');
+  await expect(page.locator('.bass-name')).toHaveText('Basse : Do');
+  await expect(page.locator('.bass-row')).toHaveCount(4);
+  await expect(page.locator('.bass-sym')).toHaveText(['?', '?/C', '?/C', '?/C']);
+  await expect(page.locator('.bass-row.cur')).toHaveAttribute('data-row', '0');
   await expect(page.locator('#bassTuner')).toBeHidden();
-  await expect(page.locator('#bassMic')).toBeHidden();
-  await expect(page.locator('.bass-slot')).toHaveText(['?', '?', '?', '?']);
+  await expect(page.locator('#bassHelp')).toBeVisible();
+  // First chord: checked, I had it.
   await page.click('#bassCheck');
-  await expect(page.locator('#bassChord')).not.toBeEmpty();
-  await expect(page.locator('.bass-slot').first()).not.toHaveText('?');
-  await expect(page.locator('#earVerdict')).toHaveText(/ · Do = (fondamentale|tierce|quinte|septième)$/);
+  await expect(page.locator('#earVerdict')).toHaveText('CΔ7 · Do = fondamentale');
+  await expect(page.locator('.bass-row').first().locator('.bass-slot')).toHaveText(['Do', 'Mi', 'Sol', 'Si']);
   await page.click('#bassHad');
-  await expect(page.locator('.top-title')).toHaveText('Question 2 / 10');
+  await expect(page.locator('.bass-row.cur')).toHaveAttribute('data-row', '1');
+  await expect(page.locator('.bass-mark').first()).toHaveText('✓');
+  await expect(page.locator('.bass-sym').first()).toHaveText('CΔ7');
+  // Second: help used, then "I had it": counted as missed.
+  await page.click('#bassHelp');
   await page.click('#bassCheck');
-  await page.click('#bassMissed');
-  await expect(page.locator('.ear-score')).toHaveText('1 ✓');
+  await expect(page.locator('#earVerdict')).toHaveText('A♭Δ7/C · Do = tierce');
+  await page.click('#bassHad');
+  await expect(page.locator('.bass-mark').nth(1)).toHaveText('✗');
+  for (let i = 0; i < 2; i++) {
+    await page.click('#bassCheck');
+    await page.click('#bassMissed');
+  }
+  await expect(page.locator('#earVerdict')).toHaveText('Série terminée : 1 sur 4');
+  await expect(page.locator('.bass-sym')).toHaveText(['CΔ7', 'A♭Δ7/C', 'FΔ7/C', 'D♭Δ7/C']);
+  await expect(page.locator('#bassListen')).toBeVisible();
+  await page.click('#earStop');
+  await expect(page.locator('.top-title')).toHaveText('Série terminée');
+  await expect(page.locator('.ear-total')).toHaveText('1 sur 4');
   const m = await meta(page);
-  const asked = Object.values(m.earBassStats).reduce((a, r) => a + r.asked, 0);
-  expect(asked).toBe(2);
+  expect(m.earBassStats).toMatchObject({ R: { asked: 1, right: 1 }, 3: { asked: 1, right: 0 } });
+  expect(m.earBassBest.sing[3]).toBe(25);
   expect(errors).toEqual([]);
 });
 
-test('imitate: the chord and the notes shown from the start', async ({ page, context }) => {
+test('sing: one series per quality of the level, next series', async ({ page, context }) => {
+  await seedStorage(context, { 'inkline-meta': { earBass: { level: 6, mode: 'sing', mic: false } } });
+  await openBass(page);
+  await page.click('#bassGo');
+  await expect(page.locator('.top-title')).toHaveText('Série 1 / 3');
+  await expect(page.locator('.bass-prompt')).toContainText('majeur 7');
+  for (let i = 0; i < 4; i++) {
+    await page.click('#bassCheck');
+    await page.click('#bassMissed');
+  }
+  await page.click('#bassNextSeries');
+  await expect(page.locator('.top-title')).toHaveText('Série 2 / 3');
+  await expect(page.locator('.bass-prompt')).toContainText('mineur 7');
+  await expect(page.locator('.bass-sym')).toHaveText(['?', '?/C', '?/C', '?/C']);
+});
+
+test('imitate: the chords shown from the start, Next goes on, no results kept', async ({ page, context }) => {
   await seedStorage(context, { 'inkline-meta': { earBass: { level: 3, mode: 'imitate', mic: false } } });
   await openBass(page);
   await page.click('#bassGo');
-  await expect(page.locator('#bassChord')).toContainText(/C|A♭|F|D♭/);
-  await expect(page.locator('.bass-slot')).not.toHaveText(['?', '?', '?', '?']);
-  await expect(page.locator('#earNext')).toBeVisible();
-  await page.click('#earNext');
-  await expect(page.locator('.top-title')).toHaveText('Question 2 / 10');
-  // Imitate is no test: no results recorded.
+  await expect(page.locator('.bass-sym')).toHaveText(['CΔ7', 'A♭Δ7/C', 'FΔ7/C', 'D♭Δ7/C']);
+  await expect(page.locator('.bass-row').first().locator('.bass-slot')).toHaveText(['Do', 'Mi', 'Sol', 'Si']);
+  await page.click('#bassSkip');
+  await expect(page.locator('.bass-row.cur')).toHaveAttribute('data-row', '1');
   expect((await meta(page)).earBassStats).toBeUndefined();
 });
 
@@ -131,7 +165,7 @@ test('free level: qualities and positions, one quality and two positions at leas
   expect(m.earBass).toMatchObject({ level: 0, set: ['dom7'], pos: [0, 2] });
 });
 
-test('sing with the microphone: the tuner follows the voice, the arpeggio fills in', async ({
+test('sing with the microphone: the tuner follows the voice, each chord fills in, the next one comes', async ({
   page,
   context,
 }) => {
@@ -158,32 +192,32 @@ test('sing with the microphone: the tuner follows the voice, the arpeggio fills 
   });
   await openBass(page);
   await page.click('#bassGo');
+  // Level 1: C, then F/C.
+  await expect(page.locator('.bass-sym')).toHaveText(['?', '?/C']);
   await expect(page.locator('#bassTuner')).toBeVisible();
   await expect(page.locator('#bassMic')).toHaveText('Micro : je t’écoute', { timeout: 6000 });
-  const q = await page.evaluate(async () => {
-    const { bassQuestion } = await import('/js/ear-bass.js');
-    // Level 1 on C: C (C E G) or F/C (F A C). The chord shown is in the slots once revealed;
-    // read which one is asked from what the piano played: the first slot is either.
-    return [bassQuestion('maj', 0, 48).notes, bassQuestion('maj', 2, 48).notes];
-  });
-  // Sing the first candidate an octave up; if its first note is wrong, a mistake appears.
-  for (const m of q[0]) {
-    await page.evaluate((x) => window.__voice(x + 12), m);
-    await page.waitForTimeout(600);
-    await page.evaluate(() => window.__voice(null));
-    await page.waitForTimeout(150);
-  }
-  const done = await page.locator('.bass-slot.ok').count();
-  if (done < 3) {
-    // It was F/C: a mistake is shown; sing the right one.
-    for (const m of q[1]) {
+  await expect(page.locator('#bassSkip')).toBeVisible();
+  const sing = async (notes) => {
+    for (const m of notes) {
       await page.evaluate((x) => window.__voice(x + 12), m);
-      await page.waitForTimeout(600);
+      await page.waitForTimeout(1100);
       await page.evaluate(() => window.__voice(null));
-      await page.waitForTimeout(150);
+      await page.waitForTimeout(250);
     }
-  }
-  await expect(page.locator('#earVerdict')).toHaveText(/(Juste !|Arpège complet).* · (C|F\/C) · Do = /);
-  await expect(page.locator('.bass-slot.ok')).toHaveCount(3);
+  };
+  // C E G: right.
+  await sing([60, 64, 67]);
+  await expect(page.locator('.bass-mark').first()).toHaveText('✓');
+  await expect(page.locator('.bass-sym').first()).toHaveText('C');
+  await expect(page.locator('.bass-row.cur')).toHaveAttribute('data-row', '1');
+  // A wrong note first (G), held: red; then F A C.
+  await page.waitForTimeout(800);
+  await page.evaluate(() => window.__voice(67 + 12));
+  await expect(page.locator('.bass-row.cur .bass-slot.ko')).toHaveText('Sol', { timeout: 4000 });
+  await page.evaluate(() => window.__voice(null));
+  await page.waitForTimeout(250);
+  await sing([65, 69, 72]);
+  await expect(page.locator('.bass-mark')).toHaveText(['✓', '✗']);
+  await expect(page.locator('#earVerdict')).toHaveText('Série terminée : 1 sur 2');
   expect(errors).toEqual([]);
 });

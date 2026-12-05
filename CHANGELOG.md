@@ -4,6 +4,24 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.32.1] - 2026-12-05
+
+### Changed
+
+- **Fixed bass, sing and imitate: series of chords.** The exercise is now the method itself: one bass, and every chord of a quality over it, sung in turn (CΔ7, A♭Δ7/C, FΔ7/C, D♭Δ7/C). A level gives one series per quality.
+  - Only the bass sounds. **Help** plays the chord (the chord then counts as missed).
+  - The symbols are hidden (`?/C`) until the chord is sung: which chord it is, you work it out.
+  - With the microphone, the next chord comes as soon as an arpeggio is sung; Skip shows the chord and plays it. Without it, Check, then "Missed" or "I had it".
+  - At the end of a series: its score, and "Listen to the series" (every arpeggio over the bass).
+  - Imitate plays each chord and its arpeggio, symbols shown. Recognize is unchanged.
+- **Steadier pitch detection**: frames of 85 ms (40 before), the median of the last seven frames (about 350 ms), kept only when five of them agree within half a semitone, octave errors folded back. A note is validated held 0.5 s within ±35 cents; a wrong note counts held 0.7 s.
+
+### Technical
+
+- `pitch-detect.js`: `smoothPitch`. `mic.js`: 4096 samples, averaged two by two before the detection.
+- `ear-bass.js`: `seriesOf`, `sessionSeries`, `maskedSymbol`, `seriesEvents`; a question knows its position (`idx`).
+- `ui/ear-bass.js` split: settings in `ui/ear-bass.js`, series in `ui/ear-bass-sing.js`, quiz in `ui/ear-bass-quiz.js`, shared pieces in `ui/ear-bass-kit.js`.
+
 ## [2.32.0] - 2026-12-05
 
 ### Added

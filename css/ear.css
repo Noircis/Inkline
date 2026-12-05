@@ -287,16 +287,6 @@
   color: var(--muted);
   margin: 0 2px 10px;
 }
-.bass-chord {
-  min-height: 1.6em;
-  margin: 0 2px 10px;
-  font-family: var(--f-display);
-  font-size: 26px;
-}
-.bass-chord:empty {
-  min-height: 0;
-  margin: 0;
-}
 .bass-tuner[hidden] {
   display: none;
 }
@@ -354,24 +344,64 @@
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+/* A series (2.32.1): one row per chord, mark, symbol, slots. */
+.bass-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.bass-row {
+  display: grid;
+  grid-template-columns: 18px 76px 1fr;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 6px;
+  border-radius: 12px;
+}
+.bass-row.cur {
+  background: var(--accent-soft);
+}
+.bass-mark {
+  text-align: center;
+  font-weight: 700;
+  color: var(--muted);
+}
+.bass-mark.cur {
+  color: var(--accent);
+}
+.bass-mark.ok {
+  color: var(--fc-green);
+}
+.bass-mark.ko {
+  color: var(--danger);
+}
+.bass-sym {
+  font-family: var(--f-display);
+  font-size: 18px;
+  white-space: nowrap;
+}
+.bass-masked {
+  color: var(--muted);
+  font-weight: 700;
+}
 .bass-slots {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-  margin-bottom: 8px;
+  gap: 5px;
 }
 .bass-slot {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 52px;
+  min-height: 40px;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--surface);
   color: var(--muted);
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 15px;
 }
 .bass-slot.cur {
   border-color: var(--accent);
