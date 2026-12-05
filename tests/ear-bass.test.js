@@ -21,6 +21,7 @@ import {
   chordEvents,
   arpEvents,
   demoEvents,
+  rootEvents,
   seriesOf,
   sessionSeries,
   maskedSymbol,
@@ -55,8 +56,11 @@ test('the example of the method: C in the bass, major sevenths', () => {
     got.map((q) => q.role),
     ['R', '3', '5', '7'],
   );
-  assert.deepEqual(got[1].names, ['Ab', 'C', 'Eb', 'G']);
-  assert.deepEqual(got[3].names, ['Db', 'F', 'Ab', 'C']);
+  // Sung from the bass: only the inversion changes.
+  assert.deepEqual(got[1].names, ['C', 'Eb', 'G', 'Ab']);
+  assert.deepEqual(got[2].names, ['C', 'E', 'F', 'A']);
+  assert.deepEqual(got[3].names, ['C', 'Db', 'F', 'Ab']);
+  got.forEach((q) => assert.equal(q.notes[0], 60));
 });
 
 test('every question: the bass is the chord tone, the symbol is the chord heard', () => {
@@ -65,11 +69,12 @@ test('every question: the bass is the chord tone, the symbol is the chord heard'
       const q = qualityOf(id);
       q.tones.forEach((_, idx) => {
         const b = bassQuestion(id, idx, bass);
-        assert.equal(b.notes[idx] % 12, bass % 12, b.symbol);
-        assert.equal(b.names[idx], b.bassName, b.symbol);
-        assert.equal(b.notes[0] % 12, b.rootPc);
-        // Root a fourth to an octave and a third above the bass.
-        assert.ok(b.notes[0] - bass >= 5 && b.notes[0] - bass <= 16, b.symbol);
+        // The arpeggio starts on the bass note an octave up, and rises.
+        assert.equal(b.notes[0], bass + 12, b.symbol);
+        assert.equal(b.names[0], b.bassName, b.symbol);
+        b.notes.slice(1).forEach((m, k) => assert.ok(m > b.notes[k], b.symbol));
+        assert.ok(b.notes[b.notes.length - 1] - b.notes[0] < 12, b.symbol);
+        assert.ok(b.notes.some((m) => m % 12 === b.rootPc));
         assert.ok(chordOk(b.symbol), b.symbol);
         const t = chordTones(b.symbol);
         assert.deepEqual(pcs([t.bass, ...t.notes]), pcs(b.notes), b.symbol);
@@ -186,7 +191,8 @@ test('best scores: by mode and level, only better ones, not imitate nor free', (
 
 test('sound: chord with its bass, arpeggio over the held bass, demo', () => {
   const q = bassQuestion('maj7', 1, 48);
-  assert.deepEqual(chordEvents(q)[0].midi, [48, 56, 60, 63, 67]);
+  assert.deepEqual(chordEvents(q)[0].midi, [48, 60, 63, 67, 68]);
+  assert.deepEqual(rootEvents(q)[0].midi, [68]);
   const arp = arpEvents(q);
   assert.deepEqual(arp[0].midi, [48]);
   assert.deepEqual(

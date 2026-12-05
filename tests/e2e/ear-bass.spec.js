@@ -99,6 +99,12 @@ test('sing without the microphone: a series over C, symbols hidden, check, then 
   await page.click('#bassHelp');
   await page.click('#bassCheck');
   await expect(page.locator('#earVerdict')).toHaveText('A♭Δ7/C · Do = tierce');
+  await expect(page.locator('.bass-row').nth(1).locator('.bass-slot')).toHaveText([
+    'Do',
+    'Mi♭',
+    'Sol',
+    'La♭',
+  ]);
   await page.click('#bassHad');
   await expect(page.locator('.bass-mark').nth(1)).toHaveText('');
   for (let i = 0; i < 2; i++) {
@@ -222,13 +228,13 @@ test('sing with the microphone: the tuner follows the voice, each chord fills in
   await expect(page.locator('.bass-mark').first()).toHaveText('✓');
   await expect(page.locator('.bass-sym').first()).toHaveText('C');
   await expect(page.locator('.bass-row.cur')).toHaveAttribute('data-row', '1');
-  // A wrong note first (G), held: red; then F A C.
+  // A wrong note first (G), held: red; then C F A, from the bass.
   await page.waitForTimeout(800);
   await page.evaluate(() => window.__voice(67 + 12));
   await expect(page.locator('.bass-row.cur .bass-slot.ko')).toHaveText('Sol', { timeout: 4000 });
   await page.evaluate(() => window.__voice(null));
   await page.waitForTimeout(250);
-  await sing([65, 69, 72]);
+  await sing([60, 65, 69]);
   await expect(page.locator('.bass-mark')).toHaveText(['✓', '']);
   await expect(page.locator('#earVerdict')).toHaveText('Série terminée : 1 sur 2');
   expect(errors).toEqual([]);

@@ -5,12 +5,15 @@
  * quality above it, and the question is where the root is. With C in the
  * bass and major seventh chords:
  *
- * | C is the | Chord  | Arpeggio from the root |
+ * | C is the | Chord  | Arpeggio from the bass |
  * |----------|--------|------------------------|
  * | root     | CΔ7    | C E G B                |
- * | third    | A♭Δ7/C | A♭ C E♭ G              |
- * | fifth    | FΔ7/C  | F A C E                |
- * | seventh  | D♭Δ7/C | D♭ F A♭ C              |
+ * | third    | A♭Δ7/C | C E♭ G A♭              |
+ * | fifth    | FΔ7/C  | C E F A                |
+ * | seventh  | D♭Δ7/C | C D♭ F A♭              |
+ *
+ * The arpeggio is sung from the bass (2.32.3): every chord of a series starts
+ * on the same note, the inversion is what changes.
  *
  * Three modes, from the easiest:
  * - **imitate**: a series ({@link seriesOf}), the app plays each chord and
@@ -40,9 +43,9 @@
  *
  * ## Voicing
  *
- * The bass is low (C3 when fixed), the chord in close position from its root,
- * a fourth to an octave and a third above the bass, so the arpeggio is in the
- * range of a voice.
+ * The bass is low (C3 when fixed); the chord is the inversion that starts on
+ * the bass note, an octave higher (C4), in close position, so the arpeggio is
+ * in the range of a voice.
  */
 
 import { pickWeighted } from './ear.js';
@@ -275,8 +278,9 @@ const BASS_SPELLINGS = [
  * @property {string} bassName As `C`, `Eb`.
  * @property {number} rootPc Pitch class of the root (the answer by chord).
  * @property {string} rootName Spelled from the bass (`Ab` under a C as third).
- * @property {Array.<number>} notes MIDI notes of the chord, from its root.
- * @property {Array.<string>} names Names of the chord tones, from the root.
+ * @property {Array.<number>} notes MIDI notes of the chord, from the bass note
+ *   an octave up, rising (the arpeggio to sing).
+ * @property {Array.<string>} names Names of these notes, in the same order.
  * @property {string} symbol Chord symbol (`AbMaj7/C`).
  */
 
@@ -312,9 +316,10 @@ export function bassQuestion(id, idx, bass) {
   const tone = q.tones[idx];
   const { bassName, rootName, names } = spell(q, idx, bass % 12);
   const rootPc = (((bass - tone) % 12) + 12) % 12;
-  // The root a fourth to an octave and a third above the bass.
-  const up = (rootPc - (bass % 12) + 12) % 12;
-  const root = bass + (up < 5 ? up + 12 : up);
+  // The inversion from the bass note: the chord tones from idx on, then the
+  // lower ones an octave up, from the bass an octave higher.
+  const order = [...q.tones.keys()].slice(idx).concat([...q.tones.keys()].slice(0, idx));
+  const notes = order.map((i) => bass + 12 + q.tones[i] - tone + (i < idx ? 12 : 0));
   return {
     id,
     idx,
@@ -323,8 +328,8 @@ export function bassQuestion(id, idx, bass) {
     bassName,
     rootPc,
     rootName,
-    notes: q.tones.map((x) => root + x),
-    names,
+    notes,
+    names: order.map((i) => names[i]),
     symbol: rootName + SYMBOLS[id] + (idx ? '/' + bassName : ''),
   };
 }
@@ -448,7 +453,7 @@ export function chordEvents(q) {
 }
 
 /**
- * The bass held, the arpeggio from the root above it.
+ * The bass held, the arpeggio from the bass note above it.
  * @param {BassQuestion} q
  * @param {number} [from=0] Start (s).
  * @returns {Array.<PianoEvent>}
@@ -499,5 +504,5 @@ export function seriesEvents(sr) {
  * @returns {Array.<PianoEvent>}
  */
 export function rootEvents(q) {
-  return [{ at: 0, midi: [q.notes[0]], dur: 1.5 }];
+  return [{ at: 0, midi: [q.notes.find((m) => m % 12 === q.rootPc)], dur: 1.5 }];
 }

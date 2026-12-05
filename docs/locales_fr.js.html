@@ -340,9 +340,9 @@ export default {
     mode: 'Mode',
     modeHints: {
       imitate:
-        "Une série d'accords sur la même basse. L'app joue chaque accord puis son arpège, tu le répètes.",
+        "Une série d'accords sur la même basse. L'app joue chaque accord puis son arpège depuis la basse, tu le répètes.",
       recognize: "L'app joue l'accord sur la basse. Tu dis où est la basse, ou quel est l'accord.",
-      sing: "Une série d'accords sur la même basse, dans l'ordre : F, 3, 5, 7. Seule la basse sonne. Tu chantes l'arpège de chaque accord depuis sa fondamentale.",
+      sing: "Une série d'accords sur la même basse, dans l'ordre : F, 3, 5, 7. Seule la basse sonne. Tu chantes l'arpège de chaque accord en partant de la basse : seul le renversement change.",
     },
     modes: { imitate: 'Imiter', recognize: 'Reconnaître', sing: 'Chanter' },
     onC: 'Do',
@@ -350,7 +350,7 @@ export default {
     positions: 'Position de la basse',
     listenSeries: 'Écouter la série',
     nextSeries: 'Série suivante',
-    prompt: { imitate: 'répète chaque arpège', sing: 'chante chaque arpège depuis la fondamentale' },
+    prompt: { imitate: 'répète chaque arpège', sing: 'chante chaque arpège depuis la basse' },
     rates: 'Réussite par position',
     reveal: '{name} = {role}',
     rootHint: 'Indice : fondamentale',

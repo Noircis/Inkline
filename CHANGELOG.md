@@ -4,6 +4,12 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.32.3] - 2026-12-05
+
+### Fixed
+
+- Fixed bass: the arpeggio is sung **from the bass**, as in the method: over C, CΔ7 is C E G B, A♭Δ7/C is C E♭ G A♭, FΔ7/C is C E F A, D♭Δ7/C is C D♭ F A♭. Every chord of a series starts on the same note; only the inversion changes. The chord played (help, imitate, quiz) is that inversion over the bass, and so are the arpeggios played back.
+
 ## [2.32.2] - 2026-12-05
 
 ### Changed
