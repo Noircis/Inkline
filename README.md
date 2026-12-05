@@ -73,6 +73,7 @@ js/
   grid.js             chord charts: input, durations, playback order, HTML rendering
   ireal.js            iReal Pro import/export (irealb://)
   audio.js            Web Audio synth and sequencer
+  block-click.js      click on playback of a staff or chart: settings stored in the block
   mic.js              microphone: pitch of the voice, frame after frame
   storage.js          notebook saving, migration, backup/restore, .inkline files
   practice.js         practice notebook: programs, items, sessions, tempo history
@@ -129,6 +130,7 @@ js/
     random-grid.js    random chord chart screens (settings, chart, playback)
     scales.js         scale screens (settings, staff, playback)
     ear.js            ear training (intervals, chords): settings, quiz, results
+    block-click.js    metronome button of a block: tap (click on/off), long press (settings)
     ear-bass.js       fixed bass: settings (path, mode, microphone), session screen
     ear-bass-sing.js  fixed bass, imitate and sing: series of chords over one bass, tuner
     ear-bass-quiz.js  fixed bass, recognize: role of the bass or root of the chord
@@ -165,7 +167,7 @@ docs/                 generated documentation (npm run docs)
 
 The code is split into two layers:
 
-- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
+- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
 - **Interface** (`ui/*`, `audio`, `mic`, `storage`, `main`): wires the logic to the browser.
 
 Screens (`ui/home`, `ui/note`, `ui/options`…) and musical blocks (`ui/staff`, `ui/grid-ui`) **register** at load time with two registries, `ui/nav` and `ui/blocks`, which then call them by name. These registries import no screen: the import graph has no cycle (see the `main` module).

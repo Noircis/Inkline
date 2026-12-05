@@ -4,6 +4,22 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.33.0] - 2026-12-05
+
+### Added
+
+- **Click on playback** for staves, rhythm lines and charts. The metronome button of the block header:
+  - a **tap** turns the click on or off (the button is lit while it is on): Listen then plays the block with a metronome click, after a count-in measure;
+  - a **long press** opens its settings: click on or off, the beats that click (tap 1 and 3 off for 2 and 4), accent on the first beat, count-in measure, and "Metronome at this tempo" (what a tap did before).
+  - The settings belong to the block and are kept in the note. "Play from here" (long press on the measures) clicks too.
+  - On a chart, the click takes the place of the hi-hat on 2 and 4 of the swing styles.
+
+### Technical
+
+- New pure module `block-click.js`: optional `click` field of staff and chart blocks (only what differs from the defaults is stored; beats follow the grouping of the measure), validated in `sanitizeBlock`.
+- New `ui/block-click.js`: header button, tap and long press (delegated), settings sheet. `common.metroBlockButton` is gone; the metronome no longer handles the block button.
+- `audio.playGrid` takes `beats` and `accent`.
+
 ## [2.32.4] - 2026-12-05
 
 ### Changed

@@ -30,6 +30,7 @@ import { sanitizeMetro, presetPart } from './metronome.js';
 import { HEADS_MAX } from './noteheads.js';
 import { PARTS_MAX } from './parts.js';
 import { sanitizeMeasureAnalysis, sanitizeAreaKey } from './analysis.js';
+import { sanitizeClick } from './block-click.js';
 
 /** Accepted format for an id: lowercase alphanumeric, 1 to 32 characters. */
 const ID_RE = /^[a-z0-9]{1,32}$/;
@@ -194,6 +195,8 @@ export function sanitizeBlock(r) {
     // Grouping of an odd meter (2.16): kept only if it fills the measure.
     if (Array.isArray(r.groups) && meterGroups({ time, groups: r.groups }) === r.groups)
       st.groups = r.groups.slice();
+    const click = sanitizeClick(r.click, st);
+    if (click) st.click = click;
     return st;
   }
   if (r.type === 'grid') {
@@ -210,6 +213,8 @@ export function sanitizeBlock(r) {
       measures: measures.length ? measures : [{ ch: [] }],
     };
     if (FOLDS.includes(r.fold)) grid.fold = r.fold;
+    const click = sanitizeClick(r.click, grid);
+    if (click) grid.click = click;
     return grid;
   }
   return null;

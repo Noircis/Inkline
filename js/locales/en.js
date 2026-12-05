@@ -60,6 +60,11 @@ export default {
     teal: 'Teal',
     yellow: 'Yellow',
   },
+  click: {
+    button: 'Click on playback (long press: settings)',
+    on: 'Click on playback',
+    title: 'Block metronome',
+  },
   common: {
     add: 'Add',
     close: 'Close',

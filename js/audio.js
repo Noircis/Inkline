@@ -444,7 +444,7 @@ function at(p, c, t, fn) {
 }
 
 /**
- * Staff playback options (used by practice).
+ * Playback options: practice, and the click of a staff or chart (2.33).
  * @typedef {Object} PlayOptions
  * @property {boolean} [countIn] One count-in measure (all beats) before starting.
  * @property {?Array.<boolean>} [beats] Metronome: beats of the measure that click
@@ -564,9 +564,13 @@ export function playStaff(b, cb, opt = {}) {
  * sounding on an empty slot or a `%` does not depend on the starting point:
  * the start of the chart is walked through silently to find it.
  *
+ * Click (2.33): with `beats`, the metronome clicks the chosen beats of every
+ * measure played (accent on the first one with `accent`), in place of the
+ * hi-hat of the swing styles.
+ *
  * @param {module:model~GridBlock} b
  * @param {PlayCallbacks} cb
- * @param {PlayOptions} [opt={}] Only `from`, `to`, `loop` and `countIn` matter here.
+ * @param {PlayOptions} [opt={}] `from`, `to`, `loop`, `countIn`, `beats`, `accent`.
  */
 export function playGrid(b, cb, opt = {}) {
   if (!b.measures.length) {
@@ -588,7 +592,7 @@ export function playGrid(b, cb, opt = {}) {
   const ML = mlen(b.time);
   const swingy = /swing|waltz|blues|gospel|ballad/i.test(b.style);
   const start = c.currentTime + 0.15;
-  if (opt.countIn) metronome(p, start, 1, b, spq, EVERY_BEAT, false);
+  if (opt.countIn) metronome(p, start, 1, b, spq, EVERY_BEAT, !!opt.accent);
   let mark = 0;
   /** Schedules a pass (positions k1 to k2 of the playback order) from `t0`. */
   const pass = (t0) => {
@@ -624,7 +628,8 @@ export function playGrid(b, cb, opt = {}) {
         qq += d;
       });
       if (!play) continue;
-      if (swingy && !b.time.endsWith('/8'))
+      if (opt.beats) metronome(p, t0 + q * spq, 1, b, spq, opt.beats, !!opt.accent);
+      else if (swingy && !b.time.endsWith('/8'))
         for (let bt = 1; bt < ML; bt += 2) perc(t0 + (q + bt) * spq, false, p.nodes);
       at(p, c, t0 + q * spq, () => cb.onStep(i));
       q += ML;

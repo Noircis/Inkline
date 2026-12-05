@@ -1,7 +1,7 @@
 // Metronome (2.11, sub-pages 2.13): sheet from any screen, mini-bar, level bars, time
 // signatures, subdivisions, jazz modes, tap, presets; notes, blocks, polyrhythm (2.15).
 import { test, expect } from '@playwright/test';
-import { openApp, newNoteWith, collectErrors, storedNotes } from './helpers.js';
+import { openApp, newNoteWith, collectErrors, storedNotes, longPress } from './helpers.js';
 
 test.beforeEach(async ({ context }) => {
   // Spy: length (s) of each cycle rendered offline.
@@ -369,14 +369,18 @@ test('tempo ramp: the number follows, then the metronome stops at the end', asyn
   await expect(page.locator('#mTempoVal')).toHaveText('300');
 });
 
-test('block button: tempo, time signature and swing of the block; Undo', async ({ page }) => {
+test('block button, long press: metronome at the tempo, time signature and swing of the block; Undo', async ({
+  page,
+}) => {
   const errors = collectErrors(page);
   await openApp(page);
   await newNoteWith(page, 'staff');
   await page.selectOption('.block.active [data-f="time"]', '6/8');
   await page.fill('.block.active [data-f="tempo"]', '90');
   await page.locator('.block.active [data-f="tempo"]').blur();
-  await page.click('.block.active [data-metro-block]');
+  // Long press on the block button, then "Metronome at this tempo" (2.33).
+  await longPress(page, '.block.active [data-metro-block]');
+  await page.click('[data-a="open"]');
   await expect(sheet(page)).toBeVisible();
   await expect(page.locator('.mbanner span')).toHaveText('Réglé d’après le bloc');
   // 6/8 at ♩ = 90: ♩. = 60.
@@ -390,7 +394,8 @@ test('block button: tempo, time signature and swing of the block; Undo', async (
 
   // A Medium Swing chart: eighths at 67 %.
   await page.click('[data-add=grid]');
-  await page.locator('.block.active [data-metro-block]').click();
+  await longPress(page, '.block.active [data-metro-block]');
+  await page.click('[data-a="open"]');
   await expect(page.locator('#mTempoVal')).toHaveText('120');
   await expect(row(page, 'subdiv')).toHaveText('Croches · Swing ternaire');
   expect(errors).toEqual([]);

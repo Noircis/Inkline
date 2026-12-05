@@ -23,7 +23,9 @@ import { staffWidth, staffFormat } from '../staff-size.js';
 import { layout } from '../../layout.js';
 import { pushSnapshot } from '../../history.js';
 import * as audio from '../../audio.js';
-import { toolsHtml, updatePlayBtn, playCallbacks, metroBlockButton } from '../common.js';
+import { toolsHtml, updatePlayBtn, playCallbacks } from '../common.js';
+import { clickButton } from '../block-click.js';
+import { clickPlayOptions } from '../../block-click.js';
 import { setActive } from '../blocks.js';
 import { isFolded, applyFold, guardFoldedTaps, FOLD_PREVIEW_LINES } from '../fold.js';
 import { hooks, staffUi, clampCursor, flash, activePart, refitAll } from './shared.js';
@@ -110,7 +112,7 @@ function headerHtml(b) {
       .join('')}</select>
     <label class="tempo"><span class="mus">&#x1D15F;</span>=<input type="number" inputmode="numeric" min="30" max="300" data-f="tempo" id="tp_${id}"></label>
     <button type="button" class="chip" data-f="swing" aria-pressed="${!!b.swing}">Swing</button>
-    ${metroBlockButton(b.id)}<button type="button" class="playbtn" data-play="${id}">&#9654; ${esc(t('play.listen'))}</button></div>`;
+    ${clickButton(b)}<button type="button" class="playbtn" data-play="${id}">&#9654; ${esc(t('play.listen'))}</button></div>`;
 }
 
 /**
@@ -248,7 +250,7 @@ export function staffBlockEl(n, b, el) {
   el.querySelector('[data-play]').onclick = () => {
     // A collapsed block can be played without expanding it: it is not activated.
     if (!el.classList.contains('folded')) setActive(b.id);
-    audio.playStaff(b, playCallbacks(b.id, redrawStaff));
+    audio.playStaff(b, playCallbacks(b.id, redrawStaff), clickPlayOptions(b));
     updatePlayBtn(b.id);
   };
   const wrap = /** @type {HTMLElement} */ (el.querySelector('.staff-wrap'));
@@ -271,7 +273,7 @@ export function staffBlockEl(n, b, el) {
               done();
             },
           },
-          { from: a, to, loop, countIn: true },
+          { ...clickPlayOptions(b), from: a, to, loop, countIn: true },
         );
         updatePlayBtn(b.id);
       },

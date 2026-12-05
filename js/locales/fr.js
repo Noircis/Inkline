@@ -61,6 +61,11 @@ export default {
     teal: 'Turquoise',
     yellow: 'Jaune',
   },
+  click: {
+    button: 'Clic pendant l’écoute (appui long : réglages)',
+    on: 'Clic pendant l’écoute',
+    title: 'Métronome du bloc',
+  },
   common: {
     add: 'Ajouter',
     close: 'Fermer',

@@ -37,12 +37,17 @@ test('recognize: level 1, answers R and 5, a series, best score and results kept
     await expect(page.locator('.top-title')).toHaveText(`Question ${i} / 10`);
     await expect(page.locator('.bass-name')).toHaveText('Basse : Do');
     await expect(page.locator('.ear-ans')).toHaveText(['F', '5']);
-    await page.locator('.ear-ans').first().click();
-    await expect(page.locator('.ear-ans.right')).toHaveCount(1);
-    await expect(page.locator('#earVerdict')).toHaveText(
-      /^(Juste|C'était) : (C|F\/C) · Do = (fondamentale|quinte)$/,
-    );
-    if (await page.locator('#earNext').isVisible()) await page.click('#earNext');
+    // The verdict is read in the page right at the answer: a right answer
+    // moves on by itself after a second, which a busy machine may miss.
+    const verdict = await page
+      .locator('.ear-ans')
+      .first()
+      .evaluate((b) => {
+        b.click();
+        return document.querySelector('#earVerdict').textContent;
+      });
+    expect(verdict).toMatch(/^(Juste|C'était) : (C|F\/C) · Do = (fondamentale|quinte)$/);
+    if (verdict.startsWith("C'était")) await page.click('#earNext');
   }
   await expect(page.locator('.top-title')).toHaveText('Série terminée');
   await expect(page.locator('.ear-total')).toHaveText(/^\d+ sur 10$/);

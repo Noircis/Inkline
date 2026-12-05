@@ -70,7 +70,7 @@ import { pageHtml } from './pages.js';
 import { save, setTempo } from './settings.js';
 import { openPage, openSheet, render } from './sheet.js';
 import { M, hooks, listeners, mini, sheet } from './store.js';
-import { openFromBlock, targetHtml } from './targets.js';
+import { targetHtml } from './targets.js';
 
 export { registerMetroTarget } from './targets.js';
 
@@ -94,9 +94,8 @@ sheet.addEventListener('keydown', (e) => {
 // The ♩ button of every screen header (headers are redrawn often).
 document.addEventListener('click', (e) => {
   const tgt = /** @type {HTMLElement} */ (e.target);
-  if (tgt.closest('[data-metro-open]')) return openSheet(true);
-  const blk = /** @type {HTMLElement} */ (tgt.closest('[data-metro-block]'));
-  if (blk) openFromBlock(blk.dataset.metroBlock);
+  if (tgt.closest('[data-metro-open]')) openSheet(true);
+  // The block buttons ([data-metro-block]) are handled by ui/block-click (2.33).
 });
 
 document.addEventListener('visibilitychange', () => {

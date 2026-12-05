@@ -184,3 +184,14 @@ export async function storedPractice(page) {
       }),
   );
 }
+
+/** Long press on an element (mouse held down past the long-press delay). */
+export async function longPress(page, selector) {
+  // Into the middle of the screen: a bottom palette may cover the lower part.
+  await page.locator(selector).evaluate((el) => el.scrollIntoView({ block: 'center' }));
+  const box = await page.locator(selector).boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(650);
+  await page.mouse.up();
+}
