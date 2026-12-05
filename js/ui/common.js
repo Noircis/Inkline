@@ -13,7 +13,7 @@ import * as audio from '../audio.js';
 import { METRONOME } from './icons.js';
 
 /** Version shown in Settings (keep it in line with CHANGELOG.md). */
-export const APP_VERSION = '2.32.3';
+export const APP_VERSION = '2.32.4';
 
 /**
  * HTML of an active block's tools.

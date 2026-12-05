@@ -12,17 +12,17 @@
  */
 
 import { getAudioContext } from './audio.js';
-import { detectPitch, midiOfFreq } from './pitch-detect.js';
+import { detectVoice, midiOfFreq } from './pitch-detect.js';
 
 /** Time between two frames (ms). */
 const FRAME_MS = 50;
 
 /**
- * Samples read: about 85 ms at 48 kHz (2.32.1, 40 ms before), steadier.
- * They are averaged two by two before the detection: a voice needs no more
- * than half the sample rate, and the detection costs the same as before.
+ * Samples read: about 170 ms at 48 kHz. The detection looks at the newest
+ * half (85 ms), and at all of it for a low note (2.32.4). They are averaged
+ * two by two first: a voice needs no more than half the sample rate.
  */
-const FRAME = 4096;
+const FRAME = 8192;
 
 /**
  * A running microphone.
@@ -64,7 +64,7 @@ export async function startMic(onFrame) {
   const timer = setInterval(() => {
     analyser.getFloatTimeDomainData(buf);
     for (let i = 0; i < half.length; i++) half[i] = (buf[2 * i] + buf[2 * i + 1]) / 2;
-    const p = detectPitch(half, ctx.sampleRate / 2);
+    const p = detectVoice(half, ctx.sampleRate / 2);
     onFrame(p ? midiOfFreq(p.freq) : null, performance.now());
   }, FRAME_MS);
   return {

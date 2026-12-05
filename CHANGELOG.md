@@ -4,6 +4,16 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.32.4] - 2026-12-05
+
+### Changed
+
+- Fixed bass, singing: **low voices measured as well as high ones.** A phone microphone cuts most of the fundamental of a low voice, and a short window holds few of its periods, so a low note wavered more on the tuner than a high one. Below 200 Hz (about G3), the pitch is now measured over a window twice as long (170 ms), with a looser threshold: on a low note, the measure wavers about half as much. The tolerance stays ±35 cents at every pitch.
+
+### Technical
+
+- `pitch-detect.js`: `detectVoice` (short window, then the long one for a low or unclear note); `detectPitch` takes a threshold. `mic.js` reads 8192 samples.
+
 ## [2.32.3] - 2026-12-05
 
 ### Fixed

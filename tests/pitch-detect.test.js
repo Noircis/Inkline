@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   detectPitch,
+  detectVoice,
+  LOW_FREQ,
   midiOfFreq,
   nearestNote,
   newSingCheck,
@@ -17,13 +19,22 @@ import {
 
 const SR = 48000;
 
-/** A voice-like tone: a fundamental and decreasing harmonics, a little noise. */
-function tone(freq, n = 2048, seed = 1) {
+/**
+ * A voice-like tone: a fundamental and decreasing harmonics, some noise.
+ * `fund`: level of the fundamental (a phone cuts it for a low voice).
+ */
+function tone(freq, n = 2048, { seed = 1, fund = 0.4, noise = 0.02, sr = SR } = {}) {
   let a = seed;
-  const noise = () => ((a = (a * 16807) % 2147483647) / 2147483647 - 0.5) * 0.02;
+  const rnd = () => ((a = (a * 16807) % 2147483647) / 2147483647 - 0.5) * noise;
   return Float32Array.from({ length: n }, (_, i) => {
-    const x = (2 * Math.PI * freq * i) / SR;
-    return 0.4 * Math.sin(x) + 0.25 * Math.sin(2 * x + 0.3) + 0.12 * Math.sin(3 * x + 1) + noise();
+    const x = (2 * Math.PI * freq * i) / sr;
+    return (
+      fund * Math.sin(x) +
+      0.3 * Math.sin(2 * x + 0.3) +
+      0.25 * Math.sin(3 * x + 1) +
+      0.1 * Math.sin(4 * x + 2) +
+      rnd()
+    );
   });
 }
 
@@ -174,4 +185,55 @@ test('progress of a note held in tune: from 0 to 1, back to 0 when out of tune o
   c = feedSung(c, 60, 2000 + HOLD).check; // validated
   assert.equal(c.done, 1);
   assert.equal(holdProgress(c, 2000 + HOLD), 0);
+});
+
+/** A low sung note through a phone: weak fundamental, vibrato, noise. */
+function lowVoice(freq, seed, sr) {
+  let a = seed;
+  const rnd = () => ((a = (a * 16807) % 2147483647) / 2147483647 - 0.5) * 0.3;
+  let ph = 0;
+  return Float32Array.from({ length: 4096 }, (_, i) => {
+    ph += (2 * Math.PI * freq * (1 + 0.004 * Math.sin((2 * Math.PI * 5.5 * i) / sr + seed))) / sr;
+    return (
+      0.02 * Math.sin(ph) +
+      0.3 * Math.sin(2 * ph + 0.3) +
+      0.25 * Math.sin(3 * ph + 1) +
+      0.15 * Math.sin(4 * ph + 2) +
+      rnd()
+    );
+  });
+}
+
+/** Spread (cents) of the pitch class measured over many frames. */
+function spread(freq, detect, sr) {
+  const devs = Array.from({ length: 60 }, (_, k) => {
+    const p = detect(lowVoice(freq, k + 1, sr));
+    const c = cents(p.freq, freq);
+    return c - 1200 * Math.round(c / 1200);
+  });
+  const mean = devs.reduce((x, y) => x + y, 0) / devs.length;
+  return Math.sqrt(devs.reduce((x, y) => x + (y - mean) ** 2, 0) / devs.length);
+}
+
+test('low voice through a phone: the long window finds it, much steadier', () => {
+  const sr = 24000; // as the microphone gives it, averaged two by two
+  [82.4, 110, 146.8].forEach((f) => {
+    const short = spread(f, (b) => detectPitch(b.slice(2048), sr), sr);
+    const adaptive = spread(f, (b) => detectVoice(b, sr), sr);
+    assert.ok(adaptive < short * 0.7, `${f}: ${adaptive} vs ${short}`);
+    assert.ok(adaptive < 4, `${f}: ${adaptive}`);
+  });
+});
+
+test('high and middle voices: the short window answers, as quick as before', () => {
+  const sr = 24000;
+  [220, 330, 523.25, 784].forEach((f) => {
+    const buf = tone(f, 4096, { sr });
+    const p = detectVoice(buf, sr);
+    assert.ok(p.freq >= LOW_FREQ);
+    assert.ok(Math.abs(cents(p.freq, f)) < 5, `${f}: ${p.freq}`);
+    // Same result as the newest half alone.
+    assert.equal(p.freq, detectPitch(buf.slice(2048), sr).freq);
+  });
+  assert.equal(detectVoice(new Float32Array(4096), sr), null);
 });
