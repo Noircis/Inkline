@@ -4,6 +4,25 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.32.0] - 2026-12-05
+
+### Added
+
+- **Fixed bass**, in the Ear section, between the intervals and the chords: one bass note, chords above it, and you find the root. With C in the bass and major sevenths: CΔ7, A♭Δ7/C, FΔ7/C, D♭Δ7/C. Singing the arpeggio from the root is the way in.
+  - **Path** of seven levels, from the major triad (bass as root or fifth) to six seventh chords mixed, each with its best score; or **free**: your qualities and the positions of the bass.
+  - Three **modes**, from the easiest: **imitate** (the chord, then its arpeggio from the root, you sing it back), **sing** (the chord over the bass, you sing the arpeggio, then check), **recognize** (a quiz: the role of the bass, or the root among twelve).
+  - **Listens to your voice**: with the microphone, a tuner shows the note sung and how far it is (cents); each note held in tune fills its slot, a wrong note held shows in red. Nothing plays while you sing. The whole arpeggio sung: the app plays it back. Without the microphone, Check plays it and you say if you had it.
+  - Bass on C or random (spelled as in the chord: C♯ under A, D♭ under B♭−), replay, bass alone, root as a hint, series of 10, 20 or endless, success by position.
+  - Diminished sevenths, augmented triads, sixths and sus2 are left out: over the same bass, they sound like another chord of the list.
+
+### Technical
+
+- New pure module `ear-bass.js`: levels, roles of the bass, questions spelled from the bass, sound events, best scores.
+- New pure module `pitch-detect.js`: YIN pitch detection, and `feedSung`, which follows a sung arpeggio frame by frame (held in tune for 300 ms, a wrong note held for 400 ms is a mistake).
+- New browser module `mic.js`: microphone to an analyser of the shared audio context (echo cancellation, noise suppression and gain control off), a frame every 50 ms.
+- New `ui/ear-bass.js` (screens `bass`, `bassRun`). Settings, results and best scores in the metadata (`earBass`, `earBassStats`, `earBassBest`).
+- `chords.transposeName` is exported.
+
 ## [2.31.0] - 2026-12-04
 
 ### Added

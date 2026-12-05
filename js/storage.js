@@ -69,6 +69,7 @@ import { sanitizeEar, sanitizeEarStats } from './ear.js';
 import { sanitizeChordEar, QUALITIES } from './ear-chords.js';
 import { sanitizeDictation, sanitizeBest } from './ear-grid.js';
 import { CADENCES, sanitizeCadenceSettings, sanitizeCadenceQuiz } from './cadences.js';
+import { sanitizeBass, sanitizeBassBest, ROLES as BASS_ROLES } from './ear-bass.js';
 import { sanitizeLists } from './metro-lists.js';
 
 /** `localStorage` key of the notebook up to 2.0 (historical: do not change). */
@@ -584,6 +585,9 @@ function mergePractice(practice, d) {
  * @property {module:cadences~CadenceSettings} [cadCard] Key, chain, tempo, analysis of the cadence cards (2.31).
  * @property {module:cadences~CadenceQuizSettings} [earCad] Last settings of the cadence quiz (2.31).
  * @property {module:ear~EarStats} [earCadStats] Results of the cadence quiz, by cadence (2.31).
+ * @property {module:ear-bass~BassSettings} [earBass] Last settings of the fixed bass (2.32).
+ * @property {module:ear~EarStats} [earBassStats] Results of the fixed bass, by role of the bass (2.32).
+ * @property {module:ear-bass~BassBest} [earBassBest] Best score of each level of the fixed bass (2.32).
  * @property {module:metronome~MetroSettings} [metro] Metronome settings (2.11).
  * @property {Array.<module:metronome~MetroPreset>} [metroPresets] Metronome presets (2.11).
  * @property {Array.<module:metro-lists~MetroList>} [metroLists] Lists of presets (2.23).
@@ -801,6 +805,9 @@ export function getMeta() {
             CADENCES.map((c) => c.id),
           )
         : undefined,
+      earBass: m.earBass ? sanitizeBass(m.earBass) : undefined,
+      earBassStats: m.earBassStats ? sanitizeEarStats(m.earBassStats, BASS_ROLES) : undefined,
+      earBassBest: m.earBassBest ? sanitizeBassBest(m.earBassBest) : undefined,
       metro: m.metro ? sanitizeMetro(m.metro) : undefined,
       metroPresets: sanitizePresets(m.metroPresets),
       metroLists: sanitizeLists(m.metroLists),

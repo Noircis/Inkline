@@ -129,7 +129,7 @@ const LETTERS = 'CDEFGAB';
  * @param {number} semis
  * @returns {string}
  */
-function transposeName(name, steps, semis) {
+export function transposeName(name, steps, semis) {
   const target = mod(pitchClass(name) + semis, 12);
   let li = mod(LETTERS.indexOf(name[0]) + steps, 7);
   let alter = mod(target - LETTER_PC[LETTERS[li]] + 6, 12) - 6;

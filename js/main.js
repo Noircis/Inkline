@@ -63,6 +63,7 @@ import './ui/exercises.js';
 import './ui/random-grid.js';
 import './ui/scales.js';
 import './ui/ear.js';
+import './ui/ear-bass.js';
 import './ui/ear-grid.js';
 import './ui/cadences.js';
 // Practice notebook (2.16).

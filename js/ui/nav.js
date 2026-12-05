@@ -56,7 +56,7 @@ const leaves = {};
 
 /**
  * Screen names.
- * @typedef {'list'|'note'|'options'|'training'|'rhythm'|'gen'|'genPlay'|'rgrid'|'rgridPlay'|'scales'|'scalesPlay'|'ear'|'earQuiz'|'dict'|'dictQuiz'|'cad'|'cadCard'|'program'|'session'|'history'|'curve'} ScreenName
+ * @typedef {'list'|'note'|'options'|'training'|'rhythm'|'gen'|'genPlay'|'rgrid'|'rgridPlay'|'scales'|'scalesPlay'|'ear'|'earQuiz'|'bass'|'bassRun'|'dict'|'dictQuiz'|'cad'|'cadCard'|'program'|'session'|'history'|'curve'} ScreenName
  */
 
 /**

@@ -73,6 +73,7 @@ js/
   grid.js             chord charts: input, durations, playback order, HTML rendering
   ireal.js            iReal Pro import/export (irealb://)
   audio.js            Web Audio synth and sequencer
+  mic.js              microphone: pitch of the voice, frame after frame
   storage.js          notebook saving, migration, backup/restore, .inkline files
   practice.js         practice notebook: programs, items, sessions, tempo history
   db.js               thin layer over IndexedDB (open, read, write in a transaction)
@@ -84,6 +85,8 @@ js/
   analysis.js         harmonic analysis of charts: degrees, writing styles, links, key areas
   auto-analysis.js    proposed analysis of a chart (rules: keys, degrees, dominants, ii-V, blues)
   ear.js              ear training: intervals, settings, adaptive draw, results
+  ear-bass.js         fixed bass: chords over one bass note, levels, roles, spelling, sound
+  pitch-detect.js     sung pitch (YIN) and the check of a sung arpeggio
   ear-chords.js       ear training: chord qualities, voicings (root, inversions, rootless jazz)
   ear-grid.js         chart dictation: six levels of progressions, sound, checking
   cadences.js         catalogue of cadences: eight families, charts in any key, quiz questions
@@ -126,6 +129,7 @@ js/
     random-grid.js    random chord chart screens (settings, chart, playback)
     scales.js         scale screens (settings, staff, playback)
     ear.js            ear training (intervals, chords): settings, quiz, results
+    ear-bass.js       fixed bass: path, imitate, sing (tuner, microphone), recognize
     ear-grid.js       chart dictation: levels, chart to fill, degree buttons or chord keyboard
     cadences.js       cadences: catalogue, card (listen, loop through the keys, analysis)
     drill-kit.js      shared practice pieces (settings, metronome, playback)
@@ -158,8 +162,8 @@ docs/                 generated documentation (npm run docs)
 
 The code is split into two layers:
 
-- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-grid`, `cadences`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
-- **Interface** (`ui/*`, `audio`, `storage`, `main`): wires the logic to the browser.
+- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
+- **Interface** (`ui/*`, `audio`, `mic`, `storage`, `main`): wires the logic to the browser.
 
 Screens (`ui/home`, `ui/note`, `ui/options`…) and musical blocks (`ui/staff`, `ui/grid-ui`) **register** at load time with two registries, `ui/nav` and `ui/blocks`, which then call them by name. These registries import no screen: the import graph has no cycle (see the `main` module).
 

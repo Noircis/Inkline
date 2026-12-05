@@ -33,12 +33,12 @@ npm run docs                     # regenerate JSDoc into docs/
 
 Two layers:
 
-- **Pure modules** (`js/*.js` except `audio`, `metro-engine`, `storage`, `db`, `export`, `pdf`, `main`): no DOM, no side
+- **Pure modules** (`js/*.js` except `audio`, `mic`, `metro-engine`, `storage`, `db`, `export`, `pdf`, `main`): no DOM, no side
   effects, tested under Node. All musical/organizational logic lives here — `model` (types/factories),
   `pitch`, `rhythm`, `layout`, `render-staff` (SVG as string), `chords`, `grid`, `ireal`, `measure-fit`,
   `transpose`, `folders`, `search`, `folding`, `placements`, `exercise`, `chord-keys`, `i18n`, `sanitize`,
-  `metronome`, `metro-clock`, `practice`, `noteheads`, `parts`, `score`, `random-grid`, `scales`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-grid`, `cadences`.
-- **Interface / browser glue**: `js/ui/**`, `audio` (Web Audio synth), `storage` + `db` (IndexedDB with
+  `metronome`, `metro-clock`, `practice`, `noteheads`, `parts`, `score`, `random-grid`, `scales`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`.
+- **Interface / browser glue**: `js/ui/**`, `audio` (Web Audio synth), `mic` (microphone, 2.32), `storage` + `db` (IndexedDB with
   localStorage fallback), `export` + `pdf`, `main`.
 
 Key patterns:
