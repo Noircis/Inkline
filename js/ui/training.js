@@ -5,9 +5,10 @@
  * ({@link module:ui/practice/hub|ui/practice/hub}).
  *
  * - **Rhythm › Placements** (`rhythm`): every way to place n eighth notes in
- *   a measure (every time signature since 2.8), in collapsible sections by
- *   position of the first note, cleanly written and played with an
- *   adjustable metronome.
+ *   a measure (every time signature since 2.8; sixteenths and triplets in
+ *   simple time since 2.36), in collapsible sections by position of the first
+ *   note, cleanly written and played with an adjustable metronome. A section
+ *   shows its measures {@link PAGE} at a time ("Show more").
  * - **Rhythm › Random exercises** (2.8): see {@link module:ui/exercises|ui/exercises}.
  *
  * The logic (generation, writing rules) is in the pure module
@@ -22,7 +23,17 @@ import { app } from './state.js';
 import { esc } from '../util.js';
 import { staffSvg } from '../render-staff.js';
 import { staffWidth, staffFormat } from './staff-size.js';
-import { placementSeries, seriesBlock, meterOf, slotsOf, startGlyphs, startLabel } from '../placements.js';
+import {
+  placementSeries,
+  seriesMeasure,
+  seriesBlock,
+  meterOf,
+  slotsOf,
+  subFor,
+  swingOk,
+  startGlyphs,
+  startLabel,
+} from '../placements.js';
 import * as audio from '../audio.js';
 import { registerScreen, backToList } from './nav.js';
 import { hideAllPalettes } from './blocks.js';
@@ -40,7 +51,7 @@ import {
   playOptions,
   meterChips,
   subdivisionSeg,
-  toggle,
+  swingToggle,
   tempoField,
   metronomeControls,
   bindPlayControls,
@@ -49,12 +60,51 @@ import {
 } from './drill-kit.js';
 import { openAddTo } from './practice/add-to.js';
 
+/** Measures shown at a time in a section (2.36: up to 12 870 in a series). */
+const PAGE = 48;
+
 /**
- * Sections shown: id → rhythm line block, and expanded state. Recreated on
- * each generation.
- * @type {Map<string, {block: module:model~StaffBlock, open: boolean, drawn: boolean, name: string}>}
+ * A section of the screen: one series, its measures shown so far as a rhythm
+ * line block, and its expanded state.
+ * @typedef {Object} Section
+ * @property {module:placements~Series} series
+ * @property {number} shown Measures shown (at most `series.count`).
+ * @property {module:model~StaffBlock} block
+ * @property {boolean} open
+ * @property {boolean} drawn
+ * @property {string} name
+ */
+
+/**
+ * Sections shown, by id. Recreated on each generation.
+ * @type {Map<string, Section>}
  */
 let sections = new Map();
+
+/**
+ * Current time signature and subdivision (the one used: eighths where the
+ * chosen one is not offered).
+ * @returns {{m: module:placements~Meter, sub: module:placements~Sub}}
+ */
+function grid() {
+  const s = settings();
+  const m = meterOf(s.meter);
+  return { m, sub: subFor(m, s.sub) };
+}
+
+/**
+ * Rhythm line block of the measures shown in a section.
+ * @param {string} id
+ * @param {module:placements~Series} series
+ * @param {number} shown
+ * @returns {module:model~StaffBlock}
+ */
+function sectionBlock(id, series, shown) {
+  const s = settings();
+  const { m, sub } = grid();
+  const measures = Array.from({ length: shown }, (_, j) => seriesMeasure(series, s.notes, j, m, sub));
+  return seriesBlock(measures, s, id, m, sub);
+}
 
 /**
  * Rhythm › Placements screen.
@@ -63,8 +113,9 @@ function renderPlacements() {
   audio.stop();
   hideAllPalettes();
   const s = settings();
-  const m = meterOf(s.meter);
-  const slots = slotsOf(m);
+  const { m, sub } = grid();
+  const slots = slotsOf(m, sub);
+  const notes = Math.min(s.notes, slots);
   app.innerHTML = `${header(t('home.training'), t('train.placements'))}
   <section class="opt">
     <h2 class="eyebrow">${esc(t('staff.time'))}</h2>
@@ -73,12 +124,12 @@ function renderPlacements() {
     <div class="nsel" role="radiogroup" aria-label="${esc(t('train.notesPerBar'))}">${Array.from(
       { length: slots },
       (_, i) =>
-        `<button type="button" role="radio" data-n="${i + 1}" aria-checked="${i + 1 === s.notes}">${i + 1}</button>`,
+        `<button type="button" role="radio" data-n="${i + 1}" aria-checked="${i + 1 === notes}">${i + 1}</button>`,
     ).join('')}</div>
     <h2 class="eyebrow">${esc(t('train.subdivision'))}</h2>
-    ${subdivisionSeg()}
+    ${subdivisionSeg(m, s.sub)}
     <h2 class="eyebrow">${esc(t('train.playback'))}</h2>
-    <div class="drill-row">${tempoField(s.tempo)}${toggle('swing', 'Swing', s.swing, m.kind !== 'simple')}</div>
+    <div class="drill-row">${tempoField(s.tempo)}${swingToggle(m, sub)}</div>
     <h2 class="eyebrow">${esc(t('train.metronome'))}</h2>
     ${metronomeControls(m)}
     <div class="drill-bar"><span class="listbar-lbl" id="drillCount"></span><button type="button" class="btn ghost small" id="foldAll"></button></div>
@@ -89,7 +140,14 @@ function renderPlacements() {
   app.querySelectorAll('[data-meter]').forEach((b) =>
     b.addEventListener('click', () => {
       const nm = meterOf(/** @type {HTMLElement} */ (b).dataset.meter);
-      updateSettings({ meter: nm.key, notes: Math.min(settings().notes, slotsOf(nm)) });
+      updateSettings({ meter: nm.key, notes: Math.min(settings().notes, slotsOf(nm, settings().sub)) });
+      renderPlacements();
+    }),
+  );
+  app.querySelectorAll('[data-sub]').forEach((b) =>
+    b.addEventListener('click', () => {
+      const sb = /** @type {HTMLElement} */ (b).dataset.sub;
+      updateSettings({ sub: sb, notes: Math.min(settings().notes, slotsOf(m, sb)) });
       renderPlacements();
     }),
   );
@@ -117,23 +175,25 @@ registerScreen('rhythm', renderPlacements);
  */
 function applyPlaySettings() {
   const { tempo, swing } = settings();
+  const { m, sub } = grid();
   sections.forEach(({ block }) => {
     block.tempo = tempo;
-    block.swing = swing && meterOf(settings().meter).kind === 'simple';
+    block.swing = swing && swingOk(m, sub);
   });
 }
 
 /**
- * Generates the sections for the chosen number of notes and time signature.
- * Only the first is expanded; staves are drawn only when opened (in 12/8,
- * six notes give 924 measures).
+ * Generates the sections for the chosen number of notes, time signature and
+ * subdivision. Only the first is expanded; staves are drawn only when opened,
+ * {@link PAGE} measures at a time (in 4/4 sixteenths, eight notes give 12 870
+ * measures).
  */
 function renderSections() {
   audio.stop();
   const s = settings();
-  const m = meterOf(s.meter);
-  const series = placementSeries(s.notes, m);
-  const measures = series.reduce((sum, x) => sum + x.length, 0);
+  const { m, sub } = grid();
+  const series = placementSeries(s.notes, m, sub);
+  const measures = series.reduce((sum, x) => sum + x.count, 0);
   app.querySelector('#drillCount').textContent =
     series.length > 1
       ? `${t('train.bars', { n: measures })} · ${t('train.starts', { n: series.length })}`
@@ -144,13 +204,22 @@ function renderSections() {
   list.innerHTML = series
     .map((sr, i) => {
       const id = 'drill' + i;
-      const p = sr[0][0];
-      const name = `${t('train.placements')} · ${m.label} · ${single ? t('train.allPositions') : startLabel(p, m)}`;
-      sections.set(id, { block: seriesBlock(sr, s, id, m), open: i === 0, drawn: false, name });
+      const p = sr.start;
+      const where = single ? t('train.allPositions') : startLabel(p, m, sub);
+      const gridName = sub === '8' ? m.label : `${m.label} · ${t('sub.' + sub)}`;
+      const shown = Math.min(PAGE, sr.count);
+      sections.set(id, {
+        series: sr,
+        shown,
+        block: sectionBlock(id, sr, shown),
+        open: i === 0,
+        drawn: false,
+        name: `${t('train.placements')} · ${gridName} · ${where}`,
+      });
       const title = single
         ? `<span class="drill-all">${esc(t('train.allPositions'))}</span>`
-        : `<span class="drill-start mus" aria-hidden="true">${startGlyphs(p, m)}</span><span class="sr">${esc(t('train.startOn', { pos: startLabel(p, m) }))}</span>`;
-      return `<div class="drill" data-sec="${id}"><div class="drill-head"><button type="button" class="drill-tog" data-tog="${id}" aria-expanded="false" aria-controls="ds_${id}"><span class="drill-chev" aria-hidden="true"></span>${title}<span class="drill-sub">${esc(t('train.bars', { n: sr.length }))}</span></button><button type="button" class="btn icon-btn drill-add" data-add-to="${id}" aria-label="${esc(t('practice.addTo'))}">+</button><button type="button" class="playbtn round" data-play="${id}" aria-label="${esc(t('play.listen'))}">&#9654;</button></div><div class="drill-staff" id="ds_${id}" data-drill="${id}" hidden></div></div>`;
+        : `<span class="drill-start mus" aria-hidden="true">${startGlyphs(p, m, sub)}</span><span class="sr">${esc(t('train.startOn', { pos: where }))}</span>`;
+      return `<div class="drill" data-sec="${id}"><div class="drill-head"><button type="button" class="drill-tog" data-tog="${id}" aria-expanded="false" aria-controls="ds_${id}"><span class="drill-chev" aria-hidden="true"></span>${title}<span class="drill-sub">${esc(t('train.bars', { n: sr.count }))}</span></button><button type="button" class="btn icon-btn drill-add" data-add-to="${id}" aria-label="${esc(t('practice.addTo'))}">+</button><button type="button" class="playbtn round" data-play="${id}" aria-label="${esc(t('play.listen'))}">&#9654;</button></div><div class="drill-staff" id="ds_${id}" data-drill="${id}" hidden></div><button type="button" class="btn ghost small drill-more" data-more="${id}" hidden></button></div>`;
     })
     .join('');
   sections.forEach((sec, id) => {
@@ -159,6 +228,7 @@ function renderSections() {
       updateFoldAll();
     });
     list.querySelector(`[data-play="${id}"]`).addEventListener('click', () => play(id));
+    list.querySelector(`[data-more="${id}"]`).addEventListener('click', () => showMore(id));
     list
       .querySelector(`[data-add-to="${id}"]`)
       .addEventListener('click', () => openAddTo({ block: sec.block, title: sec.name }));
@@ -188,6 +258,7 @@ function setOpen(id, open) {
   sec.open = open;
   el.hidden = !open;
   app.querySelector(`[data-tog="${id}"]`).setAttribute('aria-expanded', String(open));
+  updateMore(id);
   if (open && !sec.drawn) {
     sec.drawn = true;
     draw(id);
@@ -196,6 +267,37 @@ function setOpen(id, open) {
     if (audio.isPlaying(id)) audio.stop();
     clearMeasureSelect();
   }
+}
+
+/**
+ * "Show more" button of a section: shown while expanded with measures left.
+ * @param {string} id
+ */
+function updateMore(id) {
+  const sec = sections.get(id);
+  const btn = /** @type {HTMLElement} */ (app.querySelector(`[data-more="${id}"]`));
+  if (!sec || !btn) return;
+  btn.hidden = !sec.open || sec.shown >= sec.series.count;
+  btn.textContent = t('train.more', { n: sec.shown, total: sec.series.count });
+}
+
+/**
+ * Shows the next {@link PAGE} measures of a section (playback of that
+ * section stops: its block changes).
+ * @param {string} id
+ */
+function showMore(id) {
+  const sec = sections.get(id);
+  if (!sec) return;
+  if (audio.isPlaying(id)) {
+    audio.stop();
+    updatePlay(id, false);
+  }
+  clearMeasureSelect();
+  sec.shown = Math.min(sec.series.count, sec.shown + PAGE);
+  sec.block = sectionBlock(id, sec.series, sec.shown);
+  draw(id);
+  updateMore(id);
 }
 
 /** Label of the "Expand all / Collapse all" button. */

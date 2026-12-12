@@ -57,6 +57,33 @@ test('time signatures: 7/8 as 2+2+3, three metronome beats, remembered', async (
   await expect(page.locator('[data-beat]')).toHaveCount(3);
 });
 
+test('sixteenths and triplets (2.36): positions, sections shown 48 at a time, no swing', async ({ page }) => {
+  await page.click('[data-sub="16"]');
+  await expect(page.locator('[data-n]')).toHaveCount(16);
+  await expect(page.locator('[data-opt=swing]')).toBeDisabled();
+  await page.click('[data-n="3"]');
+  await expect(page.locator('#drillCount')).toHaveText('560 mesures · 14 départs');
+  await expect(page.locator('.drill .sr').nth(1)).toHaveText('Départ sur temps 1, 2e double');
+  const more = page.locator('[data-more=drill0]');
+  await expect(more).toHaveText('Afficher la suite (48/105)');
+  await expect(page.locator('[data-more=drill1]')).toBeHidden(); // collapsed
+  await more.click();
+  await expect(more).toHaveText('Afficher la suite (96/105)');
+  await more.click();
+  await expect(more).toBeHidden(); // 105 shown: nothing left
+  await page.click('[data-sub="3"]');
+  await expect(page.locator('[data-n]')).toHaveCount(12);
+  await expect(page.locator('#drillCount')).toHaveText('220 mesures · 10 départs');
+  await expect(page.locator('#ds_drill0 svg')).toHaveCount(1);
+  // Compound time: eighths only, the choice is kept for simple time.
+  await page.click('[data-meter="6/8"]');
+  await expect(page.locator('[data-sub="3"]')).toBeDisabled();
+  await expect(page.locator('[data-sub="8"]')).toHaveAttribute('aria-checked', 'true');
+  await expect(page.locator('[data-n]')).toHaveCount(6);
+  await page.click('[data-meter="4/4"]');
+  await expect(page.locator('[data-sub="3"]')).toHaveAttribute('aria-checked', 'true');
+});
+
 test('metronome: chosen beats, count-in, muted rhythm', async ({ page }) => {
   await page.click('[data-n="2"]');
   await page.click('[data-beat="0"]'); // 2 and 4 remain
@@ -159,6 +186,23 @@ test.describe('random exercises', () => {
     expect(clicks).toBeGreaterThan(16);
     await page.click('[data-play=gen]');
     await expect(page.locator('[data-play=gen].on')).toHaveCount(0);
+  });
+
+  test('sixteenths and triplets (2.36): one row of first notes per beat', async ({ page }) => {
+    await page.click('[data-meter="3/4"]');
+    await page.click('[data-sub="16"]');
+    await expect(page.locator('[data-start]')).toHaveCount(12);
+    await expect(page.locator('.starts-beat')).toHaveText(['1', '2', '3']);
+    await page.click('[data-start="0"]'); // first notes remembered per subdivision
+    await page.click('[data-sub="3"]');
+    await expect(page.locator('[data-start]')).toHaveCount(9);
+    await expect(page.locator('[data-start="0"]')).toHaveAttribute('aria-pressed', 'true');
+    await page.click('[data-sub="16"]');
+    await expect(page.locator('[data-start="0"]')).toHaveAttribute('aria-pressed', 'false');
+    await page.click('#genGo');
+    await expect(page.locator('.gen-info')).toHaveText('3/4 · Doubles · 4 mesures · 2 à 3 notes par mesure');
+    await expect(page.locator('#genStaff svg')).toHaveCount(1);
+    await expect(page.locator('[data-opt=swing]')).toBeDisabled();
   });
 
   test('settings too narrow: a message warns', async ({ page }) => {

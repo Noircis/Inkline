@@ -152,8 +152,8 @@ test('practice: long press on a measure of a series', async ({ page }) => {
   const p = await page.evaluate(async () => {
     const el = document.querySelector('[data-drill=drill0]');
     const { layout, geom } = await import('/js/layout.js');
-    const { placementSeries, seriesBlock } = await import('/js/placements.js');
-    const b = seriesBlock(placementSeries(1)[0], { tempo: 80, swing: false }, 'x');
+    const { seriesBlock } = await import('/js/placements.js');
+    const b = seriesBlock([[0], [1], [2], [3], [4], [5], [6], [7]], { tempo: 80, swing: false }, 'x');
     const L = layout(b, el._W, false, null);
     const r = el.querySelector('svg').getBoundingClientRect();
     const m = L.mrects[2];

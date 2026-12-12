@@ -22,9 +22,13 @@
  * 3. the `n − 1` other notes at random after `p`;
  * 4. never the same measure twice in an exercise (2.8.1): the draw is made
  *    among the measures not drawn yet.
+ *
+ * Since 2.36 the measures are not listed (sixteenths give up to 2^20 of
+ * them): they are counted and computed by rank, with the same draws as
+ * before for the same number.
  */
 
-import { slotsOf, combinations } from './placements.js';
+import { slotsOf, binom, unrank } from './placements.js';
 
 /**
  * Exercise settings.
@@ -35,6 +39,7 @@ import { slotsOf, combinations } from './placements.js';
  * @property {number} max Notes per measure, at most.
  * @property {Array.<number>} starts Allowed positions for the first note of
  *   each measure (empty: all).
+ * @property {string} [sub] Subdivision (2.36): `'8'` (default), `'16'` or `'3'`.
  * @property {number} seed Exercise number.
  */
 
@@ -67,58 +72,74 @@ export function newSeed(rnd = Math.random) {
 }
 
 /**
- * Every distinct measure the settings allow, ordered by number of notes then
- * by first note. When no allowed position leaves room for `n` notes, the
- * measure shrinks (from the first allowed position to the end).
- *
- * At most a few thousand measures (12/8: 2^12), enumerated once per
- * exercise: it is instantaneous.
+ * A **class** of measures: those of the same length starting at the same
+ * position, in the order of {@link module:placements.combinations|combinations}.
+ * Measures are not listed (in 5/4 sixteenths, up to a million): the `j`-th
+ * is computed by {@link measureOf}.
+ * @typedef {Object} MeasureClass
+ * @property {number} len Notes in the measure.
+ * @property {number} p First note.
+ * @property {number} size Number of measures.
+ */
+
+/**
+ * Every distinct measure the settings allow, as classes ordered by number
+ * of notes then by first note. When no allowed position leaves room for `n`
+ * notes, the measure shrinks to "every position from the first allowed one to
+ * the end": a single measure, counted once (it is already in its own class
+ * when its length is in the range).
  *
  * @param {ExerciseSettings} s
- * @returns {Array.<Array.<number>>}
+ * @returns {Array.<MeasureClass>}
  */
-export function candidates(s) {
-  const slots = slotsOf(s.meter);
+export function measureClasses(s) {
+  const slots = slotsOf(s.meter, s.sub);
   const lo = Math.max(1, Math.min(slots, s.min));
   const hi = Math.max(lo, Math.min(slots, s.max));
   let allowed = [...new Set(s.starts)].filter((p) => p >= 0 && p < slots).sort((a, b) => a - b);
   if (!allowed.length) allowed = Array.from({ length: slots }, (_, i) => i);
   const out = [];
-  const seen = new Set();
-  const add = (pos) => {
-    const key = pos.join();
-    if (!seen.has(key)) {
-      seen.add(key);
-      out.push(pos);
-    }
-  };
+  let shrunk = false;
   for (let n = lo; n <= hi; n++) {
     const fit = allowed.filter((p) => p <= slots - n);
-    if (!fit.length) {
-      add(Array.from({ length: slots - allowed[0] }, (_, i) => allowed[0] + i));
-      continue;
+    if (fit.length) fit.forEach((p) => out.push({ len: n, p, size: binom(slots - p - 1, n - 1) }));
+    else if (!shrunk) {
+      shrunk = true;
+      const len = slots - allowed[0];
+      if (len < lo) out.push({ len, p: allowed[0], size: 1 });
     }
-    fit.forEach((p) =>
-      combinations(slots - p - 1, n - 1).forEach((rest) => add([p, ...rest.map((x) => x + p + 1)])),
-    );
   }
-  return out;
+  return out.sort((a, b) => a.len - b.len || a.p - b.p);
+}
+
+/**
+ * Number of distinct measures the settings allow.
+ * @param {ExerciseSettings} s
+ * @returns {number}
+ */
+export const countMeasures = (s) => measureClasses(s).reduce((t, c) => t + c.size, 0);
+
+/**
+ * The `j`-th measure of a class.
+ * @param {MeasureClass} c
+ * @param {number} j
+ * @param {number} slots Positions in a measure.
+ * @returns {Array.<number>}
+ */
+function measureOf(c, j, slots) {
+  return [c.p, ...unrank(slots - c.p - 1, c.len - 1, j).map((x) => x + c.p + 1)];
 }
 
 /**
  * Draws the placements of an exercise. **No measure appears twice** in one
- * exercise, as long as the settings allow it (see {@link candidates}: with a
- * single note and a single allowed position, only one measure exists).
- *
- * Rather than drawing at random and starting over when the measure was
- * already drawn (which can run for a long time when few choices remain), the
- * draw is made directly among the measures **not drawn yet**: same result,
- * but the number of operations is bounded.
+ * exercise, as long as the settings allow it (with a single note and a single
+ * allowed position, only one measure exists).
  *
  * For each measure: a number of notes at random, then a first note at random
  * (every start has the same chance; otherwise early starts, which offer more
  * combinations, would come up much more often), then a measure at random
- * among those left.
+ * among those of that class not drawn yet. Measures already drawn are
+ * skipped by their rank in the class, so nothing is listed.
  *
  * @param {ExerciseSettings} s
  * @returns {Array.<Array.<number>>} One list of positions per measure.
@@ -126,18 +147,23 @@ export function candidates(s) {
 export function generateExercise(s) {
   const rnd = mulberry32(s.seed);
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
-  const all = candidates(s);
-  const used = new Set();
+  const slots = slotsOf(s.meter, s.sub);
+  const classes = measureClasses(s);
+  /** Ranks already drawn, per class (sorted). */
+  const used = classes.map(() => []);
   const out = [];
   for (let m = 0; m < s.measures; m++) {
-    let pool = all.filter((pos) => !used.has(pos.join()));
-    if (!pool.length) pool = all; // nothing new left: repetition is unavoidable
-    const n = pick([...new Set(pool.map((pos) => pos.length))].sort((a, b) => a - b));
-    pool = pool.filter((pos) => pos.length === n);
-    const p = pick([...new Set(pool.map((pos) => pos[0]))].sort((a, b) => a - b));
-    const pos = pick(pool.filter((x) => x[0] === p));
-    used.add(pos.join());
-    out.push(pos);
+    const fresh = classes.some((c, i) => used[i].length < c.size);
+    // Nothing new left: repetition is unavoidable, every measure is allowed.
+    const left = (i) => (fresh ? classes[i].size - used[i].length : classes[i].size);
+    const open = classes.map((_, i) => i).filter((i) => left(i) > 0);
+    const n = pick([...new Set(open.map((i) => classes[i].len))]);
+    const ofN = open.filter((i) => classes[i].len === n);
+    const ci = ofN[Math.floor(rnd() * ofN.length)];
+    let j = Math.floor(rnd() * left(ci));
+    if (fresh) for (const u of used[ci]) if (u <= j) j++; // skip the ranks drawn
+    used[ci] = [...used[ci], j].sort((a, b) => a - b);
+    out.push(measureOf(classes[ci], j, slots));
   }
   return out;
 }

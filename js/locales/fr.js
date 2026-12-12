@@ -114,6 +114,8 @@ export default {
     and: '{n} et',
     beat: 'temps {n}',
     beatEighth: 'temps {n}, {k}e croche',
+    beatSixteenth: 'temps {n}, {k}e double',
+    beatTriplet: 'temps {n}, {k}e croche du triolet',
   },
   dur: {
     16: 'Double croche',
@@ -1075,7 +1077,6 @@ export default {
     16: 'Doubles',
     3: 'Triolets',
     8: 'Croches',
-    soon: 'bientôt',
   },
   tr: {
     ask: 'Passer de « {from} » à « {to} ». Les notes déjà écrites :',
@@ -1099,9 +1100,11 @@ export default {
     beatsLabel: 'Temps du métronome',
     collapseAll: 'Tout replier',
     countIn: 'Décompte',
+    eighthsOnly: 'Seulement en croches',
     exercises: 'Exercices aléatoires',
     exercisesHint: '1, 2 ou 4 mesures à lire, tirées au hasard selon vos réglages',
     expandAll: 'Tout déplier',
+    more: 'Afficher la suite ({n}/{total})',
     metronome: 'Métronome',
     mute: 'Couper le rythme',
     notesPerBar: 'Notes par mesure',

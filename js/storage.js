@@ -60,7 +60,7 @@
 import { sanitizeNote, sanitizeNotes, sanitizeFolders } from './sanitize.js';
 import { SORT_KEYS } from './search.js';
 import { openDb, getAll, write, STORES } from './db.js';
-import { METERS, meterOf, slotsOf } from './placements.js';
+import { METERS, meterOf, slotsOf, SUBS, subOk, gridKey } from './placements.js';
 import { sanitizeMetro, sanitizePresets } from './metronome.js';
 import { sanitizePrograms, sanitizeSessions, putSession } from './practice.js';
 import { sanitizeRandomGrid } from './random-grid.js';
@@ -597,8 +597,10 @@ function mergePractice(practice, d) {
  * Rhythm practice settings, shared by Placements and random exercises
  * (except `notes` and `meter`, specific to Placements).
  * @typedef {Object} DrillSettings
- * @property {number} notes Notes per measure (1 to 12).
+ * @property {number} notes Notes per measure (1 to the number of positions).
  * @property {string} meter Placements time signature (key of {@link module:placements.METERS|METERS}, 2.8).
+ * @property {module:placements~Sub} sub Placements subdivision (2.36); in a
+ *   time signature that does not allow it, eighths are used.
  * @property {number} tempo Tempo (quarter note).
  * @property {boolean} swing
  * @property {Object.<string, Array.<boolean>>} beats Beats where the metronome
@@ -614,6 +616,7 @@ function mergePractice(practice, d) {
 export const DRILL_DEFAULTS = Object.freeze({
   notes: 1,
   meter: '4/4',
+  sub: '8',
   tempo: 80,
   swing: false,
   beats: Object.freeze({}),
@@ -626,6 +629,7 @@ export const DRILL_DEFAULTS = Object.freeze({
 const int = (v, lo, hi, def) => (Number.isInteger(v) && v >= lo && v <= hi ? v : def);
 const bool = (v, def) => (typeof v === 'boolean' ? v : def);
 const meterKey = (v) => (METERS.some((m) => m.key === v) ? v : '4/4');
+const subKey = (v) => (SUBS.includes(v) ? v : '8');
 
 /**
  * Validates the metronome beats per time signature. Accepts the old format
@@ -654,9 +658,11 @@ function drillOf(r) {
   if (!r || typeof r !== 'object') return undefined;
   const d = DRILL_DEFAULTS;
   const meter = meterKey(r.meter);
+  const sub = subKey(r.sub);
   return {
-    notes: int(r.notes, 1, slotsOf(meterOf(meter)), d.notes),
+    notes: int(r.notes, 1, slotsOf(meterOf(meter), sub), d.notes),
     meter,
+    sub,
     tempo: int(r.tempo, 30, 300, d.tempo),
     swing: bool(r.swing, d.swing),
     beats: beatsOf(r.beats),
@@ -674,14 +680,17 @@ function drillOf(r) {
  * @property {number} measures Exercise length: 1, 2 or 4 measures (4, 8 or 12 in 2.8.0).
  * @property {number} min Notes per measure, at least.
  * @property {number} max Notes per measure, at most.
+ * @property {module:placements~Sub} sub Subdivision (2.36).
  * @property {Object.<string, Array.<number>>} starts Allowed positions for the
- *   first note, per time signature. Missing for a time signature: all.
+ *   first note, per time signature and subdivision (key of
+ *   {@link module:placements.gridKey|gridKey}). Missing: all.
  * @property {number} seed Number of the last exercise.
  */
 
 /** Default random exercise settings. */
 export const GEN_DEFAULTS = Object.freeze({
   meter: '4/4',
+  sub: '8',
   measures: 4,
   min: 2,
   max: 3,
@@ -698,18 +707,23 @@ function genOf(r) {
   if (!r || typeof r !== 'object') return undefined;
   const d = GEN_DEFAULTS;
   const meter = meterKey(r.meter);
-  const slots = slotsOf(meterOf(meter));
+  const sub = subKey(r.sub);
+  const slots = slotsOf(meterOf(meter), sub);
   const min = int(r.min, 1, slots, Math.min(d.min, slots));
   const starts = {};
   if (r.starts && typeof r.starts === 'object')
-    METERS.forEach((m) => {
-      const v = r.starts[m.key];
-      const n = slotsOf(m);
-      if (Array.isArray(v) && v.length && v.every((x) => Number.isInteger(x) && x >= 0 && x < n))
-        starts[m.key] = [...new Set(v)].sort((a, b) => a - b);
-    });
+    METERS.forEach((m) =>
+      SUBS.filter((sb) => subOk(m, sb)).forEach((sb) => {
+        const key = gridKey(m, sb);
+        const v = r.starts[key];
+        const n = slotsOf(m, sb);
+        if (Array.isArray(v) && v.length && v.every((x) => Number.isInteger(x) && x >= 0 && x < n))
+          starts[key] = [...new Set(v)].sort((a, b) => a - b);
+      }),
+    );
   return {
     meter,
+    sub,
     measures: [1, 2, 4].includes(r.measures) ? r.measures : d.measures,
     min,
     max: int(r.max, min, slots, Math.max(min, Math.min(d.max, slots))),

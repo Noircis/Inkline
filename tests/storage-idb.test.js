@@ -164,3 +164,18 @@ test('practice settings: old format (2.3) carried over, invalid values fixed', a
   assert.deepEqual(m.gen.starts, {}); // 9 outside 6/8: list rejected
   assert.equal(m.gen.seed, 12);
 });
+
+test('practice settings (2.36): subdivision, first notes per time signature and subdivision', async () => {
+  localStorage.setItem(
+    'inkline-meta',
+    JSON.stringify({
+      drill: { notes: 14, meter: '4/4', sub: '16' },
+      gen: { sub: 'x', starts: { '4/4|16': [15, 3], '4/4|3': [12], '6/8|16': [1], '4/4': [7] } },
+    }),
+  );
+  const m = (await freshStorage()).getMeta();
+  assert.equal(m.drill.sub, '16');
+  assert.equal(m.drill.notes, 14); // 16 positions in sixteenths
+  assert.equal(m.gen.sub, '8');
+  assert.deepEqual(m.gen.starts, { '4/4|16': [3, 15], '4/4': [7] });
+});

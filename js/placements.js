@@ -2,15 +2,19 @@
  * @module placements
  * @description
  * **Rhythm practice: placements** (since 2.3, every time signature since
- * 2.8). Pure functions, shared with the exercise generator
- * ({@link module:exercise|exercise}).
+ * 2.8, sixteenths and triplets since 2.36). Pure functions, shared with the
+ * exercise generator ({@link module:exercise|exercise}).
  *
- * A measure is split into eighth-note **positions**. In 4/4:
+ * A measure is split into **positions**: eighth notes by default. In 4/4:
  *
  * ```
  * position: 0  1  2  3  4  5  6  7
  * count:    1  &  2  &  3  &  4  &
  * ```
+ *
+ * In simple time (x/4) the **subdivision** ({@link SUBS}) may also be
+ * sixteenths (4 positions per beat) or eighth-note triplets (3 per beat).
+ * Compound and odd meters stay in eighths ({@link subFor}).
  *
  * Eighth notes are arranged in **groups** of 2 or 3 (one beat): pairs in
  * x/4, groups of 3 in 6/8, 9/8, 12/8, and a mix in 5/8 or 7/8 (see
@@ -42,6 +46,22 @@
  * | .xx     | eighth rest, two eighths             |
  * | xxx     | three eighths                        |
  * | ...     | dotted quarter rest                  |
+ *
+ * Sixteenths, one beat of 4 positions:
+ *
+ * | 16ths | written as                     | 16ths | written as                  |
+ * |-------|--------------------------------|-------|-----------------------------|
+ * | x...  | quarter note                   | .xx.  | 16th rest, 16th, eighth     |
+ * | .x..  | 16th rest, dotted eighth       | .x.x  | 16th rest, eighth, 16th     |
+ * | ..x.  | eighth rest, eighth            | ..xx  | eighth rest, two 16ths      |
+ * | ...x  | dotted eighth rest, 16th       | xxx.  | two 16ths, eighth           |
+ * | xx..  | 16th, dotted eighth            | xx.x  | 16th, eighth, 16th          |
+ * | x.x.  | two eighths                    | x.xx  | eighth, two 16ths           |
+ * | x..x  | dotted eighth, 16th            | .xxx  | 16th rest, three 16ths      |
+ * | xxxx  | four 16ths                     |       |                             |
+ *
+ * Triplets, one beat of 3 positions: as a group of 3 above, but in eighth-note
+ * triplets (`tup: 3`), except `x..`, a plain quarter note.
  *
  * A note never spills over into the next group (no syncopation). Then the
  * rests of two neighboring empty beats are merged (half rest, or dotted half
@@ -108,11 +128,66 @@ export function meterOf(key) {
 }
 
 /**
- * Number of positions (eighth notes) of a time signature.
+ * Subdivision of the positions: eighths, sixteenths or eighth-note triplets.
+ * @typedef {'8'|'16'|'3'} Sub
+ */
+
+/** Subdivisions offered, in display order. */
+export const SUBS = Object.freeze(['8', '16', '3']);
+
+/** Positions per beat of simple time, by subdivision. */
+const PER_BEAT = { 8: 2, 16: 4, 3: 3 };
+
+/**
+ * Whether a subdivision is offered in a time signature: sixteenths and
+ * triplets only in simple time (x/4).
  * @param {Meter} m
+ * @param {string} sub
+ * @returns {boolean}
+ */
+export const subOk = (m, sub) => sub === '8' || (SUBS.includes(sub) && m.kind === 'simple');
+
+/**
+ * Subdivision actually used: eighths when the time signature does not allow
+ * the one asked for.
+ * @param {Meter} m
+ * @param {string} [sub]
+ * @returns {Sub}
+ */
+export const subFor = (m, sub) => (subOk(m, sub) ? /** @type {Sub} */ (sub) : '8');
+
+/**
+ * Positions in each group of the measure.
+ * @param {Meter} m
+ * @param {string} [sub]
+ * @returns {Array.<number>}
+ */
+function cellsOf(m, sub) {
+  const s = subFor(m, sub);
+  return s === '8' ? m.groups : m.groups.map(() => PER_BEAT[s]);
+}
+
+/**
+ * Number of positions of a time signature (eighth notes, or sixteenths or
+ * triplet eighths in simple time).
+ * @param {Meter} m
+ * @param {string} [sub='8']
  * @returns {number}
  */
-export const slotsOf = (m) => m.groups.reduce((s, g) => s + g, 0);
+export const slotsOf = (m, sub = '8') => cellsOf(m, sub).reduce((s, g) => s + g, 0);
+
+/**
+ * Key of a grid of positions, for settings stored per time signature (first
+ * notes of random exercises): the meter key, plus the subdivision when it is
+ * not eighths (`'4/4|16'`).
+ * @param {Meter} m
+ * @param {string} [sub]
+ * @returns {string}
+ */
+export function gridKey(m, sub) {
+  const s = subFor(m, sub);
+  return s === '8' ? m.key : `${m.key}|${s}`;
+}
 
 /** Positions per measure in 4/4 (2.3 compatibility). */
 export const SLOTS = 8;
@@ -144,6 +219,48 @@ export function combinations(n, k) {
   return out;
 }
 
+/**
+ * Binomial coefficient C(n, k): number of ways of choosing `k` positions
+ * among `n`. Multiplicative formula, exact on integers up to the sizes used
+ * here (C(20, 10) = 184 756).
+ * @param {number} n
+ * @param {number} k
+ * @returns {number}
+ */
+export function binom(n, k) {
+  if (k < 0 || k > n) return 0;
+  k = Math.min(k, n - k);
+  let r = 1;
+  for (let i = 1; i <= k; i++) r = (r * (n - k + i)) / i;
+  return Math.round(r);
+}
+
+/**
+ * The `j`-th combination of `k` positions among `n`, in the order of
+ * {@link combinations}, without listing the others ("unranking"): for each
+ * candidate position in turn, the combinations that take it are counted
+ * (C(remaining, k − 1)); if `j` falls among them the position is taken,
+ * otherwise they are skipped.
+ *
+ * @param {number} n
+ * @param {number} k
+ * @param {number} j From 0 to C(n, k) − 1.
+ * @returns {Array.<number>}
+ * @example
+ * unrank(4, 2, 3) // → [1, 2] (combinations(4, 2)[3])
+ */
+export function unrank(n, k, j) {
+  const out = [];
+  let c = 0;
+  while (out.length < k) {
+    const take = binom(n - c - 1, k - out.length - 1);
+    if (j < take) out.push(c);
+    else j -= take;
+    c++;
+  }
+  return out;
+}
+
 /** Writing of a group of 2 eighths according to the positions played. */
 const PAIR = {
   'x.': [{ d: 'q' }],
@@ -162,28 +279,68 @@ const TRIPLE = {
   xxx: [{ d: '8' }, { d: '8' }, { d: '8' }],
 };
 
+/** Writing of a beat of 4 sixteenths (see the table in the module header). */
+const QUAD = {
+  'x...': [{ d: 'q' }],
+  '.x..': [
+    { d: '16', r: true },
+    { d: '8', dot: true },
+  ],
+  '..x.': [{ d: '8', r: true }, { d: '8' }],
+  '...x': [{ d: '8', dot: true, r: true }, { d: '16' }],
+  'xx..': [{ d: '16' }, { d: '8', dot: true }],
+  'x.x.': [{ d: '8' }, { d: '8' }],
+  'x..x': [{ d: '8', dot: true }, { d: '16' }],
+  '.xx.': [{ d: '16', r: true }, { d: '16' }, { d: '8' }],
+  '.x.x': [{ d: '16', r: true }, { d: '8' }, { d: '16' }],
+  '..xx': [{ d: '8', r: true }, { d: '16' }, { d: '16' }],
+  'xxx.': [{ d: '16' }, { d: '16' }, { d: '8' }],
+  'xx.x': [{ d: '16' }, { d: '8' }, { d: '16' }],
+  'x.xx': [{ d: '8' }, { d: '16' }, { d: '16' }],
+  '.xxx': [{ d: '16', r: true }, { d: '16' }, { d: '16' }, { d: '16' }],
+  xxxx: [{ d: '16' }, { d: '16' }, { d: '16' }, { d: '16' }],
+};
+
+/**
+ * Writing of a beat of eighth-note triplets: the group of 3 eighths, played
+ * in the time of 2 (`tup: 3`), except a lone note on the beat, a plain
+ * quarter note.
+ */
+const TRIPLET = Object.fromEntries(
+  Object.entries(TRIPLE).map(([k, items]) => [
+    k,
+    k === 'x..' ? [{ d: 'q' }] : items.map((it) => ({ ...it, tup: 3 })),
+  ]),
+);
+
+/** Table of the writing of one group, by subdivision and group size. */
+const TABLES = { 16: () => QUAD, 3: () => TRIPLET, 8: (g) => (g === 3 ? TRIPLE : PAIR) };
+
 /**
  * Writes a placement as rhythm line items (see the rules in the module
  * header).
  *
- * @param {Array.<number>} positions Positions played (0 to number of eighths − 1).
+ * @param {Array.<number>} positions Positions played (0 to number of positions − 1).
  * @param {Meter} [m] Time signature (4/4 by default).
+ * @param {string} [sub='8'] Subdivision ({@link Sub}).
  * @returns {module:model~StaffItem[]}
  * @example
  * placementItems([4]) // note on 3: half rest, quarter note, quarter rest
  * // → [{d:'h', r:true}, {d:'q'}, {d:'q', r:true}]
  * placementItems([1], meterOf('6/8')) // → eighth rest, eighth note, eighth rest, dotted quarter rest
+ * placementItems([1], METERS[0], '16') // → 16th rest, dotted eighth, quarter rest, half rest
  */
-export function placementItems(positions, m = METERS[0]) {
+export function placementItems(positions, m = METERS[0], sub = '8') {
   const on = new Set(positions);
+  const table = TABLES[subFor(m, sub)];
   /** One array of items per group, `null` for an empty group. */
   const cells = [];
   let off = 0;
-  m.groups.forEach((g) => {
+  cellsOf(m, sub).forEach((g) => {
     let key = '';
     for (let k = 0; k < g; k++) key += on.has(off + k) ? 'x' : '.';
-    const table = g === 3 ? TRIPLE : PAIR;
-    cells.push(table[key] ? table[key].map((it) => ({ ...it })) : null);
+    const write = table(g)[key];
+    cells.push(write ? write.map((it) => ({ ...it })) : null);
     off += g;
   });
   const dot = m.kind === 'compound';
@@ -205,46 +362,67 @@ export function placementItems(positions, m = METERS[0]) {
 }
 
 /**
- * Groups placements into **series**: a series gathers the placements whose
- * first note is at the same position (they are already consecutive in
- * {@link combinations} order). Special case: with a single note, each
- * placement would be alone in its series; they are all gathered into one.
- *
- * @param {Array.<Array.<number>>} placements
- * @returns {Array.<Array.<Array.<number>>>} List of series, each a list of placements.
+ * A **series** of placements: those whose first note is at the same
+ * position. They are not listed (in 4/4 sixteenths, eight notes give 12 870
+ * measures): each measure is computed when needed by {@link seriesMeasure}.
+ * @typedef {Object} Series
+ * @property {number} start Position of the first note; `-1` with a single
+ *   note per measure, where all the positions form one series.
+ * @property {number} count Number of measures.
  */
-function groupSeries(placements) {
-  if (placements.length && placements[0].length === 1) return [placements];
-  const series = [];
-  placements.forEach((pos) => {
-    const last = series[series.length - 1];
-    if (last && last[0][0] === pos[0]) last.push(pos);
-    else series.push([pos]);
-  });
-  return series;
+
+/**
+ * Exercise series for `notes` notes per measure, by position of the first
+ * note. Special case: with a single note, each placement would be alone in
+ * its series; they are all gathered into one.
+ * @param {number} notes
+ * @param {Meter} [m] Time signature (4/4 by default).
+ * @param {string} [sub='8'] Subdivision.
+ * @returns {Array.<Series>}
+ */
+export function placementSeries(notes, m = METERS[0], sub = '8') {
+  const n = slotsOf(m, sub);
+  if (notes === 1) return [{ start: -1, count: n }];
+  const out = [];
+  for (let p = 0; p <= n - notes; p++) out.push({ start: p, count: binom(n - p - 1, notes - 1) });
+  return out;
 }
 
 /**
- * Exercise series for `notes` notes per measure.
- * @param {number} notes
- * @param {Meter} [m] Time signature (4/4 by default).
- * @returns {Array.<Array.<Array.<number>>>}
+ * The `j`-th measure of a series (in the order of {@link combinations}).
+ * @param {Series} sr
+ * @param {number} notes Notes per measure.
+ * @param {number} j From 0 to `sr.count − 1`.
+ * @param {Meter} [m]
+ * @param {string} [sub='8']
+ * @returns {Array.<number>} Positions played.
  */
-export function placementSeries(notes, m = METERS[0]) {
-  return groupSeries(combinations(slotsOf(m), notes));
+export function seriesMeasure(sr, notes, j, m = METERS[0], sub = '8') {
+  if (sr.start < 0) return [j];
+  const rest = unrank(slotsOf(m, sub) - sr.start - 1, notes - 1, j);
+  return [sr.start, ...rest.map((x) => x + sr.start + 1)];
 }
+
+/**
+ * Whether swing can be played: simple time, in eighths.
+ * @param {Meter} m
+ * @param {string} [sub='8']
+ * @returns {boolean}
+ */
+export const swingOk = (m, sub = '8') => m.kind === 'simple' && subFor(m, sub) === '8';
 
 /**
  * Rhythm line block (ready to draw and play): placements one after another,
  * one measure each. Used by series and random exercises. Swing is kept only
- * in simple time.
+ * in simple time, in eighths.
  * @param {Array.<Array.<number>>} placements
  * @param {{tempo: number, swing: boolean}} play Playback settings.
  * @param {string} id
  * @param {Meter} [m] Time signature (4/4 by default).
+ * @param {string} [sub='8'] Subdivision.
  * @returns {module:model~StaffBlock}
  */
-export function seriesBlock(placements, play, id, m = METERS[0]) {
+export function seriesBlock(placements, play, id, m = METERS[0], sub = '8') {
   return {
     id,
     type: 'staff',
@@ -252,54 +430,70 @@ export function seriesBlock(placements, play, id, m = METERS[0]) {
     time: m.time,
     groups: m.groups.slice(),
     tempo: play.tempo,
-    swing: play.swing && m.kind === 'simple',
+    swing: swingOk(m, sub) && play.swing,
     justify: true, // last line stretched like the others (even reading)
-    items: placements.flatMap((pos) => placementItems(pos, m)),
+    items: placements.flatMap((pos) => placementItems(pos, m, sub)),
   };
 }
 
 /** Glyphs (Unicode, music font) of rests, by duration. */
-const REST_GLYPH = { h: '\u{1D13C}', q: '\u{1D13D}', 8: '\u{1D13E}' };
+const REST_GLYPH = { h: '\u{1D13C}', q: '\u{1D13D}', 8: '\u{1D13E}', 16: '\u{1D13F}' };
 
 /** Eighth note glyph. */
 export const EIGHTH_GLYPH = '\u{1D160}';
 
+/** Sixteenth note glyph. */
+const SIXTEENTH_GLYPH = '\u{1D161}';
+
 /**
- * Start of a note in notation: the rests before it, then an eighth note.
- * Used as the title of series and for the generator's position choices.
+ * Start of a note in notation: the rests before it, then an eighth note (a
+ * sixteenth in sixteenths, an eighth with a small 3 inside a triplet). Used as the title of series and for the
+ * generator's position choices.
  *
  * @example
  * startGlyphs(3) // 2 &, in 4/4: quarter rest, eighth rest, eighth note
  * @param {number} pos
  * @param {Meter} [m]
+ * @param {string} [sub='8']
  * @returns {string}
  */
-export function startGlyphs(pos, m = METERS[0]) {
-  const items = placementItems([pos], m);
+export function startGlyphs(pos, m = METERS[0], sub = '8') {
+  const items = placementItems([pos], m, sub);
   let out = '';
   for (const it of items) {
-    if (!it.r) break;
+    if (!it.r) {
+      // A note inside a triplet gets a small 3, else "beat 1, 3rd triplet
+      // eighth" (quarter rest, eighth) would read like "beat 2".
+      return out + (subFor(m, sub) === '16' ? SIXTEENTH_GLYPH : EIGHTH_GLYPH) + (it.tup ? '\u00B3' : '');
+    }
     out += REST_GLYPH[it.d] + (it.dot ? '.' : '');
   }
-  return out + EIGHTH_GLYPH;
+  return out;
 }
 
 /**
- * Position said in words (screen readers): "2 and" in simple time,
- * "beat 2, 3rd eighth" otherwise.
+ * Position said in words (screen readers and series titles): "2 and" in
+ * simple time, "beat 2, 3rd eighth" otherwise, "beat 2, 2nd sixteenth" or
+ * "beat 2, 3rd triplet eighth" in sixteenths or triplets.
  * @param {number} pos
  * @param {Meter} [m]
+ * @param {string} [sub='8']
  * @returns {string}
  */
-export function startLabel(pos, m = METERS[0]) {
+export function startLabel(pos, m = METERS[0], sub = '8') {
+  const s = subFor(m, sub);
+  const cells = cellsOf(m, s);
   let off = 0;
-  for (let g = 0; g < m.groups.length; g++) {
+  for (let g = 0; g < cells.length; g++) {
     const k = pos - off;
-    if (k < m.groups[g]) {
-      if (m.kind === 'simple') return k ? t('count.and', { n: g + 1 }) : `${g + 1}`;
-      return k ? t('count.beatEighth', { n: g + 1, k: k + 1 }) : t('count.beat', { n: g + 1 });
+    if (k < cells[g]) {
+      const n = g + 1;
+      if (!k) return m.kind === 'simple' ? `${n}` : t('count.beat', { n });
+      if (s === '16') return k === 2 ? t('count.and', { n }) : t('count.beatSixteenth', { n, k: k + 1 });
+      if (s === '3') return t('count.beatTriplet', { n, k: k + 1 });
+      return m.kind === 'simple' ? t('count.and', { n }) : t('count.beatEighth', { n, k: k + 1 });
     }
-    off += m.groups[g];
+    off += cells[g];
   }
   return String(pos + 1);
 }

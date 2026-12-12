@@ -255,6 +255,27 @@
   background: var(--accent-soft);
   color: var(--accent);
 }
+/* Sixteenths and triplets (2.36): one row per beat, numbered. */
+.starts-beats {
+  grid-template-columns: 18px repeat(var(--per), minmax(0, 1fr));
+  align-items: center;
+}
+.starts-beats button {
+  font-size: 20px;
+}
+.starts-beat {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+  text-align: center;
+}
+.drill-more {
+  display: block;
+  margin: 4px auto 6px;
+}
+.drill-more[hidden] {
+  display: none;
+}
 .opt .hint {
   margin: 0 0 10px;
   font-size: 13px;

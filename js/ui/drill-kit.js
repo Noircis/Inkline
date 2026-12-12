@@ -12,16 +12,9 @@
 import { t } from '../i18n.js';
 import { esc } from '../util.js';
 import { getMeta, setMeta, DRILL_DEFAULTS } from '../storage.js';
-import { METERS } from '../placements.js';
+import { METERS, SUBS, subOk, subFor, swingOk } from '../placements.js';
 import * as audio from '../audio.js';
 import { metroButton } from './common.js';
-
-/** Subdivisions offered (only eighth notes are available for now). */
-export const SUBDIVISIONS = [
-  { key: '8', ready: true },
-  { key: '16', ready: false },
-  { key: '3', ready: false },
-];
 
 /**
  * Header shared by the practice screens.
@@ -91,14 +84,33 @@ export function meterChips(selected) {
 }
 
 /**
- * Subdivision picker (eighth notes only for now).
+ * Subdivision picker (2.36): eighths, sixteenths, triplets. Sixteenths and
+ * triplets are greyed out outside simple time.
+ * @param {module:placements~Meter} m
+ * @param {string} sub Subdivision chosen (the one used is {@link module:placements.subFor|subFor}).
  * @returns {string}
  */
-export function subdivisionSeg() {
-  return `<div class="seg seg-sm" role="radiogroup" aria-label="${esc(t('train.subdivision'))}">${SUBDIVISIONS.map(
-    (d) =>
-      `<button type="button" role="radio" aria-checked="${d.key === '8'}"${d.ready ? '' : ' disabled'}>${esc(t('sub.' + d.key))}${d.ready ? '' : `<small>${esc(t('sub.soon'))}</small>`}</button>`,
+export function subdivisionSeg(m, sub) {
+  const cur = subFor(m, sub);
+  return `<div class="seg seg-sm" role="radiogroup" aria-label="${esc(t('train.subdivision'))}">${SUBS.map(
+    (k) => {
+      const off = subOk(m, k) ? '' : ` disabled title="${esc(t('train.simpleOnly'))}"`;
+      return `<button type="button" role="radio" data-sub="${k}" aria-checked="${k === cur}"${off}>${esc(t('sub.' + k))}</button>`;
+    },
   ).join('')}</div>`;
+}
+
+/**
+ * Swing button: greyed out outside simple time and in sixteenths or
+ * triplets.
+ * @param {module:placements~Meter} m
+ * @param {string} sub
+ * @returns {string}
+ */
+export function swingToggle(m, sub) {
+  const ok = swingOk(m, sub);
+  const why = m.kind === 'simple' ? t('train.eighthsOnly') : t('train.simpleOnly');
+  return toggle('swing', 'Swing', settings().swing, !ok, why);
 }
 
 /**
@@ -107,10 +119,11 @@ export function subdivisionSeg() {
  * @param {string} label
  * @param {boolean} on
  * @param {boolean} [disabled=false]
+ * @param {string} [why] Why it is disabled (tooltip).
  * @returns {string}
  */
-export const toggle = (key, label, on, disabled = false) =>
-  `<button type="button" class="chip" data-opt="${key}" aria-pressed="${on && !disabled}"${disabled ? ` disabled title="${esc(t('train.simpleOnly'))}"` : ''}>${esc(label)}</button>`;
+export const toggle = (key, label, on, disabled = false, why = t('train.simpleOnly')) =>
+  `<button type="button" class="chip" data-opt="${key}" aria-pressed="${on && !disabled}"${disabled ? ` disabled title="${esc(why)}"` : ''}>${esc(label)}</button>`;
 
 /**
  * Tempo field (quarter note = …).

@@ -82,7 +82,7 @@ js/
   folders.js          folders and categories: model, selection, counters, deletion
   search.js           search (titles, texts, chords) and sort
   folding.js          collapsed display rule for long blocks
-  placements.js       rhythm practice: time signatures, writing placements, series
+  placements.js       rhythm practice: time signatures, subdivisions, writing placements, series
   analysis.js         harmonic analysis of charts: degrees, writing styles, links, key areas
   auto-analysis.js    proposed analysis of a chart (rules: keys, degrees, dominants, ii-V, blues)
   ear.js              ear training: intervals, settings, adaptive draw, results

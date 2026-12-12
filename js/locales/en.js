@@ -112,6 +112,8 @@ export default {
     and: '{n} and',
     beat: 'beat {n}',
     beatEighth: 'beat {n}, eighth {k}',
+    beatSixteenth: 'beat {n}, sixteenth {k}',
+    beatTriplet: 'beat {n}, triplet eighth {k}',
   },
   dur: {
     16: 'Sixteenth note',
@@ -1064,7 +1066,6 @@ export default {
     16: 'Sixteenths',
     3: 'Triplets',
     8: 'Eighths',
-    soon: 'soon',
   },
   tr: {
     ask: 'Switch from “{from}” to “{to}”. Notes already written:',
@@ -1088,9 +1089,11 @@ export default {
     beatsLabel: 'Metronome beats',
     collapseAll: 'Collapse all',
     countIn: 'Count-in',
+    eighthsOnly: 'Eighths only',
     exercises: 'Random exercises',
     exercisesHint: '1, 2 or 4 bars to read, drawn at random from your settings',
     expandAll: 'Expand all',
+    more: 'Show more ({n}/{total})',
     metronome: 'Metronome',
     mute: 'Mute rhythm',
     notesPerBar: 'Notes per bar',

@@ -21,8 +21,17 @@ import { esc } from '../util.js';
 import { getMeta, setMeta, GEN_DEFAULTS } from '../storage.js';
 import { staffSvg } from '../render-staff.js';
 import { staffWidth, staffFormat } from './staff-size.js';
-import { seriesBlock, meterOf, slotsOf, startGlyphs, startLabel } from '../placements.js';
-import { generateExercise, candidates, newSeed } from '../exercise.js';
+import {
+  seriesBlock,
+  meterOf,
+  slotsOf,
+  subFor,
+  swingOk,
+  gridKey,
+  startGlyphs,
+  startLabel,
+} from '../placements.js';
+import { generateExercise, countMeasures, newSeed } from '../exercise.js';
 import * as audio from '../audio.js';
 import { registerScreen, goChild, backToList } from './nav.js';
 import { hideAllPalettes } from './blocks.js';
@@ -34,6 +43,7 @@ import {
   playOptions,
   meterChips,
   subdivisionSeg,
+  swingToggle,
   toggle,
   tempoField,
   metronomeControls,
@@ -63,12 +73,45 @@ function updateGen(patch) {
 }
 
 /**
- * Allowed positions for the first note (all by default).
- * @param {module:placements~Meter} m
+ * Time signature and subdivision of the exercise (the subdivision used:
+ * eighths where the chosen one is not offered).
+ * @returns {{m: module:placements~Meter, sub: module:placements~Sub}}
+ */
+function grid() {
+  const m = meterOf(gen().meter);
+  return { m, sub: subFor(m, gen().sub) };
+}
+
+/**
+ * Allowed positions for the first note (all by default), for the current
+ * time signature and subdivision.
  * @returns {Array.<number>}
  */
-function startsFor(m) {
-  return gen().starts[m.key] || Array.from({ length: slotsOf(m) }, (_, i) => i);
+function startsFor() {
+  const { m, sub } = grid();
+  return gen().starts[gridKey(m, sub)] || Array.from({ length: slotsOf(m, sub) }, (_, i) => i);
+}
+
+/**
+ * First note buttons. In sixteenths and triplets, one row per beat, numbered,
+ * so that 16 or 20 positions stay readable.
+ * @param {module:placements~Meter} m
+ * @param {module:placements~Sub} sub
+ * @returns {string}
+ */
+function startButtons(m, sub) {
+  const starts = new Set(startsFor());
+  const button = (p) =>
+    `<button type="button" data-start="${p}" aria-pressed="${starts.has(p)}" aria-label="${esc(t('train.startOn', { pos: startLabel(p, m, sub) }))}"><span class="mus" aria-hidden="true">${startGlyphs(p, m, sub)}</span></button>`;
+  const n = slotsOf(m, sub);
+  if (sub === '8')
+    return `<div class="starts" role="group" aria-label="${esc(t('ex.firstNoteLabel'))}">${Array.from({ length: n }, (_, p) => button(p)).join('')}</div>`;
+  const per = n / m.groups.length;
+  const rows = m.groups.map(
+    (_, g) =>
+      `<span class="starts-beat" aria-hidden="true">${g + 1}</span>${Array.from({ length: per }, (_, k) => button(g * per + k)).join('')}`,
+  );
+  return `<div class="starts starts-beats" style="--per:${per}" role="group" aria-label="${esc(t('ex.firstNoteLabel'))}">${rows.join('')}</div>`;
 }
 
 /**
@@ -88,18 +131,13 @@ const stepper = (key, label, value) =>
  * @returns {string}
  */
 function genHtml(g, m) {
-  const starts = new Set(startsFor(m));
+  const { sub } = grid();
   const lengths = [1, 2, 4]
     .map(
       (n) =>
         `<button type="button" role="radio" data-len="${n}" aria-checked="${n === g.measures}">${esc(t('train.bars', { n }))}</button>`,
     )
     .join('');
-  const firsts = Array.from(
-    { length: slotsOf(m) },
-    (_, p) =>
-      `<button type="button" data-start="${p}" aria-pressed="${starts.has(p)}" aria-label="Sur ${esc(startLabel(p, m))}"><span class="mus" aria-hidden="true">${startGlyphs(p, m)}</span></button>`,
-  ).join('');
   return `${header(t('home.training'), t('ex.title'))}
   <section class="opt">
     <h2 class="eyebrow">${esc(t('staff.time'))}</h2>
@@ -108,12 +146,12 @@ function genHtml(g, m) {
     <div class="seg seg-sm" role="radiogroup" aria-label="${esc(t('ex.length'))}">${lengths}</div>
     <h2 class="eyebrow">${esc(t('train.notesPerBar'))}</h2>
     <div class="drill-row gen-range"><span class="drill-lbl">${esc(t('ex.from'))}</span>${stepper('min', t('ex.atLeast'), g.min)}<span class="drill-lbl">${esc(t('ex.to'))}</span>${stepper('max', t('ex.atMost'), g.max)}</div>
+    <h2 class="eyebrow">${esc(t('train.subdivision'))}</h2>
+    ${subdivisionSeg(m, g.sub)}
     <h2 class="eyebrow">${esc(t('ex.firstNote'))}</h2>
-    <div class="starts" role="group" aria-label="${esc(t('ex.firstNoteLabel'))}">${firsts}</div>
+    ${startButtons(m, sub)}
     <p class="hint" id="startsHint" hidden>${esc(t('ex.keepOne'))}</p>
     <p class="hint" id="fewHint" hidden></p>
-    <h2 class="eyebrow">${esc(t('train.subdivision'))}</h2>
-    ${subdivisionSeg()}
     <button type="button" class="btn primary wide" id="genGo">${esc(t('ex.generate'))}</button>
   </section>`;
 }
@@ -146,11 +184,18 @@ function renderGen() {
   app.innerHTML = genHtml(gen(), m);
   app.querySelector('#back').addEventListener('click', backToList);
   const on = (sel, fn) => app.querySelectorAll(sel).forEach((b) => b.addEventListener('click', () => fn(b)));
+  /** Keeps "from" and "to" within the positions of a new grid. */
+  const clamp = (n) => {
+    const min = Math.min(gen().min, n);
+    return { min, max: Math.max(min, Math.min(gen().max, n)) };
+  };
   on('[data-meter]', (b) => {
     const nm = meterOf(b.dataset.meter);
-    const n = slotsOf(nm);
-    const min = Math.min(gen().min, n);
-    updateGen({ meter: nm.key, min, max: Math.max(min, Math.min(gen().max, n)) });
+    updateGen({ meter: nm.key, ...clamp(slotsOf(nm, gen().sub)) });
+    renderGen();
+  });
+  on('[data-sub]', (b) => {
+    updateGen({ sub: b.dataset.sub, ...clamp(slotsOf(m, b.dataset.sub)) });
     renderGen();
   });
   on('[data-len]', (b) => {
@@ -159,7 +204,7 @@ function renderGen() {
     app.querySelectorAll('[data-len]').forEach((x) => x.setAttribute('aria-checked', String(x === b)));
   });
   on('[data-step]', (b) => {
-    const r = steppedRange(gen(), b.dataset.step, Number(b.dataset.d), slotsOf(m));
+    const r = steppedRange(gen(), b.dataset.step, Number(b.dataset.d), slotsOf(m, grid().sub));
     updateGen(r);
     updateFewHint();
     app.querySelector('#v_min').textContent = String(r.min);
@@ -167,12 +212,12 @@ function renderGen() {
   });
   on('[data-start]', (b) => {
     const p = Number(b.dataset.start);
-    const set = new Set(startsFor(m));
+    const set = new Set(startsFor());
     if (set.has(p)) set.delete(p);
     else set.add(p);
     /** @type {HTMLElement} */ (app.querySelector('#startsHint')).hidden = set.size > 0;
     if (!set.size) return; // at least one first note stays
-    updateGen({ starts: { ...gen().starts, [m.key]: [...set].sort((x, y) => x - y) } });
+    updateGen({ starts: { ...gen().starts, [gridKey(m, grid().sub)]: [...set].sort((x, y) => x - y) } });
     updateFewHint();
     b.setAttribute('aria-pressed', String(set.has(p)));
   });
@@ -191,8 +236,8 @@ registerScreen('gen', renderGen);
  */
 function exerciseSettings() {
   const g = gen();
-  const m = meterOf(g.meter);
-  return { meter: m, measures: g.measures, min: g.min, max: g.max, starts: startsFor(m), seed: g.seed };
+  const { m, sub } = grid();
+  return { meter: m, sub, measures: g.measures, min: g.min, max: g.max, starts: startsFor(), seed: g.seed };
 }
 
 /**
@@ -203,7 +248,7 @@ function updateFewHint() {
   const el = /** @type {HTMLElement} */ (app.querySelector('#fewHint'));
   if (!el) return;
   const s = exerciseSettings();
-  const n = candidates(s).length;
+  const n = countMeasures(s);
   el.hidden = n >= s.measures;
   el.textContent = n === 1 ? t('ex.onlyOne') : t('ex.onlyN', { n });
 }
@@ -217,7 +262,7 @@ let block = null;
  */
 function buildBlock() {
   const s = exerciseSettings();
-  return seriesBlock(generateExercise(s), settings(), PLAY_ID, s.meter);
+  return seriesBlock(generateExercise(s), settings(), PLAY_ID, s.meter, s.sub);
 }
 
 /**
@@ -228,17 +273,17 @@ function renderGenPlay() {
   hideAllPalettes();
   const g = gen();
   const s = settings();
-  const m = meterOf(g.meter);
+  const { m, sub } = grid();
   block = buildBlock();
   const range = g.min === g.max ? `${g.min}` : t('ex.range', { a: g.min, b: g.max });
   app.innerHTML = `${header(t('ex.settings'), t('ex.number', { n: g.seed }), `<button type="button" class="btn icon-btn" id="reroll" aria-label="${esc(t('ex.new'))}">&#8635;</button>`)}
-  <p class="gen-info">${esc(m.label)} · ${esc(t('train.bars', { n: g.measures }))} · ${esc(t('ex.notesPerBar', { r: range, n: g.max }))}</p>
+  <p class="gen-info">${esc(sub === '8' ? m.label : `${m.label} · ${t('sub.' + sub)}`)} · ${esc(t('train.bars', { n: g.measures }))} · ${esc(t('ex.notesPerBar', { r: range, n: g.max }))}</p>
   <div class="gen-staff" id="genStaff"></div>
   <div class="transport">
     <div class="metro-panel" id="metroPanel" hidden>${metronomeControls(m)}</div>
     <div class="transport-bar">
       <button type="button" class="btn" data-tempo="-5" aria-label="${esc(t('ex.slower'))}">&minus;</button>${tempoField(s.tempo)}<button type="button" class="btn" data-tempo="5" aria-label="${esc(t('ex.faster'))}">+</button>
-      ${toggle('swing', 'Swing', s.swing, m.kind !== 'simple')}
+      ${swingToggle(m, sub)}
       ${toggle('loop', t('play.loop'), s.loop)}
       <button type="button" class="btn icon-btn" id="metroBtn" aria-expanded="false" aria-controls="metroPanel" aria-label="${esc(t('train.metronome'))}">&#9881;</button>
     </div>
@@ -252,7 +297,7 @@ function renderGenPlay() {
   });
   bindPlayControls(app, m, () => {
     block.tempo = settings().tempo;
-    block.swing = settings().swing && m.kind === 'simple';
+    block.swing = settings().swing && swingOk(m, sub);
   });
   app.querySelectorAll('[data-tempo]').forEach((b) =>
     b.addEventListener('click', () => {

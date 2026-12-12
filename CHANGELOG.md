@@ -4,6 +4,22 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.36.0] - 2026-12-12
+
+### Added
+
+- **Sixteenths and triplets** in Practice › Placements and in the random exercises: the "Subdivision" choice is no longer greyed out. In 2/4, 3/4, 4/4 and 5/4, a measure can be split into sixteenths (4 positions per beat, up to 16 notes per bar in 4/4) or into eighth-note triplets (3 per beat). Compound and odd meters stay in eighths; the choice comes back when going back to simple time.
+  - Same writing rules as for eighths: a note lasts until the next one without crossing the beat, two empty beats make a half rest. A beat of sixteenths is written as players read it (sixteenth rest and dotted eighth, dotted eighth and sixteenth…); a beat of triplets as an eighth-note triplet, except a lone note on the beat, a plain quarter.
+  - Random exercises: the first notes are chosen on one row per beat, and remembered for each subdivision. The settings sit right above them.
+  - Swing is greyed out in sixteenths and triplets.
+- Placements: a section shows its measures **48 at a time**, with "Show more" (in 4/4 sixteenths, eight notes give 12 870 measures).
+
+### Technical
+
+- `placements`: `SUBS`, `subOk`, `subFor`, `swingOk`, `gridKey`; `slotsOf`, `placementItems`, `seriesBlock`, `startGlyphs` and `startLabel` take the subdivision. `placementSeries` returns `{ start, count }` and `seriesMeasure` computes the `j`-th measure (`binom`, `unrank`): the measures are no longer listed.
+- `exercise`: measures counted and drawn by rank (`measureClasses`, `countMeasures`; `candidates` removed), up to 2^20 in 5/4 sixteenths. Same draws as before for the same number in eighths (checked against the old version).
+- Settings: `drill.sub`, `gen.sub`; first notes stored per `gridKey` (`'4/4|16'`).
+
 ## [2.35.2] - 2026-12-12
 
 ### Changed
