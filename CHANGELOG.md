@@ -4,6 +4,21 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.34.0] - 2026-12-12
+
+### Added
+
+- **Update available**: a banner at the top of the app when a new version has been downloaded in the background. "Reload" opens the new version; ✕ hides the banner (the new version then comes at the next opening). The app looks for a new version when it starts and each time it comes back to the foreground.
+
+### Changed
+
+- **Chord mode, Edit mode**: no note is added to a chord there any more. A tap on a note of a chord picks it (drawn in blue, the chord staying highlighted); it follows the finger, and ♯ ♭ ♮ and ⌫ act on it alone. A tap where there is no note adds nothing. To add notes, go back to Write.
+
+### Technical
+
+- `noteheads`: `headNear`, `toggleHeadAccidental`. `state.head`, `shared.selectedHead`; `render-staff` draws the picked head (`selHead`, class `hpick`).
+- New `ui/update.js`: service worker registration, `controllerchange` (only when a worker already controlled the page), `reg.update()` on `visibilitychange`.
+
 ## [2.33.2] - 2026-12-12
 
 ### Fixed

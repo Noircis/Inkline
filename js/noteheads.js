@@ -218,6 +218,47 @@ export function moveHead(it, from, to) {
 }
 
 /**
+ * The note of an item nearest to a tapped position, within one step (2.34: picking a note of a
+ * chord in Edit mode).
+ * @param {module:model~StaffItem} it
+ * @param {number} s Position tapped.
+ * @returns {?Head} `null`: no note close enough.
+ */
+export function headNear(it, s) {
+  let best = null;
+  for (const h of headsOf(it))
+    if (Math.abs(h.s - s) <= 1 && (!best || Math.abs(h.s - s) < Math.abs(best.s - s))) best = h;
+  return best;
+}
+
+/**
+ * Sets, or removes if it is already there, the accidental of one note of an item (2.34).
+ * @param {module:model~StaffItem} it
+ * @param {number} s Position of the note.
+ * @param {number} a Accidental.
+ * @returns {boolean} A note was there.
+ */
+export function toggleHeadAccidental(it, s, a) {
+  if (it.r) return false;
+  if (it.s === s) {
+    if (it.a === a) delete it.a;
+    else it.a = a;
+    return true;
+  }
+  const x = Array.isArray(it.x) ? it.x : [];
+  const k = x.findIndex((h) => h.s === s);
+  if (k < 0) return false;
+  setExtras(
+    it,
+    x.map((h, j) => {
+      if (j !== k) return h;
+      return h.a === a ? { s: h.s } : { s: h.s, a };
+    }),
+  );
+  return true;
+}
+
+/**
  * Moves every note of an item so that its own note lands on `s`. The whole chord keeps its shape;
  * the move is shortened if a note would leave the staff.
  * @param {module:model~StaffItem} it

@@ -59,6 +59,13 @@ svg .it.sel .s {
 svg .it.sel .h {
   stroke: var(--sel);
 }
+/* Chord, Edit mode (2.34): the picked note stands out from the rest of the selected chord. */
+svg .it.sel .f.hpick {
+  fill: var(--accent);
+}
+svg .it.sel .h.hpick {
+  stroke: var(--accent);
+}
 svg .it.play .f,
 svg .it.play .chord {
   fill: var(--accent);

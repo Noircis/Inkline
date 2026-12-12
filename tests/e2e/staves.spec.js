@@ -24,7 +24,7 @@ async function storedBlock(page) {
   return notes[0].blocks.find((b) => b.type === 'staff');
 }
 
-test('chord mode: stack, remove, undo, write on; Edit mode too', async ({ page }) => {
+test('chord mode: stack, remove, undo, write on; Edit mode adds nothing', async ({ page }) => {
   const errors = collectErrors(page);
   await tapStaff(page, { t: 'append', s: 0 });
   await pal(page, '[data-act=stack]');
@@ -45,18 +45,14 @@ test('chord mode: stack, remove, undo, write on; Edit mode too', async ({ page }
   expect(st.items).toBe('q q');
   expect(st.chords).toEqual([[0, 4, 7], null]);
 
-  // Edit mode: the selected note gets the stacked note.
+  // Edit mode (2.34): no note is added to a chord there, a tap only picks one.
   await pal(page, '[data-mode=edit]'); // selects the note before the cursor
   expect((await staffState(page)).sel).toBe(1);
   await pal(page, '[data-act=stack]');
   await tapStaff(page, { t: 'item', i: 1, s: 6 });
   st = await staffState(page);
-  expect(st.chords).toEqual([
-    [0, 4, 7],
-    [2, 6],
-  ]);
-  await expect(page.locator('#palInfo')).toContainText('Accord');
-
+  expect(st.chords).toEqual([[0, 4, 7], null]);
+  await expect(page.locator('#palInfo')).toContainText('touche une note');
   const b = await storedBlock(page);
   expect(b.items[0].x).toEqual([{ s: 4 }, { s: 7 }]);
   await page.click('.block.active [data-play]');
@@ -95,6 +91,43 @@ test('chord mode: the note just added follows the finger, the rest of the chord 
   const b = await storedBlock(page);
   expect(b.items[0].s).toBe(0);
   expect(b.items[0].x).toBeUndefined();
+  expect(errors).toEqual([]);
+});
+
+test('chord mode, Edit mode: pick a note of the chord, drag it, accidental, delete it', async ({ page }) => {
+  const errors = collectErrors(page);
+  await tapStaff(page, { t: 'append', s: 0 });
+  await pal(page, '[data-act=stack]');
+  await tapStaff(page, { t: 'append', s: 4 });
+  await tapStaff(page, { t: 'append', s: 7 });
+  await pal(page, '[data-mode=edit]');
+  await expect(page.locator('#palette [data-act=stack]')).toHaveAttribute('aria-pressed', 'true');
+  // Another note is selected: a tap on the chord selects it and picks the
+  // note touched (4), drawn apart; then it is dragged to 5.
+  await tapStaff(page, { t: 'item', i: 0, s: 4 });
+  expect((await staffState(page)).sel).toBe(0);
+  await expect(page.locator('.block.active .hpick')).toHaveCount(1);
+  await dragStaff(page, { t: 'item', i: 0, s: 4 }, [5]);
+  expect((await staffState(page)).chords).toEqual([[0, 5, 7]]);
+  // One undo for the drag.
+  await pal(page, '[data-act=undo]');
+  expect((await staffState(page)).chords).toEqual([[0, 4, 7]]);
+  // A sharp on the picked note only.
+  await tapStaff(page, { t: 'item', i: 0, s: 7 });
+  await pal(page, '[data-acc="1"]');
+  await expect(page.locator('#palette [data-acc="1"]')).toHaveAttribute('aria-pressed', 'true');
+  let b = await storedBlock(page);
+  expect(b.items[0]).toMatchObject({ s: 0, x: [{ s: 4 }, { s: 7, a: 1 }] });
+  expect(b.items[0].a).toBeUndefined();
+  // ⌫ removes the picked note only.
+  await pal(page, '[data-act=del]');
+  expect((await staffState(page)).chords).toEqual([[0, 4]]);
+  expect((await staffState(page)).items).toBe('q');
+  // A tap where there is no note adds nothing.
+  await tapStaff(page, { t: 'item', i: 0, s: 9 });
+  expect((await staffState(page)).chords).toEqual([[0, 4]]);
+  b = await storedBlock(page);
+  expect(b.items[0].x).toEqual([{ s: 4 }]);
   expect(errors).toEqual([]);
 });
 

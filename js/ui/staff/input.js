@@ -49,7 +49,7 @@ import {
 import { closeChord } from './chord.js';
 import { openPartMenu } from './part-menu.js';
 import { partView } from '../../parts.js';
-import { toggleHead, moveHeads, moveHead, copyHeads, headsOf } from '../../noteheads.js';
+import { toggleHead, moveHeads, moveHead, copyHeads, headsOf, headNear } from '../../noteheads.js';
 import { drawnScale, staffFormat } from '../staff-size.js';
 
 /** Width (px) of the clef zone, at the start of each line: a tap there opens the staff menu. */
@@ -181,6 +181,31 @@ function hitTest(block, wrap, cx, cy) {
 }
 
 /**
+ * Chord mode, Edit mode (2.34): a tap picks a note of a chord (no note is
+ * added or removed there), selecting the chord if it was not.
+ * @param {module:model~StaffBlock} b The staff being edited.
+ * @param {ReturnType<hitTest>} ht
+ * @returns {?number} Position of the note picked, `null` otherwise.
+ */
+function pickHead(b, ht) {
+  if (ht.hit < 0) return null;
+  const h = chainStart(b.items, ht.hit);
+  const was = state.sel;
+  state.sel = h;
+  state.head = null;
+  const it = b.items[h];
+  const head = it.r || ht.L.rh ? null : headNear(it, stepFromY(ht.g, ht.y));
+  if (!head) {
+    if (was === h && !it.r && !ht.L.rh) flash(t('hint.stackPick'));
+    audio.previewItem(b, h);
+    return null;
+  }
+  state.head = head.s;
+  audio.previewItem(b, h);
+  return head.s;
+}
+
+/**
  * Chord mode (2.17): a tap adds a note at the tapped pitch to the target note
  * (every piece of it, when it is split at a barline), or removes the note
  * already there. A tap on another note makes it the target.
@@ -231,12 +256,15 @@ function stackTap(n, b, ht) {
  * @returns {{drag: ?Object, consumed: boolean}}
  */
 function stackGesture(n, block, b, ht) {
-  const s = stackTap(n, b, ht);
+  const edit = state.mode === 'edit';
+  const s = edit ? pickHead(b, ht) : stackTap(n, b, ht);
   hooks.redraw(block.id);
   if (s == null) return { drag: null, consumed: true };
+  // Edit mode: the note picked moves (one undo for the gesture).
+  if (edit) pushSnapshot(n);
   const h = targetIndex(b);
   return {
-    drag: { h, head: true, g: ht.g, top: ht.top, zoom: ht.zoom, s, start: s, fresh: true },
+    drag: { h, head: true, g: ht.g, top: ht.top, zoom: ht.zoom, s, start: s, fresh: !edit },
     consumed: true,
   };
 }
@@ -289,7 +317,8 @@ function staffTap(n, block, e) {
   clampCursor(b);
 
   if (state.input.stack) {
-    stackTap(n, b, ht);
+    if (state.mode === 'edit') pickHead(b, ht);
+    else stackTap(n, b, ht);
   } else if (state.mode === 'write') {
     if (inInsert) {
       insertNote(n, b, L, g, y, state.cursor);
@@ -544,6 +573,7 @@ export function bindStaffInput(n, block, wrap) {
         moved = moveHead(b.items[i], drag.s, s) || moved;
       if (!moved) return false;
       drag.s = s;
+      if (state.mode === 'edit') state.head = s;
       hooks.redraw(block.id);
       return true;
     }
@@ -597,6 +627,7 @@ export function setMode(mode) {
   if (!a || state.mode === mode) return;
   const { b } = a;
   closeChord();
+  state.head = null;
   if (mode === 'edit') {
     const i = insertIndex(b) - 1;
     state.sel = i >= 0 ? chainStart(b.items, i) : null;

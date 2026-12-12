@@ -66,6 +66,11 @@ export default {
     on: 'Clic pendant l’écoute',
     title: 'Métronome du bloc',
   },
+  update: {
+    available: 'Mise à jour disponible',
+    dismiss: 'Masquer',
+    reload: 'Recharger',
+  },
   common: {
     add: 'Ajouter',
     close: 'Fermer',
@@ -176,7 +181,8 @@ export default {
     restMode: 'Mode silence ({rest}) · touche la zone bleue',
     restSelected: 'Silence sélectionné',
     stack: 'Accord · touche la portée pour ajouter ou retirer une note à la note avant le curseur',
-    stackEdit: 'Accord · touche la portée pour ajouter ou retirer une note à la note sélectionnée',
+    stackEdit: 'Accord · touche une note pour la choisir',
+    stackPick: 'Mode Modifier : touche une note de l’accord',
     stackFull: 'Six notes au plus dans un accord',
     stackLast: 'La dernière note d’un accord reste',
     stackRest: 'Un silence ne prend pas d’accord',

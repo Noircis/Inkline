@@ -47,6 +47,8 @@ import { scheduleSave } from '../storage.js';
  *   selected note).
  * @property {number|null} cursor Write mode: index of the item before which
  *   the next note will be inserted; `null` = at the end of the staff.
+ * @property {?number} head Edit mode, chord mode (2.34): position of the note of
+ *   the selected chord that is picked (see `shared.selectedHead`); `null`: none.
  * @property {number} part Staff being edited in the active block (2.17), 0 for
  *   the first. `sel` and `cursor` are indices in that staff.
  * @property {number|null} playIdx Item or measure being played.
@@ -67,6 +69,7 @@ export const state = {
   sel: null,
   mode: 'write',
   cursor: null,
+  head: null,
   part: 0,
   playIdx: null,
   playAt: [],

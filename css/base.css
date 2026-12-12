@@ -212,3 +212,41 @@ button {
   border-color: var(--danger);
   color: var(--surface);
 }
+
+/* Update available (2.34): a banner at the top of the app. */
+.update-bar {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100vw - 24px);
+  padding: 8px 8px 8px 14px;
+  border-radius: 14px;
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  font-weight: 600;
+}
+.update-bar span {
+  white-space: nowrap;
+}
+.update-bar[hidden] {
+  display: none;
+}
+.update-bar .btn {
+  min-height: 36px;
+  padding: 0 14px;
+}
+.update-x {
+  min-width: 36px;
+  min-height: 36px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}

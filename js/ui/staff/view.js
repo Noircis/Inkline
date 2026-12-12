@@ -28,7 +28,7 @@ import { clickButton } from '../block-click.js';
 import { clickPlayOptions } from '../../block-click.js';
 import { setActive } from '../blocks.js';
 import { isFolded, applyFold, guardFoldedTaps, FOLD_PREVIEW_LINES } from '../fold.js';
-import { hooks, staffUi, clampCursor, flash, activePart, refitAll } from './shared.js';
+import { hooks, staffUi, clampCursor, flash, activePart, refitAll, selectedHead } from './shared.js';
 import { bindStaffInput, dragZonesHtml } from './input.js';
 import { addStaffTo, openPartMenu } from './part-menu.js';
 import { bindMeasureSelect, staffTarget, refreshMeasureSelect } from '../measure-select.js';
@@ -314,6 +314,7 @@ export function redrawStaff(id) {
         isAct && !write && state.sel != null && view.items[state.sel]
           ? chainEnd(view.items, state.sel)
           : null,
+      selHead: isAct && !write ? selectedHead(view) : null,
       play: audio.isPlaying(id) ? state.playAt : null,
       cursor: write,
       insertAt: write ? state.cursor : null,

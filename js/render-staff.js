@@ -223,6 +223,7 @@ function tieSvg(x1, x2, y, dir) {
  *   are on it. 0 by default.
  * @property {number|null} [sel] Index of the selected item (highlighted), on the staff being edited.
  * @property {number|null} [selEnd] Last highlighted item (note split into several pieces); `sel` by default.
+ * @property {number|null} [selHead] Note of the selected chord that is picked (2.34): its head is drawn apart.
  * @property {number|null|Array.<?number>} [play] Item being played: one per staff (an index alone is
  *   the first staff's).
  * @property {boolean} [cursor] Show the add zone and cursor (block being edited, Write mode).
@@ -259,6 +260,7 @@ const MIN_BEAMED_STEM = 27;
  * @property {number} sysCount Number of lines drawn.
  * @property {?number} sel First highlighted item of this staff.
  * @property {?number} selEnd Last highlighted item.
+ * @property {?number} selHead Position of the picked note in the selected chord.
  * @property {?number} play Item being played on this staff.
  * @property {Object.<number, {sx: number, y1: number, y2: number}>} beamStem Stem imposed by the beam.
  * @property {Object.<number, boolean>} stemUp Stem direction of each note (`true` = up).
@@ -581,8 +583,9 @@ function drawNote(ctx, it, i, g, x) {
     const hx = x + h.dx;
     const y = yOf(h.s);
     if (!rh) out += ledgerLines(ctx, g, hx, h.s);
-    // Head: hollow for whole and half notes, filled otherwise.
-    out += `<ellipse class="${hollow ? 'h' : 'f'}" cx="${hx}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${whole ? -8 : -22} ${hx} ${y})"${hollow ? ' stroke-width="' + (whole ? 2.4 : 1.8) + '"' : ''}/>`;
+    // Head: hollow for whole and half notes, filled otherwise. The picked note of a chord (2.34) stands out.
+    const picked = !rh && ctx.selHead === h.s && i >= ctx.sel && i <= (ctx.selEnd ?? ctx.sel);
+    out += `<ellipse class="${hollow ? 'h' : 'f'}${picked ? ' hpick' : ''}" cx="${hx}" cy="${y}" rx="${rx}" ry="${ry}" transform="rotate(${whole ? -8 : -22} ${hx} ${y})"${hollow ? ' stroke-width="' + (whole ? 2.4 : 1.8) + '"' : ''}/>`;
     if (h.a != null && !rh) out += accSvg(h.a, x + accidentalDx(h.col, leftShift), y);
     // Dot: in the space above if the head is on a line, right of the rightmost head.
     if (it.dot) {
@@ -779,6 +782,7 @@ export function staffSvg(b, W, opt = {}) {
       sysCount,
       sel: mine ? (opt.sel ?? null) : null,
       selEnd: mine ? (opt.selEnd ?? null) : null,
+      selHead: mine ? (opt.selHead ?? null) : null,
       play: play[k] ?? null,
       beamStem: {},
       stemUp: {},

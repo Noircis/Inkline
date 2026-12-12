@@ -131,6 +131,7 @@ js/
     scales.js         scale screens (settings, staff, playback)
     ear.js            ear training (intervals, chords): settings, quiz, results
     block-click.js    metronome button of a block: tap (click on/off), long press (settings)
+    update.js         "update available" banner, new version checks
     ear-bass.js       fixed bass: settings (path, mode, microphone), session screen
     ear-bass-sing.js  fixed bass, imitate and sing: series of chords over one bass, tuner
     ear-bass-quiz.js  fixed bass, recognize: role of the bass or root of the chord

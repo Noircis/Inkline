@@ -24,12 +24,22 @@ import { pushSnapshot } from '../../history.js';
 import * as audio from '../../audio.js';
 import { syncPaletteSpace } from '../common.js';
 import { setActive, undo } from '../blocks.js';
-import { hooks, staffUi, flash, activeStaff, refit, insertIndex, logicalValue, withSel } from './shared.js';
+import {
+  hooks,
+  staffUi,
+  flash,
+  activeStaff,
+  refit,
+  insertIndex,
+  logicalValue,
+  withSel,
+  selectedHead,
+} from './shared.js';
 import { setMode } from './input.js';
 import { barBar, applyBar, syncBarMenu } from './bars.js';
 import { openChord, closeChord } from './chord.js';
 import { closePartMenu } from './part-menu.js';
-import { headsOf, copyHeads } from '../../noteheads.js';
+import { headsOf, copyHeads, toggleHead, toggleHeadAccidental } from '../../noteheads.js';
 
 const pal = /** @type {HTMLElement} */ (document.getElementById('palette'));
 
@@ -78,10 +88,24 @@ function shownValues(b) {
     d: sel.d,
     dot: !!sel.dot,
     rest: !!sel.r,
-    acc: sel.a ?? null,
+    acc: headAccidental(b, sel),
     tup: !!sel.tup,
     tie: !!b.items[chainEnd(b.items, state.sel)].tie && !b.items[chainEnd(b.items, state.sel)].auto,
   };
+}
+
+/**
+ * Accidental shown for the selected note: the picked note's in a chord (2.34),
+ * otherwise the note's own.
+ * @param {module:model~StaffBlock} b
+ * @param {module:model~StaffItem} sel
+ * @returns {?number}
+ */
+function headAccidental(b, sel) {
+  const s = selectedHead(b);
+  if (s == null) return sel.a ?? null;
+  const h = headsOf(sel).find((x) => x.s === s);
+  return h && h.a != null ? h.a : null;
 }
 
 /**
@@ -281,6 +305,7 @@ function step(b, back) {
  */
 function erase(n, b) {
   if (!b.items.length) return;
+  if (eraseHead(n, b)) return;
   const write = state.mode === 'write';
   const last = write
     ? insertIndex(b) - 1
@@ -300,6 +325,26 @@ function erase(n, b) {
   refit(b);
   touch(n);
   hooks.redraw(b.id);
+}
+
+/**
+ * ⌫ in chord mode, Edit mode, with a note of the chord picked (2.34): only
+ * that note is removed, on every piece of the note. The last note of a chord
+ * is erased as a whole note.
+ * @param {module:model~Note} n
+ * @param {module:model~StaffBlock} b
+ * @returns {boolean} Handled.
+ */
+function eraseHead(n, b) {
+  const s = selectedHead(b);
+  if (s == null || headsOf(b.items[state.sel]).length < 2) return false;
+  pushSnapshot(n);
+  for (let i = state.sel; i <= chainEnd(b.items, state.sel); i++) toggleHead(b.items[i], s);
+  state.head = null;
+  touch(n);
+  hooks.redraw(b.id);
+  audio.previewItem(b, state.sel);
+  return true;
 }
 
 /**
@@ -323,6 +368,7 @@ const ACTIONS = {
   chord: (n, b) => b.items.length && openChord(b),
   stack: (n, b) => {
     setInput((inp) => (inp.stack = !inp.stack));
+    state.head = null;
     hooks.redraw(b.id); // the drag zones depend on it
   },
 };
@@ -341,9 +387,11 @@ function onDuration(d) {
  * @param {number} a
  */
 function onAccidental(b, a) {
+  const s = selectedHead(b);
   const done = withSel((it) => {
     if (it.r) return;
-    if (it.a === a) delete it.a;
+    if (s != null) toggleHeadAccidental(it, s, a);
+    else if (it.a === a) delete it.a;
     else it.a = a;
   });
   if (done) audio.previewItem(b, state.sel);

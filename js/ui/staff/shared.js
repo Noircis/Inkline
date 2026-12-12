@@ -206,3 +206,18 @@ export function withSel(fn) {
   hooks.redraw(a.b.id);
   return true;
 }
+
+/**
+ * Edit mode, chord mode (2.34): the note of the selected chord that is
+ * picked, if it is still there.
+ * @param {module:model~StaffBlock} b Staff edited.
+ * @returns {?number} Its position.
+ */
+export function selectedHead(b) {
+  if (state.mode !== 'edit' || !state.input.stack || state.head == null || state.sel == null) return null;
+  const it = b.items[state.sel];
+  if (!it || it.r) return null;
+  return it.s === state.head || (Array.isArray(it.x) && it.x.some((h) => h.s === state.head))
+    ? state.head
+    : null;
+}

@@ -10,6 +10,8 @@ import {
   headRoom,
   moveHeads,
   moveHead,
+  headNear,
+  toggleHeadAccidental,
   copyHeads,
   HEAD_SHIFT,
   HEADS_MAX,
@@ -398,4 +400,25 @@ test('moveHead: one note of a chord moves, accidental kept; not onto another not
   assert.deepEqual(it, { d: 'q', s: 6, x: [{ s: 5, a: -1 }, { s: 9 }] });
   assert.equal(moveHead(it, 9, 99), false);
   assert.equal(moveHead({ d: 'q', r: true }, 0, 1), false);
+});
+
+test('headNear: the note of a chord nearest to a tap, within one step', () => {
+  const it = { d: 'q', s: 0, x: [{ s: 4, a: -1 }, { s: 7 }] };
+  assert.deepEqual(headNear(it, 4), { s: 4, a: -1 });
+  assert.deepEqual(headNear(it, 5), { s: 4, a: -1 });
+  assert.deepEqual(headNear(it, 6), { s: 7 });
+  assert.deepEqual(headNear(it, -1), { s: 0 });
+  assert.equal(headNear(it, 2), null);
+  assert.equal(headNear({ d: 'q', r: true }, 4), null);
+});
+
+test('toggleHeadAccidental: on one note of a chord, the others untouched', () => {
+  const it = { d: 'q', s: 0, x: [{ s: 4 }, { s: 7 }] };
+  assert.equal(toggleHeadAccidental(it, 7, 1), true);
+  assert.deepEqual(it, { d: 'q', s: 0, x: [{ s: 4 }, { s: 7, a: 1 }] });
+  assert.equal(toggleHeadAccidental(it, 7, 1), true); // again: removed
+  assert.deepEqual(it.x, [{ s: 4 }, { s: 7 }]);
+  assert.equal(toggleHeadAccidental(it, 0, -1), true);
+  assert.equal(it.a, -1);
+  assert.equal(toggleHeadAccidental(it, 2, 1), false);
 });

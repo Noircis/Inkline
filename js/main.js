@@ -73,6 +73,8 @@ import './ui/practice/session.js';
 import './ui/practice/log.js';
 // Metronome (2.11): sheet and mini-bar, reachable from every screen.
 import './ui/metronome/index.js';
+// Banner when a new version is ready (2.34).
+import { watchUpdates } from './ui/update.js';
 
 // Asynchronous loading (IndexedDB): top-level `await`. The rest of this
 // file, including the first render, only runs once the notebook is
@@ -151,9 +153,7 @@ if (window.visualViewport) {
   vv.addEventListener('scroll', fix);
 }
 
-// Offline: only served over http(s) (not file://).
-if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-  navigator.serviceWorker.register('sw.js').catch(() => {
-    /* offline unavailable, the app still works */
-  });
-}
+// Offline: only served over http(s) (not file://),
+// and a banner when a new version is ready (2.34).
+if ('serviceWorker' in navigator && location.protocol.startsWith('http'))
+  watchUpdates(navigator.serviceWorker);

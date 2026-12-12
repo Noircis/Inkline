@@ -65,6 +65,11 @@ export default {
     on: 'Click on playback',
     title: 'Block metronome',
   },
+  update: {
+    available: 'Update available',
+    dismiss: 'Hide',
+    reload: 'Reload',
+  },
   common: {
     add: 'Add',
     close: 'Close',
@@ -172,7 +177,8 @@ export default {
     restMode: 'Rest mode ({rest}) · tap the blue area',
     restSelected: 'Rest selected',
     stack: 'Chord · tap the staff to add or remove a note on the note before the cursor',
-    stackEdit: 'Chord · tap the staff to add or remove a note on the selected note',
+    stackEdit: 'Chord · touch a note to pick it',
+    stackPick: 'Edit mode: touch a note of the chord',
     stackFull: 'Six notes at most in a chord',
     stackLast: 'The last note of a chord stays',
     stackRest: 'A rest takes no chord',
