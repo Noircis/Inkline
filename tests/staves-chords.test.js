@@ -422,3 +422,14 @@ test('toggleHeadAccidental: on one note of a chord, the others untouched', () =>
   assert.equal(it.a, -1);
   assert.equal(toggleHeadAccidental(it, 2, 1), false);
 });
+
+test('clefs on their line (2.34.1): treble on the 2nd line from the bottom, bass glyph half a space lower', () => {
+  const clefY = (clef) => {
+    const svg = staffSvg(block([q(4)], { clef }), 400).svg;
+    const top = Math.min(...[...svg.matchAll(/<line class="l"[^>]*y1="([\d.]+)"/g)].map((m) => Number(m[1])));
+    return Number(svg.match(/<text class="clef"[^>]*y="([\d.]+)"/)[1]) - top;
+  };
+  assert.equal(clefY('treble'), 30);
+  // The dots of the F clef around the 4th line (from the bottom): the glyph's baseline is 35.
+  assert.equal(clefY('bass'), 35);
+});

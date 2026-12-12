@@ -4,6 +4,12 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.34.1] - 2026-12-12
+
+### Fixed
+
+- The **bass clef** was drawn half a space too high: its dots now sit on either side of the F line (4th line from the bottom), its head on that line.
+
 ## [2.34.0] - 2026-12-12
 
 ### Added

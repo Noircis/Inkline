@@ -324,7 +324,7 @@ function drawStaffLines(ctx) {
       }
       out +=
         b.clef === 'bass'
-          ? `<text class="clef" x="${x0 + 4}" y="${g.staffTop + 30}" font-size="38">\u{1D122}</text>`
+          ? `<text class="clef" x="${x0 + 4}" y="${g.staffTop + 35}" font-size="38">\u{1D122}</text>`
           : `<text class="clef" x="${x0 + 3}" y="${g.staffTop + 30}" font-size="38">\u{1D11E}</text>`;
       out += keySigSvg(b, L, g);
     }
