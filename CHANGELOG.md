@@ -4,6 +4,19 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.35.1] - 2026-12-12
+
+### Added
+
+- Scales: the **note sets of the symmetric scales**, as for the diminished ones. On the circle of tonics, the tonics that share their notes get the same colour and number, joined by a polygon:
+  - whole tone: two sets (two hexagons), the tonics a whole tone apart;
+  - augmented: four sets (triangles), the tonics a major third apart.
+- The **inverse augmented scale** (semitone / minor third: 1 ♭2 3 4 ♯5 6), second mode of the augmented family; its notes are those of the augmented scale a semitone above.
+
+### Technical
+
+- `scales.noteSet(family, tonic, mode)` and `SET_COUNTS`, for the diminished, whole-tone and augmented families (`diminishedSet` kept). A fourth set colour (`.sc-set3`).
+
 ## [2.35.0] - 2026-12-12
 
 ### Added

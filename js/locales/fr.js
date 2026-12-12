@@ -964,6 +964,7 @@ export default {
       aeolian: 'éolien',
       altered: 'altéré',
       augmented: 'augmentée',
+      augmentedInverse: 'augmentée inverse',
       bebopDominant: 'bebop dominante',
       bebopDorian: 'bebop dorienne',
       bebopMajor: 'bebop majeure',
@@ -1006,11 +1007,18 @@ export default {
     rhythms: { 8: 'Croches', '8t': 'Triolets', q: 'Noires' },
     rowHint: 'Modes des majeures et mineures, diminuées, par tons, augmentée, bebop, sur toutes les toniques',
     set: 'réservoir {n}',
-    setsHint:
-      'Même couleur, mêmes notes : les gammes à une tierce mineure partagent leurs notes (carrés sur le cercle).',
+    setsHint: {
+      augmented:
+        'Même couleur, mêmes notes : les gammes à une tierce majeure partagent leurs notes (triangles sur le cercle). Quatre gammes en tout.',
+      diminished:
+        'Même couleur, mêmes notes : les gammes à une tierce mineure partagent leurs notes (carrés sur le cercle).',
+      wholeTone:
+        'Même couleur, mêmes notes : les gammes à un ton partagent leurs notes (hexagones sur le cercle). Deux gammes en tout.',
+    },
     short: {
       altered: 'Altéré',
-      augmented: 'Augmentée',
+      augmented: 'Tierce / demi-ton',
+      augmentedInverse: 'Demi-ton / tierce',
       bebopDominant: 'Dominante',
       bebopDorian: 'Dorienne',
       bebopMajor: 'Majeure',

@@ -953,6 +953,7 @@ export default {
       aeolian: 'Aeolian',
       altered: 'altered',
       augmented: 'augmented',
+      augmentedInverse: 'augmented inverse',
       bebopDominant: 'bebop dominant',
       bebopDorian: 'bebop dorian',
       bebopMajor: 'bebop major',
@@ -995,11 +996,18 @@ export default {
     rhythms: { 8: 'Eighths', '8t': 'Triplets', q: 'Quarters' },
     rowHint: 'Modes of the major and minor scales, diminished, whole tone, augmented, bebop, on every tonic',
     set: 'note set {n}',
-    setsHint:
-      'Same colour, same notes: scales a minor third apart share their notes (squares on the circle).',
+    setsHint: {
+      augmented:
+        'Same colour, same notes: scales a major third apart share their notes (triangles on the circle). Four scales in all.',
+      diminished:
+        'Same colour, same notes: scales a minor third apart share their notes (squares on the circle).',
+      wholeTone:
+        'Same colour, same notes: scales a whole tone apart share their notes (hexagons on the circle). Two scales in all.',
+    },
     short: {
       altered: 'Altered',
-      augmented: 'Augmented',
+      augmented: 'Third / half',
+      augmentedInverse: 'Half / third',
       bebopDominant: 'Dominant',
       bebopDorian: 'Dorian',
       bebopMajor: 'Major',

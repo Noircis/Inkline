@@ -775,7 +775,7 @@
   color: var(--ink);
 }
 
-/* Diminished note sets (2.22): one colour per set, a square joining its four tonics. */
+/* Note sets of the symmetric scales (2.22, 2.35.1): one colour per set, a polygon joining its tonics. */
 .sc-set0 {
   --set: #c2410c;
 }
@@ -784,6 +784,9 @@
 }
 .sc-set2 {
   --set: #7c3aed;
+}
+.sc-set3 {
+  --set: #1d4ed8;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) .sc-set0 {
@@ -795,6 +798,9 @@
   :root:not([data-theme='light']) .sc-set2 {
     --set: #a78bfa;
   }
+  :root:not([data-theme='light']) .sc-set3 {
+    --set: #60a5fa;
+  }
 }
 :root[data-theme='dark'] .sc-set0 {
   --set: #fb923c;
@@ -804,6 +810,9 @@
 }
 :root[data-theme='dark'] .sc-set2 {
   --set: #a78bfa;
+}
+:root[data-theme='dark'] .sc-set3 {
+  --set: #60a5fa;
 }
 .sc-squares {
   position: absolute;

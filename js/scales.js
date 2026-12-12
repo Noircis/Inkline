@@ -60,8 +60,9 @@
  *
  * ## Limited transposition
  *
- * The diminished scales share their notes four by four:
- * {@link diminishedSet} tells which of the three sets a scale uses.
+ * The symmetric scales share their notes between tonics ({@link noteSet},
+ * 2.35.1): the diminished ones four by four (three sets), the whole-tone ones
+ * six by six (two sets), the augmented ones three by three (four sets).
  *
  * ## Draw
  *
@@ -162,12 +163,15 @@ export const FAMILIES = Object.freeze({
     modes: ['wholeTone'],
     chords: [['7#5', '9#11']],
   },
-  // 2.35: augmented (minor thirds and semitones), six notes.
+  // 2.35: augmented, minor thirds and semitones, six notes; 2.35.1: its inverse, semitones first.
   augmented: {
-    degrees: [['1', '♯2', '3', '5', '♯5', '7']],
+    degrees: [
+      ['1', '♯2', '3', '5', '♯5', '7'],
+      ['1', '♭2', '3', '4', '♯5', '6'],
+    ],
     key: null,
-    modes: ['augmented'],
-    chords: [['^7#5', '^7']],
+    modes: ['augmented', 'augmentedInverse'],
+    chords: [['^7#5', '^7'], ['+']],
   },
   // 2.35: bebop scales, eight notes: a passing note so that the chord tones fall on the beats.
   bebop: {
@@ -414,6 +418,31 @@ export function modeChords(tonic, family, mode) {
  */
 export function diminishedSet(tonic, mode) {
   return mod(tonic + mode, 3);
+}
+
+/** Note sets of the symmetric families (2.35.1): how many transpositions they have. */
+export const SET_COUNTS = Object.freeze({ diminished: 3, wholeTone: 2, augmented: 4 });
+
+/**
+ * Which note set a symmetric scale uses (2.35.1), as {@link diminishedSet}
+ * does for the diminished scales:
+ *
+ * - whole tone: two sets, C (C D E F♯ G♯ B♭) and D♭; the tonics a whole tone
+ *   apart share their notes;
+ * - augmented: four sets, the tonics a major third apart share their notes
+ *   (C, E, G♯); the inverse scale has the notes of the augmented scale a
+ *   semitone above (C inverse = D♭ augmented).
+ *
+ * @param {string} family
+ * @param {number} tonic Pitch class.
+ * @param {number} mode
+ * @returns {?number} From 0, `null` for a family that is not symmetric.
+ */
+export function noteSet(family, tonic, mode) {
+  if (family === 'diminished') return diminishedSet(tonic, mode);
+  if (family === 'wholeTone') return mod(tonic, 2);
+  if (family === 'augmented') return mod(tonic + mode, 4);
+  return null;
 }
 
 /**

@@ -38,7 +38,8 @@ import {
   SCALE_CLEFS,
   scaleBlock,
   spellScale,
-  diminishedSet,
+  noteSet,
+  SET_COUNTS,
   SCALE_FAMILIES,
 } from '../scales.js';
 import * as audio from '../audio.js';
@@ -166,28 +167,32 @@ function hideModes(family) {
   return family === 'any' || FAMILIES[family].modes.length < 2;
 }
 
-/** Circled numbers of the three diminished note sets. */
-const SET_MARK = ['①', '②', '③'];
+/** Circled numbers of the note sets. */
+const SET_MARK = ['①', '②', '③', '④'];
 
 /**
- * Note set of each tonic when the diminished scales are chosen with a given
- * mode (2.22), `null` otherwise (other families, or a mode at random).
+ * Note set of each tonic when a symmetric family is chosen with a given mode
+ * (diminished 2.22, whole tone and augmented 2.35.1), `null` otherwise (other
+ * families, or a mode at random). The whole-tone scale has one mode only.
  * @param {module:scales~ScaleSettings} s
  * @returns {?function(number): number}
  */
 function setsShown(s) {
-  if (s.family !== 'diminished' || s.mode < 0) return null;
-  return (pc) => diminishedSet(pc, s.mode);
+  if (!(s.family in SET_COUNTS)) return null;
+  const mode = FAMILIES[s.family].modes.length < 2 ? 0 : s.mode;
+  if (mode < 0) return null;
+  return (pc) => noteSet(s.family, pc, mode);
 }
 
 /**
  * The twelve tonics on a circle of fifths (sharps clockwise on the right,
  * flats on the left), "At random" in the middle.
  *
- * With the diminished scales (2.22), the tonics that share their notes get
- * the same colour and number, and a square joins them: they are a minor
- * third apart, every third place on the circle. The colours turn by one
- * place between whole-half and half-whole.
+ * With a symmetric scale, the tonics that share their notes get the same
+ * colour and number, and a polygon joins them: squares for the diminished
+ * scales (2.22), a minor third apart; two hexagons for the whole-tone scale,
+ * every other place; triangles for the augmented scale, a major third apart
+ * (2.35.1). The colours turn between the two modes.
  * @param {module:scales~ScaleSettings} s
  * @returns {string}
  */
@@ -209,22 +214,25 @@ function tonicCircle(s) {
     const mark = set == null ? '' : `<span class="sc-mark" aria-hidden="true">${SET_MARK[set]}</span>`;
     return `<button type="button" role="radio" data-sc="tonic" data-v="${pc}" aria-checked="${pc === s.tonic}"${extra} style="left:${x}%;top:${y}%">${esc(label)}${mark}</button>`;
   }).join('');
-  // The squares: places k, k + 3, k + 6, k + 9 of the circle hold the same set.
+  // One polygon per set, through its places on the circle, in order.
   const squares = setOf
-    ? `<svg class="sc-squares" viewBox="0 0 100 100" aria-hidden="true">${[0, 1, 2]
-        .map((k) => {
-          const pts = [k, k + 3, k + 6, k + 9]
-            .map((j) =>
-              at(j)
+    ? `<svg class="sc-squares" viewBox="0 0 100 100" aria-hidden="true">${[
+        ...Array(SET_COUNTS[s.family]).keys(),
+      ]
+        .map((set) => {
+          const pts = TONICS.map((pc, k) => (setOf(pc) === set ? k : -1))
+            .filter((k) => k >= 0)
+            .map((k) =>
+              at(k)
                 .map((v) => v.toFixed(2))
                 .join(','),
             )
             .join(' ');
-          return `<polygon class="sc-set${setOf(TONICS[k])}" points="${pts}"/>`;
+          return `<polygon class="sc-set${set}" points="${pts}"/>`;
         })
         .join('')}</svg>`
     : '';
-  const hint = setOf ? `<p class="hint sc-sets-hint">${esc(t('scales.setsHint'))}</p>` : '';
+  const hint = setOf ? `<p class="hint sc-sets-hint">${esc(t('scales.setsHint.' + s.family))}</p>` : '';
   return `<div class="sc-circle" role="radiogroup" aria-label="${esc(t('scales.tonic'))}">${squares}${buttons}<button type="button" role="radio" class="sc-center" data-sc="tonic" data-v="-1" aria-checked="${s.tonic === -1}">${esc(t('scales.random'))}</button></div>${hint}`;
 }
 

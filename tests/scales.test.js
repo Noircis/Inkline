@@ -13,6 +13,8 @@ import {
   scaleBlock,
   sanitizeScale,
   diminishedSet,
+  noteSet,
+  SET_COUNTS,
 } from '../js/scales.js';
 import { chordTones } from '../js/chords.js';
 import { resolveMidis } from '../js/pitch.js';
@@ -61,6 +63,7 @@ const MODE_STEPS = {
   locrianBb7: [1, 2, 2, 1, 2, 1, 3],
   wholeTone: [2, 2, 2, 2, 2, 2],
   augmented: [3, 1, 3, 1, 3, 1],
+  augmentedInverse: [1, 3, 1, 3, 1, 3],
   bebopDominant: [2, 2, 1, 2, 2, 1, 1, 1],
   bebopMajor: [2, 2, 1, 2, 1, 1, 2, 1],
   bebopDorian: [2, 1, 1, 1, 2, 2, 1, 2],
@@ -362,4 +365,35 @@ test('bebop scales (2.35): eight notes, the key of the scale they come from, one
   assert.equal(notes.length, 9);
   assert.equal(sc.items[7].a, 1); // F♯ written
   assert.equal(sc.items[6].a, undefined); // F from the key signature
+});
+
+test('noteSet (2.35.1): symmetric scales share their notes exactly within a set', () => {
+  Object.entries(SET_COUNTS).forEach(([family, count]) => {
+    const modes = FAMILIES[family].modes.length;
+    const n = FAMILIES[family].degrees[0].length;
+    const notes = (tonic, mode) =>
+      pitches({ family, mode, tonic, dir: 'up' })
+        .slice(0, n)
+        .map((m) => m % 12)
+        .sort((a, b) => a - b)
+        .join(',');
+    const seen = new Set();
+    for (let tonic = 0; tonic < 12; tonic++)
+      for (let mode = 0; mode < modes; mode++) {
+        seen.add(noteSet(family, tonic, mode));
+        for (let other = 0; other < 12; other++)
+          for (let m2 = 0; m2 < modes; m2++)
+            assert.equal(
+              noteSet(family, tonic, mode) === noteSet(family, other, m2),
+              notes(tonic, mode) === notes(other, m2),
+              `${family} ${tonic}/${mode} vs ${other}/${m2}`,
+            );
+      }
+    assert.equal(seen.size, count, family);
+  });
+  assert.equal(noteSet('wholeTone', 0, 0), noteSet('wholeTone', 2, 0)); // C = D whole tone
+  assert.equal(noteSet('augmented', 0, 0), noteSet('augmented', 4, 0)); // C = E augmented
+  assert.equal(noteSet('augmented', 0, 1), noteSet('augmented', 1, 0)); // C inverse = D♭ augmented
+  assert.equal(noteSet('major', 0, 0), null);
+  assert.equal(spelled(0, 'augmented', 1), 'C Db E F G# A');
 });

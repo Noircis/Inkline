@@ -226,6 +226,16 @@ test('new families (2.35): G phrygian dominant, G bebop dominant, whole tone wit
   // Whole tone: one scale, no mode to choose.
   await page.click('[data-sc=family][data-v=wholeTone]');
   await expect(page.locator('#scModes')).toBeHidden();
+  // Two note sets, as for the diminished scales: two hexagons, two colours.
+  await expect(page.locator('.sc-squares polygon')).toHaveCount(2);
+  await expect(page.locator('.sc-circle button.sc-set0')).toHaveCount(6);
+  await expect(page.locator('.sc-sets-hint')).toContainText('Deux gammes');
+  // Augmented: two modes, four sets (triangles).
+  await page.click('[data-sc=family][data-v=augmented]');
+  await expect(page.locator('[data-sc=mode]')).toHaveCount(3);
+  await expect(page.locator('.sc-squares polygon')).toHaveCount(4);
+  await expect(page.locator('.sc-circle button.sc-set3')).toHaveCount(3);
+  await page.click('[data-sc=family][data-v=wholeTone]');
   await page.click('#scGo');
   await expect(page.locator('.top-title')).toHaveText('Sol par tons');
   await expect(page.locator('#scNotes .sc-note-names td')).toHaveCount(6);
