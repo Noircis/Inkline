@@ -44,6 +44,27 @@ const MODE_STEPS = {
   altered: [1, 2, 1, 2, 2, 2, 2],
   wholeHalf: [2, 1, 2, 1, 2, 1, 2, 1],
   halfWhole: [1, 2, 1, 2, 1, 2, 1, 2],
+  // 2.35
+  harmonicMinor: [2, 1, 2, 2, 1, 3, 1],
+  locrianN6: [1, 2, 2, 1, 3, 1, 2],
+  ionianAug: [2, 2, 1, 3, 1, 2, 1],
+  dorianS4: [2, 1, 3, 1, 2, 1, 2],
+  phrygianDom: [1, 3, 1, 2, 1, 2, 2],
+  lydianS2: [3, 1, 2, 1, 2, 2, 1],
+  ultralocrian: [1, 2, 1, 2, 2, 1, 3],
+  harmonicMajor: [2, 2, 1, 2, 1, 3, 1],
+  dorianB5: [2, 1, 2, 1, 3, 1, 2],
+  phrygianB4: [1, 2, 1, 3, 1, 2, 2],
+  lydianB3: [2, 1, 3, 1, 2, 2, 1],
+  mixolydianB9: [1, 3, 1, 2, 2, 1, 2],
+  lydianAugS2: [3, 1, 2, 2, 1, 2, 1],
+  locrianBb7: [1, 2, 2, 1, 2, 1, 3],
+  wholeTone: [2, 2, 2, 2, 2, 2],
+  augmented: [3, 1, 3, 1, 3, 1],
+  bebopDominant: [2, 2, 1, 2, 2, 1, 1, 1],
+  bebopMajor: [2, 2, 1, 2, 1, 1, 2, 1],
+  bebopDorian: [2, 1, 1, 1, 2, 2, 1, 2],
+  bebopMelodic: [2, 1, 2, 2, 1, 1, 2, 1],
 };
 
 /** Name of a spelled note, as letters. */
@@ -206,7 +227,7 @@ test('random family, mode and tonic: drawn from the number, the same each time',
   assert.equal(resolveScale(settings({ mode: 3, tonic: -1, seed: 77 })).mode, 3);
   assert.equal(resolveScale(settings({ family: 'melodic', mode: -1, seed: 5 })).family, 'melodic');
   const drawn = Array.from({ length: 80 }, (_, k) => resolveScale(settings({ family: 'any', seed: k + 1 })));
-  assert.equal(new Set(drawn.map((d) => d.family)).size, 3); // every family
+  assert.equal(new Set(drawn.map((d) => d.family)).size, 8); // every family
   assert.ok(drawn.filter((d) => d.family === 'diminished').every((d) => d.mode < 2)); // two modes only
   // A mode the family does not have (Locrian from the major family) is drawn.
   assert.ok(resolveScale(settings({ family: 'diminished', mode: 6, seed: 3 })).mode < 2);
@@ -305,4 +326,40 @@ test('diminishedSet: three sets of notes, the same for scales a minor third apar
       [set, set, set, set],
     ),
   );
+});
+
+test('harmonic minor and harmonic major modes (2.35): parent key signature, raised notes written', () => {
+  assert.equal(spelled(0, 'harmonic', 0), 'C D Eb F G Ab B');
+  assert.equal(spellScale(0, 'harmonic', 0).ks, -3); // C minor key signature, B♮ written
+  assert.equal(spelled(7, 'harmonic', 4), 'G Ab B C D Eb F'); // G phrygian dominant: from C harmonic minor
+  assert.equal(spellScale(7, 'harmonic', 4).ks, -3);
+  assert.deepEqual(degreeLabels('harmonic', 6), ['1', '♭2', '♭3', '♭4', '♭5', '♭6', '♭♭7']); // ultralocrian
+  assert.equal(spelled(11, 'harmonic', 6), 'B C D Eb F G Ab'); // B ultralocrian: B°7 notes
+  assert.equal(spelled(0, 'harmonicMajor', 0), 'C D E F G Ab B');
+  assert.equal(spellScale(0, 'harmonicMajor', 0).ks, 0); // C major, A♭ written
+  assert.equal(spelled(7, 'harmonicMajor', 4), 'G Ab B C D E F'); // G mixolydian ♭9
+});
+
+test('whole tone, augmented (2.35): six notes, no key signature', () => {
+  assert.equal(spelled(0, 'wholeTone', 0), 'C D E F# G# Bb');
+  assert.equal(spelled(0, 'augmented', 0), 'C D# E G G# B');
+  assert.equal(spellScale(7, 'wholeTone', 0).ks, 0);
+  const sc = writeScale(settings({ family: 'augmented', mode: 0, tonic: 0, dir: 'up', rhythm: 'q' }));
+  assert.equal(sc.items.filter((i) => !i.r).length, 7);
+});
+
+test('bebop scales (2.35): eight notes, the key of the scale they come from, one octave in one measure', () => {
+  assert.equal(spelled(7, 'bebop', 0), 'G A B C D E F F#');
+  assert.equal(spellScale(7, 'bebop', 0).ks, 0); // G mixolydian: C major
+  assert.equal(spellScale(0, 'bebop', 0).ks, -1); // C mixolydian: F major
+  assert.equal(spelled(0, 'bebop', 1), 'C D E F G G# A B');
+  assert.equal(spelled(2, 'bebop', 2), 'D E F F# G A B C'); // D dorian bebop: C major
+  assert.equal(spellScale(2, 'bebop', 2).ks, 0);
+  assert.equal(spellScale(0, 'bebop', 3).ks, -3); // C melodic minor bebop: C minor
+  // Eighth notes: the eight notes fill a 4/4 measure, the octave lands on the next downbeat.
+  const sc = writeScale(settings({ family: 'bebop', mode: 0, tonic: 7, dir: 'up', rhythm: '8' }));
+  const notes = sc.items.filter((i) => !i.r);
+  assert.equal(notes.length, 9);
+  assert.equal(sc.items[7].a, 1); // F♯ written
+  assert.equal(sc.items[6].a, undefined); // F from the key signature
 });

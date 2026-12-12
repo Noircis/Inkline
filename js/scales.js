@@ -2,8 +2,10 @@
  * @module scales
  * @description
  * **Scales to read and play** (2.19): the modes of the major scale and, since
- * 2.20, of the melodic minor scale, since 2.21 the two diminished scales, on
- * any tonic, written on a staff. Pure functions.
+ * 2.20, of the melodic minor scale, since 2.21 the two diminished scales;
+ * since 2.35 the modes of the harmonic minor and harmonic major scales, the
+ * whole-tone scale, the augmented scale and four bebop scales. On any tonic,
+ * written on a staff. Pure functions.
  *
  * ## Modes as degrees
  *
@@ -11,8 +13,10 @@
  * (`1 ♭2 ♯2 3 ♯4 5 6 ♭7` for the half-whole diminished scale). The degrees
  * give the sound (semitones), the spelling (the degree's number is the
  * letter: a ♯2 is written D♯ from C, not E♭) and the line shown under the
- * staff. A scale may have more than seven notes: the diminished scales have
- * eight, one letter being used twice.
+ * staff. A scale may have more than seven notes: the diminished and bebop
+ * scales have eight, one letter being used twice; or fewer: the whole-tone and
+ * augmented scales have six, a letter being skipped. A degree may be doubly
+ * altered (`♭♭7` of the ultralocrian): it is written as its neighbour.
  *
  * ## Spelling
  *
@@ -33,7 +37,14 @@
  *   (C melodic minor: three flats, A♮ and B♮). When that key signature would
  *   need seven accidentals, the scale is written without one, every
  *   accidental in the staff (G altered: parent A♭ minor).
- * - **Diminished scales**: no key signature, every accidental in the staff.
+ * - **Harmonic minor modes** (2.35): as the melodic minor ones, the parent
+ *   minor key with the raised 7th in the staff.
+ * - **Harmonic major modes** (2.35): the key signature of the parent major
+ *   scale, the ♭6 in the staff.
+ * - **Bebop scales** (2.35): the key signature of the scale they come from
+ *   (mixolydian, major, dorian, melodic minor), the added note in the staff.
+ * - **Diminished, whole-tone and augmented scales**: no key signature, every
+ *   accidental in the staff.
  *
  * In the staff, an accidental is written once per measure and position, as a
  * musician would (it holds until the barline).
@@ -68,6 +79,10 @@ import { mod, EPS } from './util.js';
 const MAJOR = [0, 2, 4, 5, 7, 9, 11];
 /** Semitones of the melodic minor scale. */
 const MELODIC = [0, 2, 3, 5, 7, 9, 11];
+/** Semitones of the harmonic minor scale (2.35). */
+const HARMONIC = [0, 2, 3, 5, 7, 8, 11];
+/** Semitones of the harmonic major scale (2.35). */
+const HARMONIC_MAJOR = [0, 2, 4, 5, 7, 8, 11];
 
 /** Semitones of each natural note, C = 0 … B = 6. */
 const NATURAL = MAJOR;
@@ -79,12 +94,17 @@ const FIFTHS_OF = [0, 2, 4, -1, 1, 3, 5];
  *
  * The modes of a parent scale (`steps`) are its rotations; a family of
  * symmetric scales lists the degrees of each mode instead (`degrees`).
- * `key`: the key signature its modes are written with (see the module header).
+ * `key`: the key signature its modes are written with (see the module header):
+ * `'major'` the parent major key (always), `'parent'` the parent major key
+ * unless it needs seven accidentals, `'minor'` the parent minor key, `null`
+ * none. A family listing degrees may give, mode by mode, the degree whose
+ * major key is the key signature (`keyDegree`).
  * `chords`: the chords each mode fits, in iReal notation (without root).
  * @typedef {Object} ScaleFamily
  * @property {Array.<number>} [steps] Semitones of the parent scale.
  * @property {Array.<Array.<string>>} [degrees] Degrees of each mode (`'1'`, `'♭2'`…).
- * @property {'major'|'minor'|null} key Parent major key, parent minor key, or none.
+ * @property {'major'|'parent'|'minor'|null} key Parent major key, parent minor key, or none.
+ * @property {Array.<string>} [keyDegree] For each mode, the degree whose major key is the key signature.
  * @property {Array.<string>} modes Keys of the modes (translated names: `scales.modes.<key>`).
  * @property {Array.<Array.<string>>} chords
  */
@@ -103,6 +123,28 @@ export const FAMILIES = Object.freeze({
     modes: ['melodicMinor', 'dorianB9', 'lydianAug', 'lydianDom', 'mixolydianB13', 'locrianN9', 'altered'],
     chords: [['-^7', '-69'], ['-7', 'sus4b9'], ['^7#5'], ['7', '7#11'], ['7b13'], ['h7'], ['7alt']],
   },
+  // 2.35: harmonic minor; the 7th mode, with a doubly flat 7th, is the ultralocrian.
+  harmonic: {
+    steps: HARMONIC,
+    key: 'minor',
+    modes: ['harmonicMinor', 'locrianN6', 'ionianAug', 'dorianS4', 'phrygianDom', 'lydianS2', 'ultralocrian'],
+    chords: [['-^7'], ['h7'], ['^7#5'], ['-7', '-6'], ['7b9b13', '7b9'], ['^7#11'], ['o7']],
+  },
+  // 2.35: harmonic major.
+  harmonicMajor: {
+    steps: HARMONIC_MAJOR,
+    key: 'parent',
+    modes: [
+      'harmonicMajor',
+      'dorianB5',
+      'phrygianB4',
+      'lydianB3',
+      'mixolydianB9',
+      'lydianAugS2',
+      'locrianBb7',
+    ],
+    chords: [['^7', '6'], ['h7'], ['7b9b13'], ['-^7'], ['7b9', '13b9'], ['^7#5'], ['o7']],
+  },
   // 2.21: whole-half (diminished seventh chords) and half-whole (dominants).
   diminished: {
     degrees: [
@@ -113,10 +155,53 @@ export const FAMILIES = Object.freeze({
     modes: ['wholeHalf', 'halfWhole'],
     chords: [['o7'], ['7b9', '13b9', '7#9']],
   },
+  // 2.35: whole tones (augmented dominants), six notes, a letter skipped.
+  wholeTone: {
+    degrees: [['1', '2', '3', '♯4', '♯5', '♭7']],
+    key: null,
+    modes: ['wholeTone'],
+    chords: [['7#5', '9#11']],
+  },
+  // 2.35: augmented (minor thirds and semitones), six notes.
+  augmented: {
+    degrees: [['1', '♯2', '3', '5', '♯5', '7']],
+    key: null,
+    modes: ['augmented'],
+    chords: [['^7#5', '^7']],
+  },
+  // 2.35: bebop scales, eight notes: a passing note so that the chord tones fall on the beats.
+  bebop: {
+    degrees: [
+      ['1', '2', '3', '4', '5', '6', '♭7', '7'],
+      ['1', '2', '3', '4', '5', '♯5', '6', '7'],
+      ['1', '2', '♭3', '3', '4', '5', '6', '♭7'],
+      ['1', '2', '♭3', '4', '5', '♯5', '6', '7'],
+    ],
+    key: 'parent',
+    // Mixolydian (major key a fourth up), major, dorian (a tone down), melodic minor (its relative).
+    keyDegree: ['4', '1', '♭7', '♭3'],
+    modes: ['bebopDominant', 'bebopMajor', 'bebopDorian', 'bebopMelodic'],
+    chords: [
+      ['7', '9', '13'],
+      ['^7', '6'],
+      ['-7', '-9'],
+      ['-^7', '-6'],
+    ],
+  },
 });
 
 /** Families offered, `'any'`: one of them at random. */
-export const SCALE_FAMILIES = Object.freeze(['major', 'melodic', 'diminished', 'any']);
+export const SCALE_FAMILIES = Object.freeze([
+  'major',
+  'melodic',
+  'harmonic',
+  'harmonicMajor',
+  'diminished',
+  'wholeTone',
+  'augmented',
+  'bebop',
+  'any',
+]);
 
 /** Families drawn by `'any'`. */
 const DRAWN_FAMILIES = SCALE_FAMILIES.filter((f) => f !== 'any');
@@ -134,7 +219,7 @@ export const SCALE_CLEFS = Object.freeze(['treble', 'bass']);
 /**
  * Settings of a scale.
  * @typedef {Object} ScaleSettings
- * @property {'major'|'melodic'|'diminished'|'any'} family Family of the scale, `'any'` at random (2.20).
+ * @property {string} family Family of the scale (a key of {@link FAMILIES}), `'any'` at random (2.20).
  * @property {number} mode Index of the mode in its family (0 to 6), or -1 at random. An index the
  *   family does not have is drawn too.
  * @property {number} tonic Pitch class of the tonic (0 = C), or -1 at random.
@@ -213,7 +298,8 @@ export function degreeLabels(family, mode) {
   if (f.degrees) return f.degrees[mode].slice();
   return f.steps.map((_, k) => {
     const alt = mod(f.steps[(mode + k) % 7] - f.steps[mode], 12) - MAJOR[k];
-    return (alt < 0 ? '♭' : alt > 0 ? '♯' : '') + (k + 1);
+    // Doubly altered: the 7th of the ultralocrian (♭♭7), of the locrian ♭♭7 (2.35).
+    return (alt < 0 ? '♭' : '♯').repeat(Math.abs(alt)) + (k + 1);
   });
 }
 
@@ -244,8 +330,9 @@ function majorKeyOf(n) {
  * @returns {ScaleSpelling}
  */
 export function spellScale(tonic, family, mode) {
-  const { key: keyKind } = FAMILIES[family];
-  const degrees = degreeLabels(family, mode).map(parseDegree);
+  const { key: keyKind, keyDegree } = FAMILIES[family];
+  const labels = degreeLabels(family, mode);
+  const degrees = labels.map(parseDegree);
   const parent = (7 - mode) % 7; // note of the mode holding the parent's tonic (7-note modes)
   const options = [];
   for (let degree = 0; degree < 7; degree++) {
@@ -263,10 +350,16 @@ export function spellScale(tonic, family, mode) {
       const near = mod(dg + shift, 7);
       return { degree: near, acc: mod(pc - NATURAL[near] + 6, 12) - 6, offset: num - 1 + shift, shift };
     });
-    // Major: the parent major key. Melodic minor: the parent minor key, i.e. the major key a
-    // minor third above its tonic (the parent's 3rd degree). Diminished: none.
-    const keyNote =
-      keyKind === 'major' ? notes[parent] : keyKind === 'minor' ? notes[(parent + 2) % 7] : null;
+    // Major: the parent major key. Melodic and harmonic minor: the parent minor key, i.e. the
+    // major key a minor third above its tonic (the parent's 3rd degree). Bebop: the degree given.
+    // Diminished, whole tones, augmented: none.
+    const keyNote = keyDegree
+      ? notes[labels.indexOf(keyDegree[mode])]
+      : keyKind === 'major' || keyKind === 'parent'
+        ? notes[parent]
+        : keyKind === 'minor'
+          ? notes[(parent + 2) % 7]
+          : null;
     const key = keyNote ? majorKeyOf(keyNote) : 0;
     // A major mode keeps its key signature: another spelling of the tonic has one of at most six.
     if (keyKind === 'major' && (Math.abs(key) > 6 || keyNote.shift)) continue;

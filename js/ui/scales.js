@@ -156,6 +156,16 @@ function modesHtml(s) {
   );
 }
 
+/**
+ * Whether the mode row is hidden: families at random, or of one scale
+ * (whole tone, augmented: 2.35).
+ * @param {string} family
+ * @returns {boolean}
+ */
+function hideModes(family) {
+  return family === 'any' || FAMILIES[family].modes.length < 2;
+}
+
 /** Circled numbers of the three diminished note sets. */
 const SET_MARK = ['①', '②', '③'];
 
@@ -237,7 +247,7 @@ function renderScales() {
   app.innerHTML = `${header(t('home.training'), t('scales.title'))}
   <section class="opt sc-settings">
     ${row('family', t('scales.family'), families)}
-    <div id="scModes"${s.family === 'any' ? ' hidden' : ''}>${row('mode', t('scales.mode'), modesHtml(s))}</div>
+    <div id="scModes"${hideModes(s.family) ? ' hidden' : ''}>${row('mode', t('scales.mode'), modesHtml(s))}</div>
     ${row('tonic', t('scales.tonic'), `<div id="scTonics">${tonicCircle(s)}</div>`)}
     ${row(
       'octaves',
@@ -286,7 +296,7 @@ function renderScales() {
       const f = FAMILIES[b.dataset.v];
       if (f && scale().mode >= f.modes.length) updateScale({ mode: 0 });
       const modes = /** @type {HTMLElement} */ (app.querySelector('#scModes'));
-      modes.hidden = b.dataset.v === 'any';
+      modes.hidden = hideModes(b.dataset.v);
       modes.innerHTML = `<h2 class="eyebrow" id="sc-mode">${esc(t('scales.mode'))}</h2>${modesHtml(scale())}`;
     }
     // The colours of the diminished note sets follow the family and the mode.

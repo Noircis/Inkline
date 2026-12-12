@@ -4,6 +4,21 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.35.0] - 2026-12-12
+
+### Added
+
+- **Scales**: five new families, on every tonic, with their degrees and the chords they fit.
+  - **Harmonic minor** and its modes: harmonic minor, locrian ♮6, ionian ♯5, dorian ♯4, phrygian dominant, lydian ♯2, ultralocrian. Key signature of the parent minor key, the raised 7th in the staff.
+  - **Harmonic major** and its modes: harmonic major, dorian ♭5, phrygian ♭4, lydian ♭3, mixolydian ♭9, lydian augmented ♯2, locrian ♭♭7. Key signature of the parent major key, the ♭6 in the staff.
+  - **Whole tone** and **augmented** (1 ♯2 3 5 ♯5 7): six notes, no key signature; no mode to choose.
+  - **Bebop**: dominant, major, dorian and melodic minor, eight notes, so that in eighth notes the chord tones fall on the beats and the octave on the next downbeat. Key signature of the scale they come from (G bebop dominant: C major, the F♯ in the staff).
+  - "At random" draws among every family.
+
+### Technical
+
+- `scales.FAMILIES`: `harmonic`, `harmonicMajor`, `wholeTone`, `augmented`, `bebop`. Key kinds: `'parent'` (parent major key unless it needs seven accidentals) and `keyDegree` (bebop: the degree whose major key is the key signature). Degrees may be doubly altered (`♭♭7`).
+
 ## [2.34.2] - 2026-12-12
 
 ### Added

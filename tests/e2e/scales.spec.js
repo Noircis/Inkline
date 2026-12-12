@@ -191,3 +191,43 @@ test('scales: diminished note sets shown on the circle', async ({ page }) => {
   await expect(page.locator('.sc-squares')).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('new families (2.35): G phrygian dominant, G bebop dominant, whole tone without modes', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openApp(page);
+  await page.click('#trainBtn');
+  await page.click('#goScales');
+  await page.click('[data-sc=family][data-v=harmonic]');
+  await expect(page.locator('[data-sc=mode]')).toHaveCount(8); // seven modes, at random
+  await page.click('[data-sc=mode][data-v="4"]');
+  await page.click('[data-sc=tonic][data-v="7"]');
+  await page.click('#scGo');
+  await expect(page.locator('.top-title')).toHaveText('Sol phrygien dominant');
+  await expect(page.locator('#scNotes .sc-degrees td')).toHaveText(['1', '♭2', '3', '4', '5', '♭6', '♭7']);
+  await page.click('#back');
+  // Bebop: eight notes.
+  await page.click('[data-sc=family][data-v=bebop]');
+  await page.click('[data-sc=mode][data-v="0"]');
+  await page.click('#scGo');
+  await expect(page.locator('.top-title')).toHaveText('Sol bebop dominante');
+  await expect(page.locator('#scNotes .sc-note-names td')).toHaveText([
+    'Sol',
+    'La',
+    'Si',
+    'Do',
+    'Ré',
+    'Mi',
+    'Fa',
+    'Fa♯',
+  ]);
+  await page.click('#back');
+  // Whole tone: one scale, no mode to choose.
+  await page.click('[data-sc=family][data-v=wholeTone]');
+  await expect(page.locator('#scModes')).toBeHidden();
+  await page.click('#scGo');
+  await expect(page.locator('.top-title')).toHaveText('Sol par tons');
+  await expect(page.locator('#scNotes .sc-note-names td')).toHaveCount(6);
+  expect(errors).toEqual([]);
+});
