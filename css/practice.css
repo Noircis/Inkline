@@ -849,3 +849,50 @@
   margin-top: -10px;
   text-align: center;
 }
+
+/* Scales, Options folded (2.35.2): their values in one line while closed. */
+.sc-more {
+  margin: 14px 0 4px;
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  background: var(--surface);
+  padding: 0 12px;
+}
+.sc-more summary {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 0;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+.sc-more summary::-webkit-details-marker {
+  display: none;
+}
+.sc-more summary::after {
+  content: '›';
+  margin-left: auto;
+  color: var(--muted);
+  transform: rotate(90deg);
+  transition: transform 0.15s;
+}
+.sc-more[open] summary::after {
+  transform: rotate(-90deg);
+}
+.sc-more-sum {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 13px;
+}
+.sc-more[open] .sc-more-sum {
+  display: none;
+}
+.sc-more[open] {
+  padding-bottom: 12px;
+}

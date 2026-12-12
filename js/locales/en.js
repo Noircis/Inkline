@@ -946,7 +946,6 @@ export default {
     fits: 'Over:',
     height: 'Height on the staff',
     heights: { high: 'High', low: 'Low', mid: 'Middle' },
-    hint: 'Major modes: key signature of the parent major scale. Melodic and harmonic minor modes: key signature of the parent minor key, with the accidentals of the 6th and 7th degrees. Harmonic major: key signature of the parent major key, with the ♭6. Bebop: key signature of the scale it comes from, with the passing note. No key signature beyond six accidentals. Diminished, whole-tone and augmented scales: no key signature, each note written after its degree. For the chosen instrument.',
     itemTitle: 'Scale · {name}',
     mode: 'Mode',
     modes: {
@@ -990,6 +989,7 @@ export default {
     },
     notes: 'Notes',
     octaves: { one: '{n} octave', other: '{n} octaves' },
+    options: 'Options',
     random: 'Random',
     range: 'Range',
     rhythm: 'Rhythm',

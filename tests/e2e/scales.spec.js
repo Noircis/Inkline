@@ -9,6 +9,10 @@ test('scales: C♯ dorian with five sharps, played, added to a note and a progra
   await page.click('#goScales');
   await page.click('[data-sc=mode][data-v="1"]');
   await page.click('[data-sc=tonic][data-v="1"]'); // the D♭ chip: dorian is spelled C♯
+  // Options folded (2.35.2): their values in one line; opened to change them.
+  await expect(page.locator('#scMoreSum')).toHaveText('1 octave · Médium · Aller-retour · Croches · Sol');
+  await expect(page.locator('[data-sc=dir][data-v=up]')).toBeHidden();
+  await page.click('#scMore summary');
   await page.click('[data-sc=dir][data-v=up]');
   await page.click('[data-sc=rhythm][data-v=q]');
   await page.selectOption('#scTr', 'Bb');
@@ -72,6 +76,7 @@ test('scales: melodic minor modes, degrees, chords, random family', async ({ pag
   await expect(page.locator('[data-sc=mode][data-v="2"]')).toHaveText('Lydien ♯5');
   await page.click('[data-sc=mode][data-v="6"]');
   await page.click('.sc-circle [data-sc=tonic][data-v="7"]');
+  await page.click('#scMore summary');
   await page.click('[data-sc=dir][data-v=up]');
   await page.click('#scGo');
 
@@ -134,6 +139,7 @@ test('scales: diminished half-whole, degrees faithful to the letters', async ({ 
   await expect(page.locator('[data-sc=mode][data-v="0"]')).toHaveAttribute('aria-checked', 'true');
   await page.click('[data-sc=mode][data-v="1"]');
   await page.click('.sc-circle [data-sc=tonic][data-v="0"]');
+  await page.click('#scMore summary');
   await page.click('[data-sc=dir][data-v=up]');
   await page.click('#scGo');
 

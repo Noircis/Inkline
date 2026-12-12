@@ -957,7 +957,6 @@ export default {
     fits: 'Sur :',
     height: 'Hauteur sur la portée',
     heights: { high: 'Aigu', low: 'Grave', mid: 'Médium' },
-    hint: 'Modes majeurs : armure de la gamme majeure parente. Modes des mineures mélodique et harmonique : armure de la mineure parente, avec les altérations du 6e et du 7e degré. Majeure harmonique : armure de la majeure parente, avec le ♭6. Bebop : armure de la gamme d’origine, avec la note de passage. Sans armure au-delà de six altérations. Gammes diminuées, par tons et augmentée : sans armure, chaque note écrite selon son degré. Pour l’instrument choisi.',
     itemTitle: 'Gamme · {name}',
     mode: 'Mode',
     modes: {
@@ -1001,6 +1000,7 @@ export default {
     },
     notes: 'Notes',
     octaves: { one: '{n} octave', other: '{n} octaves' },
+    options: 'Options',
     random: 'Au hasard',
     range: 'Étendue',
     rhythm: 'Rythme',

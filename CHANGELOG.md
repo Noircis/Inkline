@@ -4,6 +4,12 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.35.2] - 2026-12-12
+
+### Changed
+
+- Scales, settings lighter: family, mode, tonic and instrument stay in view; range, height, direction, rhythm and clef are folded in **Options**, their values shown in one line ("1 octave · Medium · Up and down · Eighths · Treble"). The explanation of the key signatures under the settings is gone.
+
 ## [2.35.1] - 2026-12-12
 
 ### Added

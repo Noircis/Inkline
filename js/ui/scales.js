@@ -236,8 +236,27 @@ function tonicCircle(s) {
   return `<div class="sc-circle" role="radiogroup" aria-label="${esc(t('scales.tonic'))}">${squares}${buttons}<button type="button" role="radio" class="sc-center" data-sc="tonic" data-v="-1" aria-checked="${s.tonic === -1}">${esc(t('scales.random'))}</button></div>${hint}`;
 }
 
+/** The Options of the settings are shown (2.35.2): kept while the app is open. */
+let optionsOpen = false;
+
 /**
- * Settings screen.
+ * Options in one line, shown while they are folded: "1 octave · Médium · Aller-retour · Croches · Sol".
+ * @param {module:scales~ScaleSettings} s
+ * @returns {string}
+ */
+function optionsSummary(s) {
+  return [
+    t('scales.octaves', { n: s.octaves }),
+    t('scales.heights.' + s.height),
+    t('scales.dirs.' + s.dir),
+    t('scales.rhythms.' + s.rhythm),
+    t('staff.' + s.clef),
+  ].join(' · ');
+}
+
+/**
+ * Settings screen: family, mode, tonic, instrument; range, height, direction,
+ * rhythm and clef folded in Options (2.35.2).
  */
 function renderScales() {
   audio.stop();
@@ -257,38 +276,43 @@ function renderScales() {
     ${row('family', t('scales.family'), families)}
     <div id="scModes"${hideModes(s.family) ? ' hidden' : ''}>${row('mode', t('scales.mode'), modesHtml(s))}</div>
     ${row('tonic', t('scales.tonic'), `<div id="scTonics">${tonicCircle(s)}</div>`)}
-    ${row(
-      'octaves',
-      t('scales.range'),
-      choice('octaves', t('scales.range'), SCALE_OCTAVES, s.octaves, (v) => t('scales.octaves', { n: v })),
-    )}
-    ${row(
-      'height',
-      t('scales.height'),
-      choice('height', t('scales.height'), SCALE_HEIGHTS, s.height, (v) => t('scales.heights.' + v)),
-    )}
-    ${row(
-      'dir',
-      t('scales.direction'),
-      choice('dir', t('scales.direction'), SCALE_DIRS, s.dir, (v) => t('scales.dirs.' + v)),
-    )}
-    ${row(
-      'rhythm',
-      t('scales.rhythm'),
-      choice('rhythm', t('scales.rhythm'), SCALE_RHYTHMS, s.rhythm, (v) => t('scales.rhythms.' + v)),
-    )}
-    ${row(
-      'clef',
-      t('staff.clef'),
-      choice('clef', t('staff.clef'), SCALE_CLEFS, s.clef, (v) => t('staff.' + v)),
-    )}
     <h2 class="eyebrow"><label for="scTr">${esc(t('staff.instrument'))}</label></h2>
     <select id="scTr" class="sc-select">${INSTRUMENTS.map((x) => `<option value="${x.key}"${x.key === s.tr ? ' selected' : ''}>${esc(t('instr.' + x.key))}</option>`).join('')}</select>
-    <p class="hint">${esc(t('scales.hint'))}</p>
+    <details class="sc-more" id="scMore"${optionsOpen ? ' open' : ''}>
+      <summary><span>${esc(t('scales.options'))}</span><span class="sc-more-sum" id="scMoreSum">${esc(optionsSummary(s))}</span></summary>
+      ${row(
+        'octaves',
+        t('scales.range'),
+        choice('octaves', t('scales.range'), SCALE_OCTAVES, s.octaves, (v) => t('scales.octaves', { n: v })),
+      )}
+      ${row(
+        'height',
+        t('scales.height'),
+        choice('height', t('scales.height'), SCALE_HEIGHTS, s.height, (v) => t('scales.heights.' + v)),
+      )}
+      ${row(
+        'dir',
+        t('scales.direction'),
+        choice('dir', t('scales.direction'), SCALE_DIRS, s.dir, (v) => t('scales.dirs.' + v)),
+      )}
+      ${row(
+        'rhythm',
+        t('scales.rhythm'),
+        choice('rhythm', t('scales.rhythm'), SCALE_RHYTHMS, s.rhythm, (v) => t('scales.rhythms.' + v)),
+      )}
+      ${row(
+        'clef',
+        t('staff.clef'),
+        choice('clef', t('staff.clef'), SCALE_CLEFS, s.clef, (v) => t('staff.' + v)),
+      )}
+    </details>
     <button type="button" class="btn primary wide" id="scGo">${esc(t('scales.write'))}</button>
   </section>`;
 
   app.querySelector('#back').addEventListener('click', backToList);
+  app.querySelector('#scMore').addEventListener('toggle', (e) => {
+    optionsOpen = /** @type {HTMLDetailsElement} */ (e.target).open;
+  });
   // One listener for every choice (the mode buttons are redrawn with the family).
   app.querySelector('.sc-settings').addEventListener('click', (e) => {
     const b = /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.target).closest('[data-sc]'));
@@ -307,6 +331,7 @@ function renderScales() {
       modes.hidden = hideModes(b.dataset.v);
       modes.innerHTML = `<h2 class="eyebrow" id="sc-mode">${esc(t('scales.mode'))}</h2>${modesHtml(scale())}`;
     }
+    app.querySelector('#scMoreSum').textContent = optionsSummary(scale());
     // The colours of the diminished note sets follow the family and the mode.
     if (key === 'family' || key === 'mode') app.querySelector('#scTonics').innerHTML = tonicCircle(scale());
   });
