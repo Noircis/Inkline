@@ -119,7 +119,7 @@ function select(selection) {
 /**
  * Creates a note (in the selected folder, if there is one) and opens it.
  */
-function newNote() {
+export function newNote() {
   const n = makeNote();
   const sel = currentSelection();
   if (sel !== ALL && sel !== UNFILED) {

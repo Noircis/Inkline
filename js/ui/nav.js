@@ -81,15 +81,28 @@ function setView(name, id) {
   state.view = { name, id };
 }
 
+/** Called after each screen is drawn (2.34.2: the notes on the side). */
+const viewHooks = [];
+
+/**
+ * Calls a function after each screen is drawn.
+ * @param {function(): void} fn
+ */
+export function onView(fn) {
+  viewHooks.push(fn);
+}
+
 /**
  * Redraws the current screen (`state.view`).
  * @param {RenderOptions} [opts={}]
  */
 export function renderScreen(opts = {}) {
   const fn = screens[state.view.name];
-  if (fn && fn(opts) !== false) return;
-  state.view = { name: 'list', id: null };
-  screens.list(opts);
+  if (!fn || fn(opts) === false) {
+    state.view = { name: 'list', id: null };
+    screens.list(opts);
+  }
+  viewHooks.forEach((h) => h());
 }
 
 /**

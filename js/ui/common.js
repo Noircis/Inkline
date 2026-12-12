@@ -13,7 +13,7 @@ import * as audio from '../audio.js';
 import { METRONOME } from './icons.js';
 
 /** Version shown in Settings (keep it in line with CHANGELOG.md). */
-export const APP_VERSION = '2.34.1';
+export const APP_VERSION = '2.34.2';
 
 /**
  * HTML of an active block's tools.
@@ -104,7 +104,9 @@ export function metroButton() {
 export function syncPaletteSpace() {
   const pal = document.getElementById('palette');
   const gpal = document.getElementById('gpal');
-  const h = !pal.hidden ? pal.offsetHeight : !gpal.hidden ? gpal.offsetHeight : 0;
+  // On a wide screen (2.34.2), the staff palette is docked on the right: nothing to reserve below.
+  const docked = window.matchMedia('(min-width: 1100px)').matches;
+  const h = !pal.hidden ? (docked ? 0 : pal.offsetHeight) : !gpal.hidden ? gpal.offsetHeight : 0;
   document.documentElement.style.setProperty('--pal-h', h + 'px');
 }
 

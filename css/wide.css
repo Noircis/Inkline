@@ -1,0 +1,214 @@
+/* =====================================================================
+   Tablet and PC (2.34.2)
+
+   - Phone (under 700 px): nothing changes.
+   - Tablet (700 px and more): a wider column (more measures per line), the
+     staff palette on a single row.
+   - Wide screen (1100 px and more, as js/ui/side.js WIDE): with a note open,
+     the notes stay on the left (#side, body.with-side); the staff palette is
+     docked on the right.
+   ===================================================================== */
+
+@media (min-width: 700px) {
+  .wrap {
+    max-width: 960px;
+  }
+  /* The two rows of note buttons side by side. */
+  .pal-inner {
+    max-width: 960px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 5px;
+    row-gap: 6px;
+  }
+  .pal-inner > :not(.pal-row) {
+    grid-column: 1 / -1;
+  }
+  #gpal .pal-inner {
+    display: flex;
+  }
+}
+
+/* Keyboard help (ui/keys.js). */
+.keys-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.keys-table th {
+  text-align: left;
+  white-space: nowrap;
+  padding: 6px 12px 6px 0;
+  font-weight: 500;
+  vertical-align: top;
+}
+.keys-table td {
+  padding: 6px 0;
+  color: var(--muted);
+}
+.keys-table tr + tr {
+  border-top: 1px solid var(--rule);
+}
+kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 1px 6px;
+  border: 1px solid var(--rule);
+  border-bottom-width: 2px;
+  border-radius: 6px;
+  background: var(--surface);
+  font: 600 13px var(--f-body);
+  text-align: center;
+}
+
+#side[hidden] {
+  display: none;
+}
+
+@media (min-width: 1100px) {
+  :root {
+    --side-w: 0px;
+    --dock-w: 0px;
+  }
+  body.with-side {
+    --side-w: 280px;
+  }
+  :root:has(#palette:not([hidden])) {
+    --dock-w: 300px;
+  }
+
+  /* The column, centered in the space left between the notes and the palette. */
+  .wrap {
+    max-width: 960px;
+    margin-left: max(
+      var(--side-w),
+      calc(var(--side-w) + (100vw - var(--side-w) - var(--dock-w) - 960px) / 2)
+    );
+    margin-right: var(--dock-w);
+  }
+
+  /* Notes on the side. */
+  #side {
+    position: fixed;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: var(--side-w);
+    z-index: 6;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 12px 0 max(12px, env(safe-area-inset-left, 0px));
+    background: var(--surface);
+    border-right: 1px solid var(--rule);
+  }
+  .side-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 40px;
+  }
+  .side-brand {
+    font-family: var(--f-display);
+    font-weight: 700;
+    font-size: 20px;
+  }
+  .side-new {
+    min-width: 40px;
+    min-height: 36px;
+    font-size: 20px;
+    padding: 0;
+  }
+  .side-search {
+    width: 100%;
+    min-height: 38px;
+    padding: 0 12px;
+    border: 1px solid var(--rule);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--ink);
+    font: inherit;
+  }
+  .side-list {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding-bottom: 16px;
+  }
+  .side-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 10px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+  }
+  .side-item:hover {
+    background: var(--bg);
+  }
+  .side-item[aria-current='page'] {
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+  .side-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .side-pin {
+    font-size: 11px;
+  }
+  .side-empty {
+    color: var(--muted);
+    font-size: 14px;
+    padding: 6px 10px;
+  }
+
+  /* Staff palette docked on the right, its buttons four by four. */
+  #palette {
+    left: auto;
+    right: 0;
+    top: 0;
+    width: var(--dock-w);
+    overflow-y: auto;
+    border-top: 0;
+    border-left: 1px solid var(--rule);
+    box-shadow: -6px 0 20px rgba(10, 15, 30, 0.08);
+    padding: 12px max(12px, env(safe-area-inset-right, 0px)) 12px 12px;
+  }
+  #palette .pal-inner {
+    display: flex;
+    flex-direction: column;
+    max-width: none;
+    padding-top: 0;
+    gap: 8px;
+  }
+  #palette .pal-row {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  #palette .pal-info {
+    flex-wrap: wrap;
+  }
+
+  /* Bottom bars start after the notes. */
+  #gpal,
+  .metro-mini {
+    left: var(--side-w);
+  }
+  .metro-mini {
+    right: var(--dock-w);
+  }
+}

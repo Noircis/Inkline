@@ -76,6 +76,24 @@ export function degreeOf(clef, s) {
 }
 
 /**
+ * Staff position of a degree nearest to another position (2.34.2: a note
+ * typed on a computer keyboard comes next to the previous one).
+ * @example
+ * stepForDegree('treble', 0, 4) // 5: the C in the third space
+ * @param {string} clef
+ * @param {number} degree 0 = C … 6 = B.
+ * @param {number} ref Position to stay close to.
+ * @returns {number} Within 3 positions of `ref`.
+ */
+export function stepForDegree(clef, degree, ref) {
+  for (let d = 0; d <= 3; d++) {
+    if (degreeOf(clef, ref + d) === degree) return ref + d;
+    if (degreeOf(clef, ref - d) === degree) return ref - d;
+  }
+  return ref;
+}
+
+/**
  * Accidental a key signature gives a degree.
  * @example
  * degreeAcc(3, 1)   // 1: F is sharp in G major

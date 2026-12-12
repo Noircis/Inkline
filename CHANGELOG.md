@@ -4,6 +4,22 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.34.2] - 2026-12-12
+
+### Added
+
+- **Tablet and PC.** The interface follows the size of the screen; on a phone, nothing changes.
+  - From 700 px (tablet): a wider column, so more measures per line, and the staff palette on a single row.
+  - From 1100 px (PC, tablet in landscape): with a note open, the **notes stay on the left** (search, "+" for a new note, the open note highlighted, its title following as it is typed); the **staff palette is docked on the right**, full height, and the staff takes the width left between the two.
+- **Computer keyboard**, for a tablet with a keyboard or a PC, while a staff is edited: A to G write the note near the previous one (Edit: rename the selected note), ↑ ↓ one step higher or lower, ← → previous or next, 1 to 5 the durations, `.` dot, R rest, T tie, `#` `+` / `-` / `=` sharp / flat / natural, ⌫ erase, Ctrl+Z undo, Tab Write / Edit. Space plays or stops the active block; `?` shows the list. Nothing happens while typing in a field.
+
+### Technical
+
+- New `css/wide.css` (breakpoints 700 and 1100 px), `ui/side.js` (`#side`, `body.with-side`), `ui/keys.js`.
+- `nav.onView`: functions called after each screen is drawn. `home.newNote` is exported.
+- `pitch.stepForDegree`. `ui/staff/input.js`: `typeNote`, `nudgeNote`; `insertNote` takes a staff position instead of a tap.
+- `syncPaletteSpace`: nothing reserved under a docked palette. The staves are redrawn when the column changes width (`ResizeObserver`), not only the window.
+
 ## [2.34.1] - 2026-12-12
 
 ### Fixed

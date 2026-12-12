@@ -1,7 +1,7 @@
 // Tests for pitches, layout and SVG rendering.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { midiOf, resolveMidis, pitchName, keyAcc } from '../js/pitch.js';
+import { midiOf, resolveMidis, pitchName, keyAcc, stepForDegree, degreeOf } from '../js/pitch.js';
 import { layout } from '../js/layout.js';
 import { staffSvg } from '../js/render-staff.js';
 
@@ -176,4 +176,17 @@ test('import: pitches bounded to the new range', () => {
     b.items.map((i) => i.s),
     [19, STEP_MAX, STEP_MIN],
   );
+});
+
+test('stepForDegree: a typed note name comes nearest the previous note (2.34.2)', () => {
+  assert.equal(stepForDegree('treble', 0, 4), 5); // C5 in the third space, near the middle line
+  assert.equal(stepForDegree('treble', 6, 9), 11); // the B nearest G5 is above it
+  assert.equal(stepForDegree('treble', 4, 2), 2); // G4 is G4
+  for (const clef of ['treble', 'bass'])
+    for (let ref = -6; ref <= 14; ref++)
+      for (let deg = 0; deg < 7; deg++) {
+        const s = stepForDegree(clef, deg, ref);
+        assert.equal(degreeOf(clef, s), deg);
+        assert.ok(Math.abs(s - ref) <= 3);
+      }
 });

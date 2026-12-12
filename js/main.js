@@ -53,6 +53,7 @@ import { state, app } from './ui/state.js';
 import { loadAll, flushSave, requestPersistence, getMeta, setMeta } from './storage.js';
 import { renderScreen, onHistoryBack } from './ui/nav.js';
 import { redrawStaff } from './ui/staff/index.js';
+import { syncPaletteSpace } from './ui/common.js';
 // Imports for their side effect: each module registers with ui/nav or ui/blocks.
 import './ui/grid-ui.js';
 import './ui/home.js';
@@ -75,6 +76,9 @@ import './ui/practice/log.js';
 import './ui/metronome/index.js';
 // Banner when a new version is ready (2.34).
 import { watchUpdates } from './ui/update.js';
+// Tablet and PC (2.34.2): notes on the side, computer keyboard.
+import './ui/side.js';
+import './ui/keys.js';
 
 // Asynchronous loading (IndexedDB): top-level `await`. The rest of this
 // file, including the first render, only runs once the notebook is
@@ -129,12 +133,27 @@ window.addEventListener('resize', () => {
       renderScreen({ keepScroll: true });
       return;
     }
-    app.querySelectorAll('[data-staff]').forEach((w) => {
-      const el = /** @type {HTMLElement} */ (w);
-      if (el.clientWidth !== el._W) redrawStaff(el.dataset.staff);
-    });
+    redrawResized();
   }, 150);
 });
+
+/** Redraws the staves whose width changed. */
+function redrawResized() {
+  syncPaletteSpace();
+  app.querySelectorAll('[data-staff]').forEach((w) => {
+    const el = /** @type {HTMLElement} */ (w);
+    if (el.clientWidth !== el._W) redrawStaff(el.dataset.staff);
+  });
+}
+
+// On a wide screen the column narrows when the palette docks on the right
+// (2.34.2): the staves follow the width of the column, not of the window.
+let columnWidth = app.clientWidth;
+new ResizeObserver(() => {
+  if (app.clientWidth === columnWidth) return;
+  columnWidth = app.clientWidth;
+  if (state.view.name === 'note') requestAnimationFrame(redrawResized);
+}).observe(app);
 
 // Virtual keyboard: by default Chrome Android only resizes the "visual
 // viewport", and a `position: fixed; bottom: 0` element goes under the

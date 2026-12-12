@@ -33,7 +33,7 @@ import { state, touch } from '../state.js';
 import { chainStart, chainEnd } from '../../measure-fit.js';
 import { layout, geom, stepFromY, bandAt, INSERT_GAP } from '../../layout.js';
 import { pushSnapshot, discardSnapshot } from '../../history.js';
-import { pitchName } from '../../pitch.js';
+import { pitchName, stepForDegree } from '../../pitch.js';
 import * as audio from '../../audio.js';
 import { setActive } from '../blocks.js';
 import {
@@ -49,6 +49,7 @@ import {
 import { closeChord } from './chord.js';
 import { openPartMenu } from './part-menu.js';
 import { partView } from '../../parts.js';
+import { STEP_MIN, STEP_MAX } from '../../model.js';
 import { toggleHead, moveHeads, moveHead, copyHeads, headsOf, headNear } from '../../noteheads.js';
 import { drawnScale, staffFormat } from '../staff-size.js';
 
@@ -58,13 +59,12 @@ const CLEF_ZONE = 30;
 /**
  * Item to insert, built from the input settings.
  * @param {module:model~StaffBlock} b
- * @param {module:layout~Layout} L
- * @param {module:layout~SystemGeom} g Geometry of the tapped line.
- * @param {number} y Y of the tap (pitch of the note).
+ * @param {boolean} rh Rhythm line (no pitch).
+ * @param {number} s Staff position of the note (tapped, or typed on a keyboard).
  * @param {number} at Insertion index.
  * @returns {module:model~StaffItem}
  */
-function newItem(b, L, g, y, at) {
+function newItem(b, rh, s, at) {
   const inp = state.input;
   /** @type {module:model~StaffItem} */
   const it = { d: inp.d };
@@ -79,9 +79,9 @@ function newItem(b, L, g, y, at) {
   } else if (inp.tie && prev && !prev.r) {
     // Tied note: same pitch(es) as the previous one, the tapped position is ignored.
     prev.tie = true;
-    if (!L.rh) copyHeads(prev, it);
-  } else if (!L.rh) {
-    it.s = stepFromY(g, y);
+    if (!rh) copyHeads(prev, it);
+  } else if (!rh) {
+    it.s = s;
     if (inp.acc != null) it.a = inp.acc;
   }
   if (inp.rs) it.rs = true;
@@ -94,17 +94,16 @@ function newItem(b, L, g, y, at) {
  * refused (message in the palette).
  * @param {module:model~Note} n
  * @param {module:model~StaffBlock} b
- * @param {module:layout~Layout} L
- * @param {module:layout~SystemGeom} g
- * @param {number} y
+ * @param {boolean} rh Rhythm line (no pitch).
+ * @param {number} s Staff position of the note.
  * @param {number} at
  * @returns {number} Index of the inserted note (first piece), -1 if refused.
  */
-function insertNote(n, b, L, g, y, at) {
+function insertNote(n, b, rh, s, at) {
   const before = b.items.map((it) => ({ ...it }));
   const cursorBefore = state.cursor;
   pushSnapshot(n);
-  const it = newItem(b, L, g, y, at);
+  const it = newItem(b, rh, s, at);
   b.items.splice(at, 0, it);
   // The cursor stays right after the inserted note: you can keep going.
   if (state.cursor != null) state.cursor = at + 1;
@@ -321,12 +320,12 @@ function staffTap(n, block, e) {
     else stackTap(n, b, ht);
   } else if (state.mode === 'write') {
     if (inInsert) {
-      insertNote(n, b, L, g, y, state.cursor);
+      insertNote(n, b, L.rh, stepFromY(g, y), state.cursor);
     } else if (hit >= 0) {
       state.cursor = chainStart(b.items, hit);
     } else if (inAppend) {
       if (state.cursor != null) state.cursor = null;
-      else insertNote(n, b, L, g, y, b.items.length);
+      else insertNote(n, b, L.rh, stepFromY(g, y), b.items.length);
     }
   } else if (hit >= 0) {
     const h = chainStart(b.items, hit);
@@ -463,7 +462,7 @@ function writeGesture(n, block, b, ht) {
       : null;
   if (at == null) return { drag: null, consumed: false };
   const tie = state.input.tie && !state.input.rest;
-  const h = insertNote(n, b, ht.L, ht.g, ht.y, at);
+  const h = insertNote(n, b, ht.L.rh, stepFromY(ht.g, ht.y), at);
   hooks.redraw(block.id);
   if (h < 0 || b.items[h].r || ht.L.rh || tie) return { drag: null, consumed: true };
   const s = b.items[h].s;
@@ -639,4 +638,67 @@ export function setMode(mode) {
   }
   state.mode = mode;
   hooks.redraw(b.id);
+}
+
+// ---------- Computer keyboard (2.34.2) ----------
+
+/** Middle line of the staff: the first note typed comes near it. */
+const MIDDLE = 4;
+
+/**
+ * A note name typed (A to G). Write mode: a note at the cursor, near the
+ * previous one, with the palette's settings. Edit mode: the selected note
+ * takes that name, near where it is.
+ * @param {number} degree 0 = C … 6 = B.
+ * @returns {boolean} Handled.
+ */
+export function typeNote(degree) {
+  const a = activeStaff();
+  if (!a || state.input.stack) return false;
+  const { n, b, block } = a;
+  clampCursor(b);
+  if (state.mode === 'write') {
+    const at = state.cursor ?? b.items.length;
+    let ref = MIDDLE;
+    for (let i = at - 1; i >= 0; i--)
+      if (!b.items[i].r && b.items[i].s != null) {
+        ref = b.items[i].s;
+        break;
+      }
+    insertNote(n, b, b.clef === 'rhythm', stepForDegree(b.clef, degree, ref), at);
+    hooks.redraw(block.id);
+    return true;
+  }
+  const h = state.sel;
+  if (h == null || !b.items[h] || b.items[h].r || b.clef === 'rhythm') return false;
+  const s = stepForDegree(b.clef, degree, b.items[h].s);
+  if (s === b.items[h].s) return true;
+  pushSnapshot(n);
+  setStep(b, h, s);
+  touch(n);
+  hooks.redraw(block.id);
+  audio.previewItem(b, h);
+  return true;
+}
+
+/**
+ * ↑ or ↓: the note one step higher or lower. Edit mode: the selected note;
+ * Write mode: the note just written (before the cursor).
+ * @param {number} delta +1 or -1.
+ * @returns {boolean} Handled.
+ */
+export function nudgeNote(delta) {
+  const a = activeStaff();
+  if (!a || a.b.clef === 'rhythm') return false;
+  const { n, b, block } = a;
+  const h = targetIndex(b);
+  if (h < 0 || !b.items[h] || b.items[h].r) return false;
+  const s = b.items[h].s + delta;
+  if (s < STEP_MIN || s > STEP_MAX) return true;
+  pushSnapshot(n);
+  setStep(b, h, s);
+  touch(n);
+  hooks.redraw(block.id);
+  audio.previewItem(b, h);
+  return true;
 }
