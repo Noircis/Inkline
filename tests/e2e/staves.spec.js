@@ -5,6 +5,7 @@ import {
   newNoteWith,
   tapStaff,
   dragStaff,
+  staffPoint,
   pal,
   staffState,
   storedNotes,
@@ -69,6 +70,14 @@ test('chord mode: the note just added follows the finger, the rest of the chord 
   const errors = collectErrors(page);
   await tapStaff(page, { t: 'append', s: 0 });
   await pal(page, '[data-act=stack]');
+  // The page must not scroll under the finger (2.33.2): zones without touch
+  // scrolling over the target note and the add zone.
+  const zones = page.locator('.block.active .drag-zone');
+  await expect(zones).toHaveCount(2);
+  await expect(zones.first()).toHaveCSS('touch-action', 'none');
+  const p = await staffPoint(page, { t: 'item', i: 0, s: 6 });
+  const z = await zones.first().boundingBox();
+  expect(p.x >= z.x && p.x <= z.x + z.width && p.y >= z.y && p.y <= z.y + z.height).toBe(true);
   // Second note: put on 3, dragged to 5 (through 4).
   await dragStaff(page, { t: 'append', s: 3 }, [4, 5], async () => {
     await expect(page.locator('.pitch-tip')).toBeVisible();

@@ -4,6 +4,16 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.33.2] - 2026-12-12
+
+### Fixed
+
+- Chord mode on a staff, on a phone: dragging the note just added scrolled the page, and the note was lost after a moment. The note the chord is built on, and the add zone, now block the page scrolling under the finger, as the zones where a note is written already did.
+
+### Technical
+
+- `dragZonesHtml`: zones in chord mode too (the target note and its pieces, plus the Write zone).
+
 ## [2.33.1] - 2026-12-12
 
 ### Fixed

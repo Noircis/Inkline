@@ -291,7 +291,7 @@ staff being edited; a tap on a clef opens the staff menu
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line378">line 378</a>
+        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line384">line 384</a>
     </li></ul></dd>
     
 
@@ -383,7 +383,7 @@ place the cursor, select, deselect.</p></li></ul></dd>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line479">line 479</a>
+        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line485">line 485</a>
     </li></ul></dd>
     
 
@@ -550,7 +550,7 @@ place the cursor, select, deselect.</p></li></ul></dd>
 
     
 
-    <h4 class="name" id=".dragZonesHtml"><span class="type-signature type-signature-static">(static) </span>dragZonesHtml<span class="signature">(block, W)</span><span class="type-signature"> &rarr; {string}</span></h4>
+    <h4 class="name" id=".dragZonesHtml"><span class="type-signature type-signature-static">(static) </span>dragZonesHtml<span class="signature">(block, W, zoom<span class="signature-attributes">opt</span>)</span><span class="type-signature"> &rarr; {string}</span></h4>
 
     
 
@@ -566,15 +566,16 @@ the finger touches the screen, before our handlers even run: it must
 therefore be told in advance where the finger is used to place a note.
 Everywhere else, the page scrolls as before.</p>
 <p>Same zones as hitTest: the insertion zone and the add zone (Write),
-the selected note (Edit), over the full height of the line.</p>
-<p>Only on the staff being edited, and not in chord mode (a tap there adds a
-note to the chord).</p></li></ul></dd>
+the selected note (Edit), over the full height of the line. In chord mode
+(2.33.2), also the note the chord is built on: a note added there follows
+the finger, and the page must not scroll under it.</p>
+<p>Only on the staff being edited.</p></li></ul></dd>
     
 
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line350">line 350</a>
+        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line352">line 352</a>
     </li></ul></dd>
     
 
@@ -634,7 +635,11 @@ note to the chord).</p></li></ul></dd>
         <th>Type</th>
 
         
+        <th>Attributes</th>
+        
 
+        
+        <th>Default</th>
         
 
         <th class="last">Description</th>
@@ -660,7 +665,19 @@ note to the chord).</p></li></ul></dd>
             </td>
 
             
+                <td class="attributes">
+                
 
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
             
 
             <td class="description last"><p>The whole block.</p></td>
@@ -684,10 +701,62 @@ note to the chord).</p></li></ul></dd>
             </td>
 
             
+                <td class="attributes">
+                
 
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                </td>
             
 
             <td class="description last"><p>Render width.</p></td>
+        </tr>
+
+    
+
+        <tr>
+            
+                <td class="name"><code>zoom</code></td>
+            
+
+            <td class="type">
+            
+                
+<span class="param-type">number</span>
+
+
+
+            
+            </td>
+
+            
+                <td class="attributes">
+                
+                    &lt;optional><br>
+                
+
+                
+
+                
+                </td>
+            
+
+            
+                <td class="default">
+                
+                    <code>1</code>
+                
+                </td>
+            
+
+            <td class="description last"><p>Drawn scale of the staff.</p></td>
         </tr>
 
     
@@ -918,7 +987,7 @@ you pick up where you left off.</p></li></ul></dd>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line589">line 589</a>
+        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line595">line 595</a>
     </li></ul></dd>
     
 
@@ -1057,7 +1126,7 @@ for the whole gesture).</p></li></ul></dd>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line446">line 446</a>
+        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line452">line 452</a>
     </li></ul></dd>
     
 
@@ -2184,7 +2253,7 @@ to it.</p></li></ul></dd>
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line386">line 386</a>
+        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line392">line 392</a>
     </li></ul></dd>
     
 
@@ -3060,7 +3129,7 @@ can then be dragged, unless it cannot move (rest, tied note, rhythm line).</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line423">line 423</a>
+        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line429">line 429</a>
     </li></ul></dd>
     
 
@@ -3292,7 +3361,7 @@ can then be dragged, unless it cannot move (rest, tied note, rhythm line).</p></
     
     <dt class="tag-source">Source:</dt>
     <dd class="tag-source"><ul class="dummy"><li>
-        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line400">line 400</a>
+        <a href="ui_staff_input.js.html">ui/staff/input.js</a>, <a href="ui_staff_input.js.html#line406">line 406</a>
     </li></ul></dd>
     
 

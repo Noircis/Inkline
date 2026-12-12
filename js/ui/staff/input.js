@@ -338,17 +338,19 @@ export function selectPart(block, k) {
  * Everywhere else, the page scrolls as before.
  *
  * Same zones as {@link hitTest}: the insertion zone and the add zone (Write),
- * the selected note (Edit), over the full height of the line.
+ * the selected note (Edit), over the full height of the line. In chord mode
+ * (2.33.2), also the note the chord is built on: a note added there follows
+ * the finger, and the page must not scroll under it.
  *
- * Only on the staff being edited, and not in chord mode (a tap there adds a
- * note to the chord).
+ * Only on the staff being edited.
  *
  * @param {module:model~StaffBlock} block The whole block.
  * @param {number} W Render width.
+ * @param {number} [zoom=1] Drawn scale of the staff.
  * @returns {string} HTML of the overlays (empty if none).
  */
 export function dragZonesHtml(block, W, zoom = 1) {
-  if (state.activeId !== block.id || state.input.stack) return '';
+  if (state.activeId !== block.id) return '';
   const ka = activePart(block);
   const b = partView(block, ka);
   if (b.clef === 'rhythm') return '';
@@ -357,21 +359,25 @@ export function dragZonesHtml(block, W, zoom = 1) {
   const band = L.parts[ka];
   const zone = (sys, x0, x1) =>
     `<div class="drag-zone" style="left:${zoom * Math.max(0, x0)}px;top:${zoom * (sys * L.SH + band.off)}px;width:${zoom * Math.max(0, Math.min(W, x1) - Math.max(0, x0))}px;height:${zoom * band.H}px"></div>`;
+  /** Zones over a note and its pieces (a note split at a barline). */
+  const noteZones = (h) => {
+    if (h == null || h < 0 || !b.items[h] || b.items[h].r) return '';
+    let out = '';
+    for (let i = h; i <= chainEnd(b.items, h); i++)
+      if (L.pos[i]) out += zone(L.pos[i].sys, L.pos[i].x0, L.pos[i].x1);
+    return out;
+  };
   const half = INSERT_GAP / 2 + 2;
+  let writeZone = '';
   if (write) {
-    if (L.insertX != null) return zone(L.insertSys, L.insertX - half, L.insertX + half);
-    if (L.appendX != null && state.cursor == null)
-      return L.appendGap
+    if (L.insertX != null) writeZone = zone(L.insertSys, L.insertX - half, L.insertX + half);
+    else if (L.appendX != null && state.cursor == null)
+      writeZone = L.appendGap
         ? zone(L.appendSys, L.appendX - half, L.appendX + half)
         : zone(L.appendSys, L.appendX - 14, W);
-    return '';
   }
-  const h = state.sel;
-  if (h == null || !b.items[h] || b.items[h].r) return '';
-  let out = '';
-  for (let i = h; i <= chainEnd(b.items, h); i++)
-    if (L.pos[i]) out += zone(L.pos[i].sys, L.pos[i].x0, L.pos[i].x1);
-  return out;
+  if (state.input.stack) return noteZones(targetIndex(b)) + writeZone;
+  return write ? writeZone : noteZones(state.sel);
 }
 
 /** Bubble showing the note name during a drag (created on first use). */
