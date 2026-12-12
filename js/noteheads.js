@@ -192,6 +192,32 @@ function setExtras(it, list) {
 }
 
 /**
+ * Moves one note of an item, the item's own note or a stacked one, keeping its accidental
+ * (2.33.1: the note just added to a chord follows the finger). Nothing happens if no note is at
+ * `from`, or if `to` is off the staff or already taken by another note of the item.
+ * @param {module:model~StaffItem} it
+ * @param {number} from Position of the note to move.
+ * @param {number} to New position.
+ * @returns {boolean} The note moved.
+ */
+export function moveHead(it, from, to) {
+  if (it.r || it.s == null || from === to || to < STEP_MIN || to > STEP_MAX) return false;
+  const x = Array.isArray(it.x) ? it.x : [];
+  if (it.s === to || x.some((h) => h.s === to)) return false;
+  if (it.s === from) {
+    it.s = to;
+    return true;
+  }
+  const k = x.findIndex((h) => h.s === from);
+  if (k < 0) return false;
+  setExtras(
+    it,
+    x.map((h, j) => (j === k ? { ...h, s: to } : h)),
+  );
+  return true;
+}
+
+/**
  * Moves every note of an item so that its own note lands on `s`. The whole chord keeps its shape;
  * the move is shortened if a note would leave the staff.
  * @param {module:model~StaffItem} it

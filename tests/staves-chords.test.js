@@ -9,6 +9,7 @@ import {
   stemUpFor,
   headRoom,
   moveHeads,
+  moveHead,
   copyHeads,
   HEAD_SHIFT,
   HEADS_MAX,
@@ -383,4 +384,18 @@ test('sanitize: stacked notes and staves validated', () => {
   assert.deepEqual(b.more[0], { clef: 'bass', items: [{ d: 'q', s: 1, x: [{ s: 3 }] }], tr: 'Eb' });
   assert.deepEqual(b.more[1], { clef: 'rhythm', items: [{ d: 'q' }] });
   assert.equal(sanitizeBlock({ type: 'staff', items: [], more: [] }).more, undefined);
+});
+
+test('moveHead: one note of a chord moves, accidental kept; not onto another note nor off the staff', () => {
+  const it = { d: 'q', s: 0, x: [{ s: 4, a: -1 }, { s: 7 }] };
+  assert.equal(moveHead(it, 4, 5), true);
+  assert.deepEqual(it, { d: 'q', s: 0, x: [{ s: 5, a: -1 }, { s: 7 }] });
+  assert.equal(moveHead(it, 5, 7), false); // taken
+  assert.equal(moveHead(it, 5, 0), false); // the item's own note
+  assert.equal(moveHead(it, 2, 3), false); // no note there
+  assert.equal(moveHead(it, 7, 9), true);
+  assert.equal(moveHead(it, 0, 6), true); // the own note, sorted with the others
+  assert.deepEqual(it, { d: 'q', s: 6, x: [{ s: 5, a: -1 }, { s: 9 }] });
+  assert.equal(moveHead(it, 9, 99), false);
+  assert.equal(moveHead({ d: 'q', r: true }, 0, 1), false);
 });

@@ -49,7 +49,7 @@ import {
 import { closeChord } from './chord.js';
 import { openPartMenu } from './part-menu.js';
 import { partView } from '../../parts.js';
-import { toggleHead, moveHeads, copyHeads } from '../../noteheads.js';
+import { toggleHead, moveHeads, moveHead, copyHeads, headsOf } from '../../noteheads.js';
 import { drawnScale, staffFormat } from '../staff-size.js';
 
 /** Width (px) of the clef zone, at the start of each line: a tap there opens the staff menu. */
@@ -187,6 +187,7 @@ function hitTest(block, wrap, cx, cy) {
  * @param {module:model~Note} n
  * @param {module:model~StaffBlock} b The staff being edited.
  * @param {ReturnType<hitTest>} ht
+ * @returns {?number} Position of the note added (it can then be dragged), `null` otherwise.
  */
 function stackTap(n, b, ht) {
   const target = targetIndex(b);
@@ -195,13 +196,13 @@ function stackTap(n, b, ht) {
     if (state.mode === 'edit') state.sel = h;
     else state.cursor = chainEnd(b.items, h) + 1 < b.items.length ? chainEnd(b.items, h) + 1 : null;
     audio.previewItem(b, h);
-    return;
+    return null;
   }
-  if (target < 0) return;
+  if (target < 0) return null;
   const first = b.items[target];
   if (ht.L.rh || first.r) {
     flash(t(ht.L.rh ? 'hint.stackRhythm' : 'hint.stackRest'));
-    return;
+    return null;
   }
   const s = stepFromY(ht.g, ht.y);
   pushSnapshot(n);
@@ -212,10 +213,32 @@ function stackTap(n, b, ht) {
     state.input.acc = null;
     touch(n);
     audio.previewItem(b, target);
-  } else {
-    discardSnapshot(n);
-    flash(t(done === 'full' ? 'hint.stackFull' : 'hint.stackLast'));
+    return done === 'added' ? s : null;
   }
+  discardSnapshot(n);
+  flash(t(done === 'full' ? 'hint.stackFull' : 'hint.stackLast'));
+  return null;
+}
+
+/**
+ * Chord mode, finger down (2.33.1): the tap is handled at once (add, remove,
+ * change target); a note just added can then be dragged like any note just
+ * written.
+ * @param {module:model~Note} n
+ * @param {module:model~StaffBlock} block
+ * @param {module:model~StaffBlock} b Staff edited.
+ * @param {ReturnType<hitTest>} ht
+ * @returns {{drag: ?Object, consumed: boolean}}
+ */
+function stackGesture(n, block, b, ht) {
+  const s = stackTap(n, b, ht);
+  hooks.redraw(block.id);
+  if (s == null) return { drag: null, consumed: true };
+  const h = targetIndex(b);
+  return {
+    drag: { h, head: true, g: ht.g, top: ht.top, zoom: ht.zoom, s, start: s, fresh: true },
+    consumed: true,
+  };
 }
 
 /**
@@ -385,6 +408,7 @@ function showTip(text, cx = 0, cy = 0) {
  * @property {number} s Current position.
  * @property {number} start Position at the start.
  * @property {boolean} fresh Note just written (its undo is already taken).
+ * @property {boolean} [head] Chord mode: only the note just added moves, not the whole chord.
  */
 
 /**
@@ -468,14 +492,16 @@ export function bindStaffInput(n, block, wrap) {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     // Inactive or collapsed block: the first tap activates it (see staffTap / fold).
     if (state.activeId !== block.id || wrap.closest('.folded')) return;
-    // Chord mode: taps only (see staffTap).
-    if (state.input.stack) return;
     b = partView(block, activePart(block));
     clampCursor(b);
     const ht = hitTest(block, wrap, e.clientX, e.clientY);
     // Another staff, or a clef: handled by the tap (see staffTap).
     if (!ht.mine || ht.onClef) return;
-    const start = state.mode === 'write' ? writeGesture(n, block, b, ht) : editGesture(n, b, ht);
+    const start = state.input.stack
+      ? stackGesture(n, block, b, ht)
+      : state.mode === 'write'
+        ? writeGesture(n, block, b, ht)
+        : editGesture(n, b, ht);
     consumed = start.consumed;
     if (!start.drag) return;
     drag = { ...start.drag, id: e.pointerId };
@@ -489,8 +515,14 @@ export function bindStaffInput(n, block, wrap) {
     } catch {
       /* pointer already released */
     }
-    showTip(pitchName(b.clef, drag.s, b.items[drag.h].a, b.ks), e.clientX, e.clientY);
+    showTip(tipText(), e.clientX, e.clientY);
   });
+
+  /** Name of the note being dragged, with its accidental. */
+  function tipText() {
+    const head = headsOf(b.items[drag.h]).find((x) => x.s === drag.s);
+    return pitchName(b.clef, drag.s, head ? head.a : b.items[drag.h].a, b.ks);
+  }
 
   /**
    * Puts the gesture's note at position `s` and redraws.
@@ -499,6 +531,16 @@ export function bindStaffInput(n, block, wrap) {
    */
   function moveTo(s) {
     if (s === drag.s) return false;
+    if (drag.head) {
+      // Only the note just added, on every piece of a note split at a barline.
+      let moved = false;
+      for (let i = drag.h; i <= chainEnd(b.items, drag.h); i++)
+        moved = moveHead(b.items[i], drag.s, s) || moved;
+      if (!moved) return false;
+      drag.s = s;
+      hooks.redraw(block.id);
+      return true;
+    }
     drag.s = s;
     setStep(b, drag.h, s);
     drag.s = b.items[drag.h].s; // a chord may stop at the edge of the staff
@@ -509,7 +551,7 @@ export function bindStaffInput(n, block, wrap) {
   wrap.addEventListener('pointermove', (e) => {
     if (!drag || e.pointerId !== drag.id) return;
     if (moveTo(stepFromY(drag.g, (e.clientY - drag.top) / drag.zoom))) audio.previewItem(b, drag.h);
-    showTip(pitchName(b.clef, drag.s, b.items[drag.h].a, b.ks), e.clientX, e.clientY);
+    showTip(tipText(), e.clientX, e.clientY);
   });
 
   const end = (e) => {

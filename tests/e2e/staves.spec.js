@@ -1,6 +1,15 @@
 // Chords on a staff and blocks with several staves (2.17).
 import { test, expect } from '@playwright/test';
-import { openApp, newNoteWith, tapStaff, pal, staffState, storedNotes, collectErrors } from './helpers.js';
+import {
+  openApp,
+  newNoteWith,
+  tapStaff,
+  dragStaff,
+  pal,
+  staffState,
+  storedNotes,
+  collectErrors,
+} from './helpers.js';
 
 test.beforeEach(async ({ page }) => {
   await openApp(page);
@@ -51,6 +60,32 @@ test('chord mode: stack, remove, undo, write on; Edit mode too', async ({ page }
   expect(b.items[0].x).toEqual([{ s: 4 }, { s: 7 }]);
   await page.click('.block.active [data-play]');
   await page.waitForTimeout(400);
+  expect(errors).toEqual([]);
+});
+
+test('chord mode: the note just added follows the finger, the rest of the chord stays; one undo', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await tapStaff(page, { t: 'append', s: 0 });
+  await pal(page, '[data-act=stack]');
+  // Second note: put on 3, dragged to 5 (through 4).
+  await dragStaff(page, { t: 'append', s: 3 }, [4, 5], async () => {
+    await expect(page.locator('.pitch-tip')).toBeVisible();
+  });
+  expect((await staffState(page)).chords).toEqual([[0, 5]]);
+  // Third note: put on 6, dragged down onto 5 (taken: stays on 6), then to 8.
+  await dragStaff(page, { t: 'append', s: 6 }, [5, 8]);
+  expect((await staffState(page)).chords).toEqual([[0, 5, 8]]);
+  // One undo per note added, drag included.
+  await pal(page, '[data-act=undo]');
+  expect((await staffState(page)).chords).toEqual([[0, 5]]);
+  // A tap that removes a note starts no drag: the chord stays as it is.
+  await dragStaff(page, { t: 'append', s: 5 }, [7]);
+  expect((await staffState(page)).chords).toEqual([null]);
+  const b = await storedBlock(page);
+  expect(b.items[0].s).toBe(0);
+  expect(b.items[0].x).toBeUndefined();
   expect(errors).toEqual([]);
 });
 

@@ -4,6 +4,17 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.33.1] - 2026-12-12
+
+### Fixed
+
+- Chord mode on a staff: a note added to a chord can now be **dragged** like the first one, keeping the finger down after the tap. Only that note moves; the rest of the chord stays. It skips a position already taken by another note of the chord. The tap and the drag make one undo. A tap that removes a note, or that picks another note, starts no drag.
+
+### Technical
+
+- `noteheads.moveHead`: moves one note of an item (its own or a stacked one), keeping its accidental.
+- `ui/staff/input.js`: in chord mode, the tap is handled on `pointerdown` (`stackGesture`), so the note added can follow the finger.
+
 ## [2.33.0] - 2026-12-05
 
 ### Added
