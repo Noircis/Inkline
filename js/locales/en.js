@@ -762,7 +762,6 @@ export default {
     anStyles: { full: 'With quality', min: 'Minimal' },
     about: 'About',
     autoFold: 'Collapse long blocks automatically',
-    sizes: { l: 'Large', m: 'Normal', s: 'Small', xl: 'Extra large' },
     spacing: 'Note spacing',
     spacings: { loose: 'Loose', normal: 'Normal', tight: 'Tight', tighter: 'Very tight' },
     perLine: 'Measures per line',
@@ -1094,6 +1093,9 @@ export default {
     search: 'Search a title, a composer',
     title: 'Sheets',
   },
+  zoom: {
+    label: 'Staff zoom',
+  },
   sel: {
     close: 'Close selection',
     label: 'Selected bars',
@@ -1105,6 +1107,7 @@ export default {
     updated: 'Recently edited',
   },
   staff: {
+    chords: 'Chords',
     bass: 'Bass',
     clef: 'Clef',
     instrument: 'Instrument (transposition)',

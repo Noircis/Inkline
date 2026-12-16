@@ -769,7 +769,6 @@ export default {
     anStyles: { full: 'Avec qualité', min: 'Minimale' },
     about: 'À propos',
     autoFold: 'Réduire automatiquement les blocs longs',
-    sizes: { l: 'Grande', m: 'Normale', s: 'Petite', xl: 'Très grande' },
     spacing: 'Espacement des notes',
     spacings: { loose: 'Aéré', normal: 'Normal', tight: 'Serré', tighter: 'Très serré' },
     perLine: 'Mesures par ligne',
@@ -1105,6 +1104,9 @@ export default {
     search: 'Chercher un titre, un compositeur',
     title: 'Partitions',
   },
+  zoom: {
+    label: 'Zoom des portées',
+  },
   sel: {
     close: 'Fermer la sélection',
     label: 'Mesures sélectionnées',
@@ -1116,6 +1118,7 @@ export default {
     updated: 'Modifiées récemment',
   },
   staff: {
+    chords: 'Accords',
     bass: 'Fa',
     clef: 'Clé',
     instrument: 'Instrument (transposition)',

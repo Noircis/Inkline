@@ -4,6 +4,22 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.39.0] - 2026-12-16
+
+### Added
+
+- **Zoom of the staves**, from 50 to 140 %: one setting for the whole app. On a note or a sheet, a chip under the title shows it and opens a slider; Settings > Display has the same slider (it replaces the four sizes, which are kept: Small is 85 %, Large 120 %, Very large 140 %). Smaller, more measures fit on a line; notes can still be entered with a finger.
+- **Chord symbols are played** under the melody of a staff: bass and pad, as on a chord chart, each chord held until the next one, repeats and endings included. Symbols written for a transposing instrument sound at concert pitch. On by default; a "Chords" chip in the header of a staff that has chord symbols turns them off for that block.
+
+### Fixed
+
+- Public-domain tunebook: altered chord extensions are written `7b9` instead of `7addb9`, and `7sus4` instead of `sus4add7` (for tunes added from now on).
+
+### Technical
+
+- `score.chordTimeline`; `audio.pad` takes a volume factor. Staff blocks: `noComp: true` when the chords are muted.
+- `ui/staff-size`: `ZOOMS`, `zoomPercent`, `setZoom` (meta `zoom`, `staffSize` still read); new `ui/zoom` module.
+
 ## [2.38.0] - 2026-12-16
 
 ### Added

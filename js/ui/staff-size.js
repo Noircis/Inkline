@@ -1,7 +1,9 @@
 /**
  * @module ui/staff-size
- * @description Size, spacing and measures per line of the staves (2.24),
- * chosen in Settings > Display. The spacing and measures per line are a
+ * @description Size (zoom), spacing and measures per line of the staves (2.24),
+ * chosen in Settings > Display. Since 2.39 the size is a zoom from 50 to 140 %, also changed
+ * with a slider on the note and sheet screens ({@link module:ui/zoom|ui/zoom}); the four sizes
+ * stored before (`staffSize`) are read as 85, 100, 120 and 140 %. The spacing and measures per line are a
  * {@link module:layout~LayoutFormat} ({@link staffFormat}): the render and the
  * hit testing must lay out with the same one.
  *
@@ -10,22 +12,35 @@
  * line, so nothing ever goes past the edge of the screen. Taps are read back
  * in layout units by dividing by the drawn scale ({@link drawnScale}).
  */
-import { getMeta } from '../storage.js';
+import { getMeta, setMeta } from '../storage.js';
 import { formatOf } from '../layout.js';
 
 /**
- * Sizes offered, smallest first.
- * @type {ReadonlyArray.<{key: string, zoom: number}>}
+ * Zooms offered, in percent, smallest first (2.39). Below 100 %, more measures fit on a line.
+ * @type {ReadonlyArray.<number>}
  */
-export const STAFF_SIZES = Object.freeze([
-  Object.freeze({ key: 's', zoom: 0.85 }),
-  Object.freeze({ key: 'm', zoom: 1 }),
-  Object.freeze({ key: 'l', zoom: 1.2 }),
-  Object.freeze({ key: 'xl', zoom: 1.4 }),
-]);
+export const ZOOMS = Object.freeze([50, 60, 70, 85, 100, 120, 140]);
 
-/** Size used when none is chosen. */
-export const STAFF_SIZE_DEFAULT = 'm';
+/** Zoom of the sizes stored before 2.39. */
+const LEGACY = { s: 85, l: 120, xl: 140 };
+
+/**
+ * Zoom chosen, in percent.
+ * @returns {number}
+ */
+export function zoomPercent() {
+  const m = getMeta();
+  if (m.zoom && ZOOMS.includes(m.zoom)) return m.zoom;
+  return LEGACY[m.staffSize] || 100;
+}
+
+/**
+ * Changes the zoom of every staff.
+ * @param {number} percent One of {@link ZOOMS}.
+ */
+export function setZoom(percent) {
+  setMeta({ zoom: percent === 100 ? undefined : percent, staffSize: undefined });
+}
 
 /** Narrowest layout width (layout units). */
 const MIN_W = 220;
@@ -35,9 +50,7 @@ const MIN_W = 220;
  * @returns {number}
  */
 export function staffZoom() {
-  const key = getMeta().staffSize || STAFF_SIZE_DEFAULT;
-  const size = STAFF_SIZES.find((x) => x.key === key);
-  return size ? size.zoom : 1;
+  return zoomPercent() / 100;
 }
 
 /**

@@ -193,6 +193,7 @@ export function sanitizeBlock(r) {
       if (more.length) st.more = more;
     }
     if (FOLDS.includes(r.fold)) st.fold = r.fold;
+    if (r.noComp === true) st.noComp = true;
     // Grouping of an odd meter (2.16): kept only if it fills the measure.
     if (Array.isArray(r.groups) && meterGroups({ time, groups: r.groups }) === r.groups)
       st.groups = r.groups.slice();

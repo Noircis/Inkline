@@ -89,12 +89,25 @@ test('a sheet opens with its endings, goes back to the library, is added to a no
   await expect(page.locator('#pinBtn')).toHaveCount(0);
   // The staff draws the two ending brackets.
   await expect(page.locator('.block svg .volt')).toHaveCount(2);
+  // Chord symbols are played by default; the Chords chip turns them off.
+  const comp = page.locator('.block [data-f=comp]');
+  await expect(comp).toBeVisible();
+  await expect(comp).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('.block [data-play]').click();
+  await page.locator('.block [data-play]').click();
+  await comp.click();
+  await expect(comp).toHaveAttribute('aria-pressed', 'false');
 
   // Composer and book can be changed.
   await page.click('#sheetInfo');
   await page.locator('.psheet [data-f=book]').fill('Monk');
   await page.locator('.psheet [data-a=save]').click();
   await expect(page.locator('#sheetInfo')).toContainText('Monk · B');
+
+  await page.waitForTimeout(900);
+  const stored = (await storedNotes(page)).notes.find((n) => n.sheet && n.title === 'Blue Monk');
+  expect(stored.blocks[0].noComp).toBe(true);
+  await comp.click();
 
   // Add to a new note: a copy with a caption.
   await page.click('#addToBtn');

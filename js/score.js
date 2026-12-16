@@ -339,6 +339,43 @@ export function scoreEvents(b) {
 }
 
 /**
+ * A chord symbol as heard (2.39): from its note to the next chord symbol.
+ * @typedef {Object} ChordSpan
+ * @property {string} name The symbol, as written on the staff.
+ * @property {number} k Staff it is written on (its instrument decides the concert pitch).
+ * @property {number} start In quarter notes.
+ * @property {number} end In quarter notes.
+ */
+
+/**
+ * The chord symbols of a block along its playback: each one sounds from the note (or rest) it is
+ * written on until the next symbol, or the end. When two staves have a symbol at the same time,
+ * the first staff's is kept. Repeats are unrolled like the notes, since the spans come from the
+ * sound events.
+ * @param {module:model~StaffBlock} b
+ * @param {Array.<ScoreEvent>} events From {@link scoreEvents} or {@link scoreSegment}.
+ * @param {number} total End of the playback, in quarter notes.
+ * @returns {Array.<ChordSpan>}
+ */
+export function chordTimeline(b, events, total) {
+  const parts = partsOf(b);
+  /** @type {Array.<ChordSpan>} */
+  const out = [];
+  events.forEach((ev) => {
+    const c = parts[ev.k].items[ev.i].c;
+    if (!c || ev.held) return;
+    const last = out[out.length - 1];
+    if (last && Math.abs(last.start - ev.start) < EPS) return;
+    out.push({ name: c, k: ev.k, start: ev.start, end: total });
+  });
+  out.sort((p, q) => p.start - q.start);
+  out.forEach((s, j) => {
+    if (out[j + 1]) s.end = out[j + 1].start;
+  });
+  return out;
+}
+
+/**
  * A part of a block's playback (2.8.4): from measure `from` to measure `to` (written index, from 0).
  *
  * Unrolled playback (repeats included) goes through a sequence of measures, some of them several

@@ -106,6 +106,7 @@ import { uid } from './util.js';
  * @property {boolean} [justify] Stretch the last line to the edge (generated practice blocks; never saved).
  * @property {'open'|'closed'} [fold] Manual display choice for a long block (2.2): expanded or collapsed. Absent: the "Collapse automatically" option decides.
  * @property {Object} [click] Metronome click on playback (2.33), see {@link module:block-click|block-click}. Absent: no click.
+ * @property {true} [noComp] Chord symbols are not played (2.39). Absent: they are played.
  * @property {Array.<StaffPart>} [more] Other staves of the block (2.17), drawn under the first one
  *   and joined by a brace (a piano, a sax and piano score…). The block's own `clef`, `items`, `tr`
  *   and `ks` are the first staff; time signature, tempo and swing are shared. At most

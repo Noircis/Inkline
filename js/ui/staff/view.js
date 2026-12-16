@@ -112,7 +112,17 @@ function headerHtml(b) {
       .join('')}</select>
     <label class="tempo"><span class="mus">&#x1D15F;</span>=<input type="number" inputmode="numeric" min="30" max="300" data-f="tempo" id="tp_${id}"></label>
     <button type="button" class="chip" data-f="swing" aria-pressed="${!!b.swing}">Swing</button>
+    <button type="button" class="chip" data-f="comp" aria-pressed="${!b.noComp}" hidden>${esc(t('staff.chords'))}</button>
     ${clickButton(b)}<button type="button" class="playbtn" data-play="${id}">&#9654; ${esc(t('play.listen'))}</button></div>`;
+}
+
+/**
+ * Tells whether a block has chord symbols on any of its staves.
+ * @param {module:model~StaffBlock} b
+ * @returns {boolean}
+ */
+function hasChordSymbols(b) {
+  return partsOf(b).some((p) => p.items.some((it) => it.c));
 }
 
 /**
@@ -132,6 +142,8 @@ function syncHeader(b, el) {
   sel('clef').value = rh ? 'treble' : p.clef;
   sel('ks').value = String(p.ks || 0);
   sel('tr').value = instrumentOf(p.tr).key;
+  // Chords played (2.39): offered once the block has chord symbols.
+  /** @type {HTMLElement} */ (head.querySelector('[data-f=comp]')).hidden = !hasChordSymbols(b);
   const add = /** @type {HTMLButtonElement} */ (el.querySelector('[data-staff-tool=add]'));
   if (add) add.disabled = partsOf(b).length >= PARTS_MAX;
 }
@@ -239,6 +251,13 @@ export function staffBlockEl(n, b, el) {
     const v = Math.max(30, Math.min(300, parseInt(tp.value, 10) || 100));
     tp.value = String(v);
     b.tempo = v;
+    touch(n);
+  };
+  const cpb = el.querySelector('[data-f=comp]');
+  cpb.onclick = () => {
+    if (b.noComp) delete b.noComp;
+    else b.noComp = true;
+    cpb.setAttribute('aria-pressed', String(!b.noComp));
     touch(n);
   };
   const swb = el.querySelector('[data-f=swing]');

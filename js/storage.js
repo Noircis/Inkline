@@ -567,7 +567,8 @@ function mergePractice(practice, d) {
  * @property {number} [dataVersion] Version of the local data format (2 since 2.0).
  * @property {'idb'} [storage] Present once the notebook has been migrated to IndexedDB (2.1).
  * @property {boolean} [autoFold] "Collapse long blocks automatically" option (2.2).
- * @property {'s'|'l'|'xl'} [staffSize] Size of the staves (2.24); absent: normal.
+ * @property {'s'|'l'|'xl'} [staffSize] Size of the staves (2.24), replaced by `zoom` in 2.39 (still read).
+ * @property {number} [zoom] Zoom of the staves in percent (2.39); absent: 100.
  * @property {'loose'|'tight'|'tighter'} [staffSpacing] Spacing of the notes (2.24); absent: normal.
  * @property {number} [perLine] Measures per line (2.24); absent: automatic.
  * @property {'full'} [anStyle] Degrees written with the chord quality (2.26); absent: minimal.
@@ -793,6 +794,7 @@ export function getMeta() {
       storage: m.storage === 'idb' ? 'idb' : undefined,
       autoFold: m.autoFold === true ? true : undefined,
       staffSize: ['s', 'l', 'xl'].includes(m.staffSize) ? m.staffSize : undefined,
+      zoom: Number.isInteger(m.zoom) && m.zoom >= 30 && m.zoom <= 200 ? m.zoom : undefined,
       staffSpacing: ['loose', 'tight', 'tighter'].includes(m.staffSpacing) ? m.staffSpacing : undefined,
       perLine: [2, 3, 4, 6, 8].includes(m.perLine) ? m.perLine : undefined,
       anStyle: m.anStyle === 'full' ? 'full' : undefined,

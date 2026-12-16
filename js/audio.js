@@ -27,10 +27,10 @@
  * created (or resumed) on the first call.
  */
 
-import { scoreEvents, scoreSegment } from './score.js';
+import { scoreEvents, scoreSegment, chordTimeline } from './score.js';
 import { resolvePitches } from './pitch.js';
 import { partsOf } from './parts.js';
-import { mlen, groupStarts } from './model.js';
+import { mlen, groupStarts, instrumentOf } from './model.js';
 import { gridPlayOrder, slotDurations } from './grid.js';
 import { chordTones } from './chords.js';
 
@@ -188,8 +188,9 @@ function bass(t, dur, midi, nodes) {
  * @param {number} dur
  * @param {number} midi
  * @param {AudioScheduledSourceNode[]} nodes
+ * @param {number} [level=1] Volume factor.
  */
-export function pad(t, dur, midi, nodes) {
+export function pad(t, dur, midi, nodes, level = 1) {
   const c = audioContext();
   if (!c) return;
   const f = freq(midi);
@@ -204,7 +205,7 @@ export function pad(t, dur, midi, nodes) {
   lp.type = 'lowpass';
   lp.frequency.value = Math.min(4000, f * 3);
   const end = t + Math.max(0.1, dur * 0.92);
-  const v = 0.075;
+  const v = 0.075 * level;
   g.gain.setValueAtTime(0, t);
   g.gain.linearRampToValueAtTime(v, t + 0.02);
   g.gain.setTargetAtTime(v * 0.55, t + 0.05, 0.25);
@@ -485,6 +486,25 @@ function metronome(p, t0, measures, b, spq, beats, accent) {
 }
 
 /**
+ * Plays a chord symbol under a melody (2.39): the bass, then the pad, a little softer than on a
+ * chord chart so the melody stays in front.
+ * @param {number} t
+ * @param {number} dur Seconds.
+ * @param {string} name Chord symbol.
+ * @param {string} [tr] Instrument of the staff it is written on: shifted to concert pitch.
+ * @param {AudioScheduledSourceNode[]} nodes
+ */
+function comp(t, dur, name, tr, nodes) {
+  const tn = chordTones(name);
+  if (!tn) return;
+  // Concert pitch, folded to within a fifth so the voicing stays in its range.
+  const semis = instrumentOf(tr).semis % 12;
+  const shift = semis > 6 ? 12 - semis : -semis;
+  bass(t, Math.min(dur, 2), tn.bass + shift, nodes);
+  tn.notes.forEach((m) => pad(t, dur, m + shift, nodes, 0.8));
+}
+
+/**
  * Plays a staff (play/stop toggle).
  *
  * Events come from {@link module:score.scoreEvents|scoreEvents} (every
@@ -495,6 +515,10 @@ function metronome(p, t0, measures, b, spq, beats, accent) {
  *
  * With {@link PlayOptions} (practice): count-in measure, metronome on the
  * chosen beats, muted rhythm.
+ *
+ * Chord symbols (2.39) are played too, bass and pad as on a chord chart, each one held until the
+ * next ({@link module:score.chordTimeline|chordTimeline}), unless the block turns them off
+ * (`noComp`). Symbols written for a transposing instrument sound at concert pitch.
  *
  * @param {module:model~StaffBlock} b
  * @param {PlayCallbacks} cb
@@ -524,6 +548,7 @@ export function playStaff(b, cb, opt = {}) {
     ({ events, total } = scoreEvents(b));
     measures = Math.ceil(total / mlen(b.time) - 1e-9);
   }
+  const chords = b.noComp || opt.mute ? [] : chordTimeline(b, events, total);
   let mark = 0; // audio nodes of the previous pass (see below)
   /** Schedules a full pass from `t0`. */
   const pass = (t0) => {
@@ -539,6 +564,9 @@ export function playStaff(b, cb, opt = {}) {
       }
       at(p, c, ts, () => cb.onStep(ev.i, ev.k));
     });
+    chords.forEach((ch) =>
+      comp(t0 + ch.start * spq, (ch.end - ch.start) * spq, ch.name, parts[ch.k].tr, p.nodes),
+    );
     p.nodes.splice(0, old);
     mark -= old;
     const end = t0 + measures * mlen(b.time) * spq;

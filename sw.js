@@ -27,7 +27,7 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.38.0';
+const CACHE = 'inkline-2.39.0';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
@@ -156,6 +156,7 @@ const CORE = [
   './js/ui/options.js',
   './js/ui/sheets.js',
   './js/ui/sheet-info.js',
+  './js/ui/zoom.js',
   './js/ui/list-view.js',
   './js/ui/metronome/index.js',
   './js/ui/metronome/store.js',

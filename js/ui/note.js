@@ -29,6 +29,7 @@ import { PIN_ICON } from './icons.js';
 import { blockKind, redrawBlock, setActive, updateActive } from './blocks.js';
 import { openArrangeSheet } from './folder-sheet.js';
 import { sheetInfoHtml, openSheetInfo } from './sheet-info.js';
+import { zoomChipHtml, zoomBarHtml, bindZoomChip } from './zoom.js';
 import { openAddTo } from './practice/add-to.js';
 
 /**
@@ -68,12 +69,14 @@ function renderNote(opts = {}) {
     <div class="status" id="shareMsg"></div>
   </div>
   <textarea class="title-in" id="titleIn" rows="1" placeholder="${esc(t('note.titlePlaceholder'))}"></textarea>
-  ${sheet ? sheetInfoHtml(n) : folderButtonHtml(n)}
+  <div class="note-meta">${sheet ? sheetInfoHtml(n) : folderButtonHtml(n)}${zoomChipHtml()}</div>
+  ${zoomBarHtml()}
   <div class="blocks" id="blocks"></div>
   <div class="addbar"><button class="btn" data-add="text" type="button">${esc(t('note.addText'))}</button><button class="btn" data-add="staff" type="button">${esc(t('note.addStaff'))}</button><button class="btn" data-add="rhythm" type="button">${esc(t('note.addRhythm'))}</button><button class="btn" data-add="grid" type="button">${esc(t('note.addGrid'))}</button></div>
   <div class="notefoot"><button class="btn ghost danger" id="delNote" type="button">${esc(sheet ? t('sheets.delete') : t('note.delete'))}</button></div>`;
 
   bindTitle(n);
+  bindZoomChip(app, () => n.blocks.forEach((b) => b.type === 'staff' && redrawBlock(b.id)));
   if (sheet) bindSheet(n);
   else bindArrangement(n);
   app.querySelector('#back').onclick = backToList;
