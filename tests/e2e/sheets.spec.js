@@ -8,7 +8,14 @@ import {
   tapStaff,
   pal,
   storedPractice,
+  seedStorage,
 } from './helpers.js';
+
+// The public-domain book is added on the first visit of the library: the other tests start without it.
+test.beforeEach(async ({ context }, info) => {
+  if (!info.title.startsWith('public-domain'))
+    await seedStorage(context, { 'inkline-meta': { pdBook: true } });
+});
 
 const BOOK = `X:1
 T:Blue Monk
@@ -157,5 +164,31 @@ test('endings on a staff: the barline menu sets the 1st then the 2nd ending', as
   expect(b.items.map((it) => it.end ?? 0)).toEqual([0, 1, 2]);
   expect(b.items[1].bar).toBe('rep');
   await expect(page.locator('.block svg .volt')).toHaveCount(2);
+  expect(errors).toEqual([]);
+});
+
+test('public-domain book: added on the first visit, once; missing tunes can be added again', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openApp(page);
+  await openLibrary(page);
+  await expect(page.locator('.sh-notice')).toContainText('41 morceaux du domaine public');
+  await expect(page.locator('.sh-book summary')).toHaveText('Domaine public · 41');
+  await page.locator('.sh-row', { hasText: 'Maple Leaf Rag' }).click();
+  await expect(page.locator('#sheetInfo')).toContainText('Scott Joplin · Domaine public');
+  await page.click('#delNote');
+  await page.click('#delNote');
+  await expect(page.locator('.sh-book summary')).toHaveText('Domaine public · 40');
+  // A second visit adds nothing.
+  await page.click('#back');
+  await openLibrary(page);
+  await expect(page.locator('.sh-notice')).toHaveCount(0);
+  await expect(page.locator('.sh-row')).toHaveCount(40);
+  // The import panel brings back the deleted tune only.
+  await page.click('#shImport');
+  await page.locator('.psheet [data-a=pd]').click();
+  await expect(page.locator('.sh-notice')).toContainText('1 morceau du domaine public');
+  await expect(page.locator('.sh-row')).toHaveCount(41);
   expect(errors).toEqual([]);
 });

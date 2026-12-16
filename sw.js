@@ -27,12 +27,13 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.37.0';
+const CACHE = 'inkline-2.38.0';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
   './',
   './index.html',
+  './data/public-domain.abc',
   './manifest.webmanifest',
   './css/base.css',
   './css/list.css',

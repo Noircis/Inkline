@@ -572,6 +572,7 @@ function mergePractice(practice, d) {
  * @property {number} [perLine] Measures per line (2.24); absent: automatic.
  * @property {'full'} [anStyle] Degrees written with the chord quality (2.26); absent: minimal.
  * @property {false} [anExport] Analysis left out of PNG and PDF exports (2.26); absent: included.
+ * @property {true} [pdBook] The public-domain tunebook was added to the sheets library (2.37), once.
  * @property {module:storage~DrillSettings} [drill] Last settings of Rhythm practice (2.3).
  * @property {module:storage~GenSettings} [gen] Last settings of random exercises (2.8).
  * @property {module:random-grid~RandomGridSettings} [rgrid] Last settings of random chord charts (2.18).
@@ -796,6 +797,7 @@ export function getMeta() {
       perLine: [2, 3, 4, 6, 8].includes(m.perLine) ? m.perLine : undefined,
       anStyle: m.anStyle === 'full' ? 'full' : undefined,
       anExport: m.anExport === false ? false : undefined,
+      pdBook: m.pdBook === true ? true : undefined,
       drill: drillOf(m.drill),
       gen: genOf(m.gen),
       rgrid: sanitizeRandomGrid(m.rgrid),

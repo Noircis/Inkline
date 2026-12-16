@@ -1,0 +1,670 @@
+% Inkline · public-domain tunebook (2.37)
+%
+% Melodies and chord symbols come from OpenEWLD (https://github.com/00sapo/OpenEWLD, MIT
+% licence), lead sheets of the old Wikifonia archive. Lyrics were removed; the MusicXML files
+% were turned into ABC. Two chord symbols over a single note split it into tied notes.
+%
+% Kept only: tunes published before 1931 (public domain in the United States since 2026) whose
+% authors, composers and lyricists alike, all died before 1956 (public domain in the European
+% Union, life + 70 years), and traditional tunes.
+
+X:1
+T:Maple Leaf Rag
+C:Scott Joplin
+M:2/4
+L:1/16
+K:Eb
+"Eb"z G B E G B2 "Edim"D | "Bb7"B D F B- B4 | "Eb"z G B E G B2 "Edim"D | "Bb7"B D F B B2 B2 |
+"Cb"_c4 "Bb7"B2 B2 | "Cb"_c4 "Bb7"B2 B2 | "Ebm"z2 E2 _G2 B2 | _G2 E2 G2 B2 |
+"Edim"e2 e2 e2 e e- | "Eb"e B c G B c2 E- | "Cb"E F _G E "Eb"F =G2 E | G E "Bb7"F2 "Eb"E2 z e- |
+"Ebdim"e2 e2 e2 e e- | "Eb"e B c G B c2 E- | "Cb"E F _G E "Eb"F =G2 E | [1  G E F2 E2 z2 :|
+[2  G E F2 E2 z2 | |: "Bb"z2 B2- B =A3 | "Bb7"A3 G- G E F2 | "Eb"z2 E2- E C3 |
+E3 C- C B, "Edim"C2 | "Bb7"z2 D2- D C3 | D3 C- C B, C2 | "Eb"z2 E2- E C3 |
+E3 C- C B, C2 | "Bb"z2 B2- B =A3 | "Bb7"A2 G- G E2 F2 | "Eb"z2 E2- E C3 |
+E2 E2 "D7"D2 "Db7"_D2 | "C7"z C =E G c2 G2 | "Fm"A2 "C7"G2 "Fm"F4 | "F9"G3 G- "Bb7"G E F2 |
+[1  "Eb"E4- E2 z2 :| [2  "Eb"E4- E2 z2 ||
+
+X:2
+T:The Entertainer
+C:Scott Joplin
+M:4/4
+L:1/16
+K:C
+z2 z2 z2 z2 z2 z2 D2 ^D2 | "C"E2 c4 "C7"E2 c4 E2 "F"c2- | c2- c2 z4 "C"c2 d2 ^d2 z2 | "C"e2 c2 d2 "G7"e2- e4 B2 d2 |
+"C"c2 A2 _A2 G2- G2 D2 ^D2 z2 | "C"E2 c4 E2 "C7"c4 E2 "F"c2- | c8 "C"c4 A2 G2 | "D"^F2 A2 c2 e2 e2 d2 c2 A2 |
+"G7"d8 z2 z2 D2 ^D2 | "C"E2 c4 E2 "C7"c4 E2 "F"c2- | c8- "C"c2 c2 d2 ^d2 | e2 c2 d2 "G7"e2- e2 z2 B2 d2 |
+"C"c2 A2 _A2 G2 G4 c2 d2 | "C"e2 c2 d2 "C7"e2- e2 c2 d2 c2 | "F"e2 c2 d2 "Fm"e2- e2 c2 d2 c2 | "C"e2 c2 d2 "G7"e2- e4 d4 |
+"C"c4 z4 E2 F2 ^F2 z2 | "C"G4 A2 G2- G2 E2 F2 ^F2 | "C"G4 A2 G2- G2 e2 c2 G2 | "F"A2 B2 c2 d2 "Fm"e2 d2 c2 d2 |
+"C"G4 E2 F2 "G7"A2 G2 E2 F2 | "C"G4 A2 G2- G2 E2 F2 ^F2 | "C"G4 A2 G2- G2 A2 A2 ^A2 | "G"B2 B4 "D7"B2- B2 A2 F2 D2 |
+"G7"G8 G2 E2 F2 ^F2 | "C"G4 A2 G2- G2 E2 F2 ^F2 | G4 A2 G2- G2 e2 c2 G2 | "F"A2 B2 c2 d2 "Fm"e2 d2 c2 d2 |
+"C"c8- c2 G2 ^F2 G2 | "Dm7"c4 A2 c2- c z A2 c2 A2 | "C"G2 c2 e2 g2- g2 e2 c2 A2 | "D7"A4 c4 "G7"e4 d2 c2- |
+"C"c8 z2 z2 D2 ^D2 | "C"E2 c4 "C7"E2 c4 E2 "F"c2- | c8- "C"c2 c2 d2 ^d2 | e2 c2 d2 e2- "G7"e2 B2 d4 |
+"C"c2 A2 _A2 G2- G2 z2 c2 d2 | e2 c2 d2 "C7"e2- e2 c2 d2 c2 | "F"e2 c2 d2 e2- e2 c2 d2 c2 | "C"e2 c2 d2 e2- "G7"e2 B2 d4 |
+"C"c2 g2 "G"a4 "C"c'4 z4 |
+
+X:3
+T:Avalon
+C:Al Jolson, B.G. DeSylva, Vincent Rose
+M:4/4
+L:1/16
+K:C
+z8 z4 C4 | "C7"G8 A8 | _B8 c8 | _B4 A4 G8- |
+G8 C8 | "F"F16- | F8 "C7"G8 | "F"A16- |
+A8 C8 | "C7"E8 "Gm7"F8 | "C7"G8 "Gm7"F8 | "C7"E4 D4 C8- |
+C8 D8 | "F"A16- | A8 "C7"D8 | "F"A16- |
+A8 D8 | "D7"A8 _B8 | c8 d8 | c4 _B4 A8- |
+A8 D8 | G16- | G8 "D7"A8 | "Gm"_B16- |
+_B4 z4 D8 | "F"C8 F8 | A8 c8 | "D7"e4 d4 e8- |
+e4 z4 d8 | "Gm"_B16 | "C7"A16 | "F"F16- |
+F12 z4 |]
+
+X:4
+T:Chicago (That Toddlin' Town)
+C:Fred Fisher
+M:4/4
+L:1/16
+K:Bb
+B4 | "Bb"A6 G2- G4 B4 | A6 "Dbdim7"G2- G4 D4 | "Cm7"E2 D2 C2 F2- "F7"F4 z4 |
+"Cm7"E2 D2 C2 F2- "F7"F4 E4 | "Cm7"E6 C2- C4 E4 | "F7"D6 C2- C4 A,4 | "Bb"B,2 A,2 G,2 B,2- B,4 z4 |
+z2 D6 "F7"D2 C6 | "Bb"B,2 C2 D2 E2 F2 G4 F2 | A4 F2 G2- G2 F2 A4 | "C7"D6 C2- C4 G4 |
+D6 C2- C6 D2 | "Cm7"E4 F4 "F7"D2 C6 | "Cm7"E2 F4 E2 "F7"D4 C4 | "Bb/D"F8 "Dbdim"z8 |
+"Cm7"z8 "F7"z4 B4 | "Bb"A6 G2- G4 B4 | A6 "Dbdim7"G2- G4 D4 | "Cm7"E2 D2 C2 F2- "F7"F4 z4 |
+"Cm7"E2 D2 C2 F2- "F7"F4 E4 | "Am7b5"E6 C2- C4 E4 | "D7"D4 D4 C4 D4 | "Gm"B,16 |
+"G7"=B,16 | "Cm"D2 C4 D2 C4 D2 C2- | "Ebm"C2 D2 C4 C4 z4 | "Bb"G2 F4 G2 F4 G2 F2- |
+F2 G2 F4 "Dbdim"F4 B2 B2 | "Cm7"A6 G2- "F7"G6 B2 | "Cm7"A4 A4 "F7"G4 A4 | "Bb"B8 "Bbdim"z8 |
+
+X:5
+T:Careless Love
+C:Trad.
+M:4/4
+L:1/16
+K:F
+"F"A12 F4 | "C7"E4 C4 E4 G4 | "F"F16 | z4 c4 =B4 _B4 |
+"F"A12 B4 | c4 c4 d4 c4 | "C7"G16 | z4 E4 F4 G4 |
+"F"A12 B4 | c8 ^c8 | "Bb"d8 B8 | F12 G4 |
+"F"A12 F4 | "C7"E4 C4 E4 G4 | "F"F16 | z4 d4 "C7"c4 B4 |
+"F"A12 F4 | "C7"E4 C2 C2 E4 G4 | "F"F16 | z4 C4 "C7"F4 G4 |
+"F"A12 B4 | c4 c4 d4 c4 | "C7"G16 | z4 C4 F4 G4 |
+"F"A12 B4 | c8 ^c8 | "Bb"d8 B8 | F12 G4 |
+"F"A12 F4 | "C7"E4 C4 E4 G4 | "F"F8 e8 | "F"f12 z4 |]
+
+X:6
+T:Down by the Riverside
+C:Trad.
+M:4/4
+L:1/16
+K:Bb
+z8 z4 (3 ^c2 d2 c2 | |: "Bb"d4 F8 G4 | "Eb"B4- "Ebm6"B4 "Ebm6"c8 | "Bb6"z4 d4 d6 ^c2 |
+"Bb"d- "F7"d "F7"c2- "Bb"c2 "Bb"B2- B8 | [1  "F7"z4 c4 c6 =B2 | "Bb"c- "F7"c "F7"B2- "Bb"B2 "Bb"A2- A8 | "Bb6"z4 d4 d6 ^c2 |
+"Bb"d- "F7"d "F7"c2- "Bb"c2 "Bb"B2- B4 ^c4 :| [2  "F7"c4 c8 e4 | "F7"d8 c8 | "Bb"B16- |
+"Bb7"B4 B4 c4 d4 || "Eb"e2- e6 e4 e2 e2- | "Eb"e16 | "Bb"d2 d6 d4 c4 |
+"Bb"B16 | "F7"c2 c6- c8 | "F7"B4- "C7"B4 "C7"c4- "F7"c4 | "Bb"d16 |
+"Bb7"z4 B4 c4 d4 | "Eb"e2- e6 e4 e2 e2- | "Eb"e16 | "Bb"d2 d6 d4 c4 |
+"Bb"B16 | "F7"c8 e8 | "F7"d8 c8 | "Bb"B16- |
+B16 |] |: "Bb"F8 F6 G2 | "Bb"B2 B4 B2 B6 c2 | "Bb"d4 d4 d4 c4 |
+[1  "Bb"B16 | "Eb"G8 G6 A2 | "Eb"B2 B4 B2 B6 B2 | "Eb"B4 B4 A4 G4 |
+"Bb"F16 :| [2  "Eb"B12 B2 B2 | c12 e4 | d8 c8 |
+"Bb"B16 | "Bb"B8 z2 B2 c2 d2 |]
+
+X:7
+T:Trouble in Mind
+C:Richard M. Jones
+M:4/4
+L:1/16
+K:G
+z8 z4 (3 D2 E2 D2 | "G"B8- B4 B2 A2- | "D7"A12 B2 c2 | "G7"d4 d4 _B2 A2 G2 C2- |
+"C"C12 "C#dim"G2 G2 | "G/D"B8- "E7"B2 B2 B2 B2- | "A7"B2 G2 A2 G2 _B2 A2 G2 A2- | "Am7/D"A16- |
+"D7"A4 z4 z2 D2 E2 D2 | "G"B12 B2 A2- | "D7"A12 B2 c2 | "G7"d4 d4 _B2 A2 G2 C2- |
+"C"C8 z2 G2 "C#dim"A2 G2 | "G/D"B2- B2 B2 G2- "Em"G8- | "A7"G4 A2 G2 "D7"_B2 A2 G2 G2- | "G"G8- "C7"G8- |
+"G"G4 z4 z8 |]
+
+X:8
+T:Look for the Silver Lining
+C:B.G. DeSylva, Jerome Kern
+M:4/4
+L:1/16
+K:F
+"F"A8 A8- | "C7"A4 B4 G4 A4 | "F"F8 F8- | "C7"F4 G4 A4 B4 |
+"F"c8 c8 | "Bb"f4 e8 d4 | "F"c16- | c4 F4 G4 A4 |
+"Gm"B8 B8- | B4 D4 E4 G4 | "F"c8 c8- | c4 A4 c4 d4 |
+"Dm"f8 f8- | "G7"f8 e8 | "C"c6 d2 c6 d2 | c6 d2 B6 c2 |
+"F"A8 A8- | "C7"A4 B4 G4 A4 | "F"F8 F8- | "C7"F4 G4 A4 B4 |
+"F7"c8 c8 | c4 B8 A4 | "Bb"d16- | d4 d4 ^c4 d4 |
+"G7"g8 e8- | e4 f4 d4 e4 | "F"c8 c8- | c4 A4 "D7"e4 d4 |
+"Gm"B8 B8 | "C7"B2 c2 A8 G4 | "F"F16- | F12 z4 |]
+
+X:9
+T:Rose of Washington Square
+C:Ballard MacDonald, James Hanley
+M:4/4
+L:1/16
+K:Bb
+"Bb"D16- | "Bb/D"D2 z2 F2 A2- "Dbdim"A2 F2 A4 | "Cm7"G16- | "F7"G2 z2 F2 A2- A2 F2 A4 |
+"Cm7"G16- | "F7"G2 z2 F4 C4 ^C4 | "Bb"D8 "Bb/A"F8 | "Bb/G"G8 "Bb/F"B8 |
+"Am7"d16- | "D7"d2 z2 c4 d4 c4 | "Gm"B4 G4 "Eb/G"G8- | "Gm6"G2 z2 A4 "Gm7"B4 A4 |
+"C7"B4 G4 G8- | G2 z2 A4 B4 =B4 | "F7"c4 z4 z4 G4 | "Cm7"B4 A4 "F7"G4 F4 |
+"Bb"D16- | "Bb/D"D2 z2 F2 A2- "Dbdim"A2 F2 A4 | "Cm7"G16- | "F7"G2 z2 F2 A2- A2 F2 A4 |
+"Cm7"G16- | "F7"G2 z2 F4 =E4 F4 | "D7"c16- | "Gm"c2 z2 B4 A4 B4 |
+"C7"d4 d4 c4 B4 | d4 c2 d2 "C7addb9"c4 B4 | "Bb/D"A4 A4 G2 F4 G2 | "G9"A4 G2 A2 G4 F4 |
+"C7"B16- | B2 z2 d4 "F7"c2 B2 G4 | "Bb"B8- "Ab7"B8- | "Bb"B12 z4 |]
+
+X:10
+T:That's a Plenty
+C:Lew Pollack
+M:2/2
+L:1/16
+K:F
+"Dm"d4 ^c4 d4 c4 | d4 ^c2 =c2- c2 c2 =B2 B2 | B4 A4 B4 A4 | B4 A2 G2- G2 G2 F2 F2 |
+"A7"E2 B4 A2- A4 z4 | z2 E4 B2 A4 z2 A2- | [1  "Dm"A2 d4 A2 (3 "Dm7/C"F2 G2 ^G2 A3 F | "Bb7"D2 F2 D2 E2- "A7"E2 A4 z2 :|
+[2  "Dm"A2 d4 A2 "Em7b5"G4 "A7"F2 D2- | "Dm"D8 d4 (3 ^D2 ^F2 A2 || "Gm7"B2 G4 B2- B4 z2 G2 | "C7"B2 G2 B2 G2- G2 c4 B2 |
+"F"A4 F4 A4 z2 F2 | "Fmaj7"A2 F2 A2 F2- "F6"F2 d4 c2 | "Gm7"B4 G2 B2- B4 z2 G2 | "C7"B2 G2 B2 G2- G2 c4 B2 |
+"F"z2 c4 d2 "Abdim"f2 d4 f2 | "Gm7b5"_d2 B4 G2 "F6"F4 z4 | "Gm7"B2 G4 B2- B4 z2 G2 | "C7"B2 G2 B2 G2- G2 c4 B2 |
+"F"A4 F4 A4 z2 F2 | "Fmaj7"A2 F2 A2 F2- "F6"F2 d4 c2 | "G#dim"=B4 ^G2 F2 D2 F2 G2 B2 | "F7"c2 =B2 "Eb7"_B2 A2- "D7"A2 e4 d2 |
+"Gm7"c2 B2 c2 B2 "C7"A2 A4 F2- | "F"F6 "Bb7"B4 "A7"A4 z2 |]
+
+X:11
+T:Makin' Whoopee!
+C:Gus Kahn, Walter Donaldson
+M:4/4
+L:1/16
+K:F
+C2 D2 C2 || "Fmaj7"A8- "F#dim7"A2 C2 D2 C2 | "Gm7"B8- "C7"B2 C2 D2 C2 | "Cm7"c8- "F7"c2 F2 G2 F2 |
+"Bbmaj7"c8- "Eb7"c2 B2 c2 B2 | "Fmaj7"A4 A4- "Dm7"A2 C2 D2 C2 | "Db7"_A4 A4- "C7"A2 ^F2 G2 ^G2 | [1  "F6"A4 "Dm7"F12- |
+"Gm7"F8 "C7"z2 C2 D2 C2 :| [2  "F6"A4 F12- | F8 z8 || "Am7b5"c2 _e4 c2 "D7addb9"e4 c4 |
+"Gm7"B4 B12 | "Bbm7"B2 _d4 "Eb7"B2 d4 B4 | "Fmaj7"A16 | "Am7b5"c2 _e4 c2 "D7addb9"e4 c4 |
+"Gm"B4 B12 | "Bbm7"B2 _d4 B2 "Eb7"d4 B4 | "Am7"A4- "D7addb9"A4- "Gm7"A2 C2 "C7"D2 C2 || "Fmaj7"A8- "F#dim7"A2 C2 D2 C2 |
+"Gm7"B8- "C7"B2 C2 D2 C2 | "Cm7"c8- "F7"c2 F2 G2 F2 | "Bbmaj7"c8- "Eb7"c2 B2 c2 B2 | "Fmaj7"A4 A4- "Dm7"A2 C2 D2 C2 |
+"Db7"_A4 A4- "C7"A2 ^F2 G2 ^G2 | "F6"A4 "Dm7"F12- | "Gm7"F8 "C7"z8 |]
+
+X:12
+T:My Baby Just Cares for Me
+C:Gus Kahn, Walter Donaldson
+M:2/2
+L:1/16
+K:G
+|: "Gmaj7"z4 G4 "D7#5"F2 F2 E4 | "Gmaj7"F4 G4 "D7#5"F4 z4 | "Gmaj7"z4 G4 "D7#5"F2 F2 E4 | "Gmaj7"F4 G4 "D7#5"F4 z4 |
+"G"z4 G4 "C9add#11"F2 F2 G4 | "Bm"F8 "Bbdim7"E8 | "Am7"c8- "E7#5"c8- | "Am7"c16 |
+"F#m7b5"z4 c4 c2 B2 c4 | "Bsus4add7"B8 "B7"F8 | "Em"A6 G2- G8 | A6 G2- G8 |
+"A7"z4 A4 A2 ^G2 A4 | "A7b5"^D8 "A9"E8 | "D7"B6 d2- d8 | "D7"B6 A2- A8 |
+"G"z4 G4 "D7#5"F2 F2 E4 | "Gmaj7"F4 G4 "D7#5"F4 z4 | "G"z4 G4 "D7#5"F2 F2 E4 | "Gmaj7"F4 G4 "D7#5"F4 z4 |
+"E7addb9"z4 =F4 F2 F2 E4 | "B/E"^D8 "E7"E8 | "Am"c8- "F/A"c8- | "Am6"c16 |
+"Cmaj7"z4 e4 e2 ^d2 e4 | "F#7"f8 ^c8 | "Bm"d16 | "E7"e8- "E7#5"e8 |
+"Am7"z4 c4 c2 e2 E4 | "A7"B8 "D7"B8 | [1  "G"G8- "G#dim7"G8- | "Am7"G12 "D7#5"z4 :|
+[2  "G"G16- | G12 z4 |]
+
+X:13
+T:Little White Lies
+C:Walter Donaldson
+M:2/2
+L:1/16
+K:G
+z8 z4 "D7"z2 D2 | |: "G"B,4 D4 G4 B4 | "C/G"c12 "G"B4 | "C/G"c2 c2 "G"B4 A4 G4 |
+"Cm"_E16 | "G"z4 d2 B2- "E7"B2 d2 B4 | "D7"d8 E8 | z4 d2 B2- B2 d2 B4 |
+"G"E8- "D7"E6 D2 | "G"B,4 D4 G4 B4 | "C/G"c12 "G"B2 B2 | "C/G"c2 c2 "G"B4 A4 G4 |
+"Cm"_E16 | "G"z4 d2 B2- "E7"B2 d2 B4 | "D7"d8 E8 | z4 d2 B2- B2 d2 E4 |
+"G"G12 "Em"G4 | "B"F8- F2 ^G2 F4 | "F#7"F4 F2 F2- F2 ^G2 F4 | "B"z4 F4- F2 ^G2 F4 |
+"F#7"F12 "A7"G4 | "D"A8- A2 B2 A4 | "A7"A4 A2 A2- A2 B2 A4 | "D"z4 A4- "A7/E"A2 B2 "A7b5"A4 |
+"D7"A12 D4 | "G"B,2 B,2 D4 G4 B4 | "C/G"c12 "G"B4 | "C/G"c2 c2 "G"B4 A4 G4 |
+"Cm"_E16 | "G"z4 d2 B2- "E7"B2 d2 B4 | "D7"d8 E8 | "D7"z4 d4 d2 ^d2 e4 |
+[1  "G"G8- "Am7b5"G4 "D7"z2 D2 :| [2  "G"G12 z4 |]
+
+X:14
+T:At Sundown
+C:Walter Donaldson
+M:2/2
+L:1/16
+K:F
+z8 c3 =B c3 ^c | "Gm"d4 B2 B2- B2 A2 "F+"A4 | "C7"A4 G2 G2- G2 E2 G4 | "F"F8 "F6"D8- |
+D8 "D7"c3 =B c3 ^c | "Gm"d4 B2 B2- B2 A2 "F+"A4 | "C7"A4 G2 G2- G2 E2 G4 | "F"F8 "F6"D8- |
+"A7"D8- "A7b5"D8 | "D7"D8 ^F4 A4 | "D9"c8 =B4 c4 | "G7"e8 =B8- |
+=B8 e8 | "C9"d8 "C7"E8- | E8 "C+"e8 | "F"d8 A8- |
+A8 "D7"c3 =B c3 ^c | "Gm"d4 B2 B2- B2 A2 "F+"A4 | "C7"A4 G2 G2- G2 E2 G4 | "F"F8 "F6"D8- |
+D8 "D7"c3 =B c3 ^c | "Gm"d4 B2 B2- B2 A2 "F+"A4 | "C7"A4 G2 G2- G2 E2 G4 | "F"F8 "F6"D8- |
+"A7"D8- "A7b5"D8 | "D7"D8 ^F4 A4 | "D9"c8 =B4 c4 | "G7"e8 =B8- |
+=B8 e8 | "Gm"d4 B2 B2- B2 A2 "F+"A4 | "C7"A4 G2 G2- G2 E2 G4 | "F"F16- |
+F16 |]
+
+X:15
+T:I Wonder Where My Baby Is Tonight
+C:Gus Kahn, Walter Donaldson
+M:2/2
+L:1/16
+K:F
+z8 z4 C4 | "F"F4 F4 A4 A4 | "A7"E4 E4 G4 G4 | "Bb"D16- |
+"D7"D12 D4 | "Gm"G4 G4 B4 B4 | "G7"F4 F4 G4 G4 | "C7"E16- |
+E12 C4 | "F"c4 c4 "E7"E4 E4 | "C7"D12 C4 | "F"c4 c4 "E7"E4 E4 |
+"C7"D12 C4 | "F"F4 F4 A4 A4 | "G7"G4 G4 F4 F4 | "C7"c16- |
+c4 z4 z4 C4 | "F"F4 F4 A4 A4 | "A7"E4 E4 G4 G4 | "Bb"D16- |
+"D7"D12 D4 | "Gm"G4 G4 B4 B4 | "G7"F4 F4 G4 G4 | "C7"E16- |
+E12 C4 | "F"c4 c4 "E7"E4 E4 | "C7"D12 C4 | "F"c4 c4 "Eb/G"_e4 e4 |
+"D7"d12 D4 | "Gm"c4 B4 c4 D4 | "C7"A4 G4 c4 A4 | "F"F16- |
+"Gm"F12 "C7"C4 | |: "F"F4 F4 A4 A4 | "A7"E4 E4 G4 G4 | "Bb"D4 z2 D2- D4 z4 |
+"D7"D4 z2 D2- D4 D4 | "Gm"G4 G4 B4 B4 | "G7"F4 F4 G4 G4 | "C7"E4 z2 E2- E4 z4 |
+E4 z2 E2- E4 z4 | "F"c4 c4 "E7"E4 E4 | "C7"D12 C4 | "F"c4 c4 "E7"E4 E4 |
+"C7/G"D12 C4 | "F"F4 F4 "D7"A4 A4 | "G7"G4 G4 F4 F4 | "C7"c4 z2 c2- c4 z4 |
+"C+"c4 z2 c2- c4 C4 | "F"F4 F4 A4 A4 | "A7"E4 E4 G4 G4 | "Bb"D4 z2 D2- D4 z4 |
+"D7"D4 z2 D2- D4 D4 | "Gm"G4 G4 B4 B4 | "G7"F4 F4 G4 G4 | "C7"E4 z2 E2- E4 z4 |
+E4 z2 E2- E4 C4 | "F"c4 c4 "E7"E4 E4 | "C7"D12 C4 | "F"c4 c4 "Eb/G"_e4 e4 |
+"D7"d8- d4 D4 | "Gm"c4 B4 d4 D4 | "C7"A4 G4 c4 A4 | [1  "F"F16- |
+"Gm7"F12 "C7"C4 :| [2  "F"F8- "Bb7"F8- | "F"F8 z8 |]
+
+X:16
+T:Mean to Me
+C:Fred E. Ahlert, Roy Turk
+M:4/4
+L:1/16
+K:F
+z8 z4 ^G4 | |: "F"A4 C2 D2- "Dm7"D8 | "Gm7"B6 D2- "C7"D2 ^D2 "C7/Bb"E4 | "Am7"c4 E2 F2- "Dm7"F8 |
+"Bbmaj7"d6 F2- "Eb9"F2 G2 ^G4 | "Am7"A4 C2 D2- "D7"D8 | "Gm7"B2 c2 B2 c2- "C9"c4 A4 | "F6"G4 "Dm7"F12 |
+"G7"G2 A2 G2 c2- "Gm7"c4- "C7"c4 | "F"A4 C2 D2- "Dm7"D8 | "Gm7"B6 D2- "C9"D2 ^D2 E4 | "Am7"c4 E2 F2- "Dm7"F8 |
+"Bbmaj7"d6 F2- "Eb9"F2 G2 ^G4 | "Am7"A4 C2 D2- "D7"D8 | "Gm7"B2 c2 B2 c2- "C7"c4 A4 | "F6"G4 F12 |
+"Cm7"z4 d4 "F7addb9"d4 c4 | "Bmaj7"c8 "Gm7"B8 | "Cm7"z4 d2 d2- "F7addb9"d2 _d2 c4 | "Bb"B16- |
+B4 "Eb9"B4 "D9#5"B4 "D7addb9"A4 | "Gm7"A8 "Em7b5"G8 | "A7addb9"z4 "Eb9"B4 "D9#5"B4 "D7addb9"A4 | "G7"A6 D2- D2 E2 F4 |
+"Gm7"G8 "C9#5"^G8 | "F"A4 C2 D2- "Dm7"D8 | "Gm7"B6 D2- "C9"D2 ^D2 "C7/Bb"E4 | "Am7"c4 E2 F2- "Dm7"F8 |
+"Bbmaj7"d6 F2- "Eb9"F2 G2 ^G4 | "Am7"A4 C2 D2- "Dm7"D2 E2 F4 | "Gm7"c12 "C9"A4 | [1  "F6"A4 "Dm7"F12- |
+"G7"F4 z4 "Gm7"z4 "C7#5"^G4 :| [2  "F"A4 "Bb9"F12- | "F6"F12 z4 |]
+
+X:17
+T:I Know That You Know
+C:Anne Caldwell, Vincent Youmans
+M:2/2
+L:1/16
+K:C
+z4 "B7"B,4 "C7"C4 "C#7"^C4 | "D7"E12 E4- | E12 D4 | "G7"E12 E4- |
+E12 D4 | "Am7"A12 "B7"A4- | A12 "G"G4 | "Am7"A12 "F+"A4- |
+A12 "Am7"G4 | "D7"E12 E4- | E12 D4 | "G7"E12 E4- |
+E12 D4 | "C"C4 D4 E4 F4 | G4 A4 "Fm"B4 c4 | "C"e8 "G7"B4 "G"d4- |
+d4 "Am"A4 "Cm6"c8 | "D7"E12 E4- | E12 D4 | "G7"E12 E4- |
+E12 D4 | "Am7"A12 "B7"A4- | "Gm6"A12 G4 | "A7"e12 "D7"e4- |
+e4 d4 "Cdim"c4 "B"B4 | "Am7"A12 "F+"A4- | A12 "A7"G4 | "D7"E12 E4- |
+"Fm"E8- "G7"E4 D4 | "C"C4 D4 E4 "F"F4 | "G7"G4 "F"A4 "G7"B4 d4 | "C"c8- "C+"c4- "Fm"c4- |
+"C"c4 z4 z8 |]
+
+X:18
+T:If I Could Be with You (One Hour Tonight)
+C:Henry Creamer, James P. Johnson
+M:2/2
+L:1/16
+K:C
+"C"E4 G4 "Cdim"G6 E2 | "Dm7"F3 G F3 E "G7"D8 | "C"E4 G4 "Cdim"G6 E2 | "Dm7"F3 G F3 E "G7"D8 |
+"C"C4 "Dm7"D4 "Cmaj7"E4 "Gm"G3 ^G | "A7"A3 B A3 G "A9"E6 _E2 | "D7"D3 E ^F3 G "Am7"A3 B "D7"A3 D | "G7"G12 "A7b5"G3 A |
+"G"B3 ^A B3 G "Am7"=A2 "D7"D4 "G7"G2- | G8- G3 E "C#dim"E3 _E | "D7"D3 E ^F3 G "Am7"A3 B "D7"A3 D | "G7"G4- "Gdim"G4- G2 "G7"z B c3 ^c |
+|: d6 B2 "Dm7"c6 A2 | "G7"B2 ^G4 A2- "G9"A3 G A3 B | "C"c6 A2 "E7"B6 ^G2 | "A7"A2 E4 "A7#5"F2- F4 "A9"E4 |
+"D9"A2 E2 ^D2 E2- "D9b5"E8 | "G7"G2 E2 ^D2 E2- "G9"E6 =D2 | "C"C3 D E3 F "Gm"G3 A "A9"B3 A | "D7"E2 _E4 D2- "G7"D3 B c3 ^c |
+d6 B2 "Dm7"c6 A2 | "G7"B2 ^G4 A2- "G9"A3 G A3 B | "C"c6 A2 "E7"B6 ^G2 | "A7"A2 E4 "A7#5"F2- F4 "A9"E4 |
+"F"D2 ^C2 D2 B2- "B7"B4 A3 B | "C"c3 ^D "E7"E3 B "A7"A6 G2 | "D9"A6 E2 "G7"G6 E2 | [1  "C"C4- "Ebdim"C4 "G7"z3 B c3 ^c :|
+[2  "C"C4- "Fm"C4- "C"C4 z4 |]
+
+X:19
+T:She's Funny That Way
+C:Charles N. Daniels, Richard A. Whiting
+M:2/2
+L:1/16
+K:Eb
+z8 z4 "Bb7"B4 | |: "Eb"c2 d2 c2 d2- "Bb7"d4 d4 | "Eb"c2 d2 c2 d2- "Bb7"d8 | "Eb"c2 d2 c2 d2- "Bb7"d2 c2 d4 |
+"Gm7b5"B2 c2 B2 c2- "C7"c8 | "Ab"F2 G2 F2 G2- G4 G4 | "Abm"F2 G2 F2 G2- G8 | "Eb"z4 E4 "F9"G2 E2 G4 |
+"Fm7"B12 "Bb7"B4 | "Eb"c2 d2 c2 d2- "Bb7"d4 d4 | "Eb"c2 d2 c2 d2- "Bb7"d8 | "Eb"c2 d2 c2 d2- "Bb7"d2 c2 d4 |
+"Gm7b5"B2 c2 B2 c2- "C7"c8 | "Ab"F2 G2 F2 G2- G4 G4 | "Abm"F2 G2 F2 G2- G8 | "Eb"z4 E4 "Fm7"G2 E2 "Bb7"G4 |
+"Eb"E16 | "Abm"E6 F2 G6 A2 | "Abm"B6 _c2 _d6 =d2 | "Eb"e8 "Bb7"B2 A6 |
+"Eb"G16 | "Abm"E6 F2 G6 A2 | "Eb"B6 c2 "Cm"d6 e2 | "Cm7"f8 "F7"d2 c6 |
+"Fm7"B12 "Bb7"B4 | "Eb"c2 d2 c2 d2- "Bb7"d4 d4 | "Eb"c2 d2 c2 d2- "Bb7"d8 | "Eb"c2 d2 c2 d2- "Bb7"d2 c2 d4 |
+"Gm7b5"B2 c2 B2 c2- "C7"c8 | "Ab"F2 G2 F2 G2- G4 G4 | "Abm"F2 G2 F2 G2- G8 | [1  "Eb"z4 E4 "Fm7"G2 E2 "Bb7"G4 |
+"Eb"E8 "Bb7"z4 B4 :| [2  "Eb"z4 e4 "Fm7"f2 e2 "Bb9"f4 | "Eb"e16 |]
+
+X:20
+T:Love Me or Leave Me
+C:Gus Kahn, Walter Donaldson
+M:4/4
+L:1/16
+K:C
+"Am7"e2 e4 e2 E2 E4 E2 | "Bm7b5"^F2 F4 "E7"F2 ^G2 G6 | "Am7"e2 e4 e2 E2 E4 E2 | "Bm7b5"^F2 F4 F2 "G7"^G2 G4 e2 |
+"Cmaj7"g2 g4 g2 G2 G4 G2 | "Am6"A2 A4 A2 "G7"d2 c2 d2 c2- | "Cmaj7"c16- | "Bm7b5"c4 z4 "E7"z4 d4 |
+"Am7"e2 e4 e2 E2 E4 E2 | "Bm7b5"^F2 F4 F2 "E7"^G2 G4 G2 | "Am7"e2 e4 e2 E2 E4 E2 | "Bm7b5"^F2 F4 F2 "G7"^G2 G4 e2 |
+"Cmaj7"g2 g4 g2 G2 G4 G2 | "Am6"A2 A4 A2 "G7"d2 c2 d2 c2- | "Cmaj7"c16- | c8 z8 |
+"A7"e4 g2 e2- "A7#5"e2 g2 e4 | "A7"^c4 A2 B2- B2 c2 A4 | "Dm7"f8 "A7"e8 | "Dm7"f16 |
+"G7"d4 f2 d2- d2 f2 d4 | "G7"B4 d2 A2- A2 B2 G4 | "Cmaj7"g8 ^f8 | "Bm7b5"f8- "E7"f8 |
+"Am7"e2 e4 e2 E2 E4 E2 | "Bm7b5"^F2 F4 F2 "E7"^G2 G4 G2 | "Am7"e2 e4 e2 E2 E4 E2 | "Bm7b5"^F2 F4 F2 "G7"^G2 G4 e2 |
+"Cmaj7"g2 g4 g2 G2 G4 G2 | "Am6"A2 A4 A2 "G7"d2 c2 d2 c2- | [1  "Cmaj7"c4 z4 z8 | "Bm7b5"z8 "E7"z8 :|
+[2  "Cmaj7"c16- | "Fm6"c12 "Cmaj7"z4 |]
+
+X:21
+T:My Blue Heaven
+C:George Whiting, Walter Donaldson
+M:4/4
+L:1/16
+K:Eb
+G4 B2 c2 e4 | |: "Eb"c16- | c4 E4 G2 B2 c4 | B16- |
+"C7"B4 B,4 C2 E2 G4 | "F7"F16 | "Bb7"G16 | "Eb"F4 E4- E8 |
+"Fm7"z4 G4 "Bb7"B2 c2 e4 | "Eb"c16- | c4 E4 G2 B2 c4 | B16- |
+"C7"B4 B,4 C2 E2 G4 | "F7"F16 | "Bb7"G16 | "Eb"F4 E4- E8 |
+"Bbm7"z4 e4 "Eb7"e4 e4 | "Ab"e4 d4 d4 c4 | "C7"c4 B4 B4 c4 | "Fm"B4 A4 c8- |
+c12 d4 | "Bb7"B4 B4 c4 B4 | B4 A4 A4 B4 | "Eb"A4 G4 "Edim7"B8- |
+"Fm7"B4 G4 "Bb7"B2 c2 e4 | "Eb"c16- | c4 E4 G2 B2 c4 | B16- |
+"C7"B4 B,4 C2 E2 G4 | "F7"F16 | "Bb7"G16 | "Eb"F4 E4- "Ab"E8 |
+"Eb"z4 G4 "Bb7"B2 c2 e4 :|
+
+X:22
+T:Yes Sir, That's My Baby
+C:Gus Kahn, Walter Donaldson
+M:2/2
+L:1/16
+K:Eb
+"Eb"B8 c8 | B4 c4 "Edim7"c4 B4 | "Bb7"B8 c8 | B4 c4 c4 B4 |
+B8 c8 | B4 c4 G4 F4 | "Eb"E16- | E16 |
+B8 c8 | B4 c4 c4 "Edim7"B4 | "Bb7"B8 c8 | B4 c4 c4 B4 |
+B8 c8 | B4 c4 G4 F4 | "Eb"E16- | E8 "B7"^F4 "Bb7"G4 |
+"Eb7"E16- | E8 =B4 c4 | "Ab"A16- | A8 "G7"G4 "Gb7"_G4 |
+"F7"F8 F8 | e4 c4 e8 | "Bb7"d16- | d4 z4 z8 |
+"Eb"B8 c8 | B4 c4 "Edim7"c4 B4 | "Bb7"B8 c8 | B4 c4 c4 B4 |
+B8 c8 | B4 c4 G4 F4 | [1  "Eb"E16- | "Fm7/Bb"E8 "Bb7"z8 :|
+[2  "Eb"E16- | E4 z4 z8 |]
+
+X:23
+T:You're Driving Me Crazy (What Did I Do?)
+C:Walter Donaldson
+M:2/2
+L:1/16
+K:C
+"C"c16- | c16 | B4 c4 B4 "Ebm6"_B4- | _B4 A4 "Ab7"_A8 |
+"Dm7"G16- | "G7"G4 "Bbdim"A8 E4 | "Dm7"G8- "G7"G8- | G16 |
+"Dm"D4 D4 F4 F4 | A4 A4 "Fm6"c8 | "Cmaj7"e4 e4 "B7#5"B4 "E9"B4 | "A7#5"A4 A4 "D7"E4 E4 |
+"Dm7"G12 "G7"G4- | G4 ^G4 A8 | [1  "C"E8- "Am7"E8 | "D7"z8 "G7"z8 :|
+[2  "C"c16- | c16 |] "Bb7"c8 C4 D4- | D4 F4 _A8 |
+"Eb"c8 c8- | c16 | "Bb7"c8 C4 D4- | D4 F4 _A8 |
+"Eb"c16- | c12 c4 | "D7"d8 "Am7"E8 | "D7"^F8 A8 |
+"G"d8 d8- | d12 d4 | "Am7"d4 z2 A2 A4 A4- | A4 "D7"d8 d4 |
+"Dm7"d4 z2 G2 G4 "G7"G4- | G4 ^G2 A2- A2 ^A2 B4 | "C"c16- | c16 |
+B4 c4 B4 "Ebm6"_B4- | _B4 A4 "Ab7"_A8 | "Dm7"G16- | "G7"G4 "Bbdim"A8 E4 |
+"Dm7"G8- "G7"G8- | G16 | "Dm"D4 D4 F4 F4 | A4 A4 "Fm6"c8 |
+"Cmaj7"e4 e4 "B7#5"B4 "E9"B4 | "A7#5"A4 A4 E8 | "Dm7"G12 G4- | G4 ^G4 A8 |
+"C"c16- | c8 z8 |]
+
+X:24
+T:Carolina in the Morning
+C:Gus Kahn, Walter Donaldson
+M:4/4
+L:1/16
+K:C
+|: "C"G3 E G3 E G3 E G3 E | G3 E G3 E "Gdim"G3 E G3 E | "G7"G8- G2 ^F2 G4 | F16 |
+"Dm"A3 F A3 F A3 F A3 F | A3 F A3 F "G7"A3 F A3 F | "Cdim"A8- A2 ^G2 A4 | "C"G16 |
+"F"A2 B2 c8 A4 | "C"G4 E12 | "F"A2 B2 c8 A4 | "A7"G16 |
+"D7"^F2 G2 ^G2 A2- A4 ^A4 | "G"B4 "Dm6"d8- "E7"d4 | "Am"c2 d2 c2 B2- "D7"B4 B4 | "G7"G8- "Gdim"G4- "G7"G4 |
+"C"G3 E G3 E G3 E G3 E | G3 E G3 E "Gdim"G3 E G3 E | "G7"G8- G2 ^F2 G4 | F16 |
+"Dm"A3 F A3 F A3 F A3 F | A3 F A3 F "G7"A3 F A3 F | "F#dim"A8- A2 ^G2 A4 | "G7"G16 |
+"C"c3 G A3 G c3 G A3 G | c3 A G2 C2- "C7"C8 | "F"c8 A3 ^G A3 B | "D7"c3 A "D7b5"c2 B2- "G7"B8 |
+"C"G3 E G3 E A3 B A3 _A | G3 E G3 E A3 B c3 A | "D7"d8- "D7b5"d2 ^c2 "G7"d4 | [1  "C"c4 z4 z8 :|
+[2  "C"c12 z4 |]
+
+X:25
+T:I'll Get By (As Long as I Have You)
+C:Fred E. Ahlert, Roy Turk
+M:4/4
+L:1/16
+K:C
+(3 "Dm7"D4 D4 D4 "G9"F4 F4 | "Cmaj7"E4 E8 "C6"E4 | (3 "Dm7"F4 F4 F4 "G9"A4 "G9+"A4 | "Cmaj7"G12 "C6"z2 G2 |
+(3 "F#m7b5"c4 c4 c4 "B7"A6 A2 | (3 "Em"B4 B4 B4 "Em7"G8 | "Am7"A4 A4 A4 "D9"E4 | "Dm7"D8 "G7addb9"E8 |
+|: "Cmaj7"C4 D4 C8- | "Dm7"C8 "G7addb9"D8 | "Cmaj7"E4 G4 "Bm7"d8- | "E7"d8 "E7#5"c8 |
+"F6"D16- | D8 "A7"E8 | "Dm7"F4 A4 "D9"e8- | e8 d8 |
+"G7"c4 B4 B8- | "G7"B8 "Ebdim"c8 | "G7/D"B4 A4 A8- | A8 "G7#5"B8 |
+"Cmaj7"A4 G4 "C#dim7"G8- | "Dm7"G8- "G7"G8 | "Cmaj7"C4 D4 C8- | "Dm7"C8 "G7addb9"D8 |
+"Cmaj7"E4 G4 "Bm7"d8- | "E7"d8 "E7#5"c8 | "F6"D16- | D8 "A7addb9"E8 |
+"Dm7"F4 A4 e8- | "Fm6"e8 d8 | "Am"c4 E4 "A9"B8- | B8 "A7#5"A8 |
+"Dm7"G4 F4 A8- | A8 "G7addb9"e8 | [1  "C"c16- | "Dm7"c4- "G7"c4 z8 :|
+[2  "C"c8- "F7"c8- | "C"c16 |]
+
+X:26
+T:Japanese Sandman
+C:Raymond B. Egan, Richard A. Whiting
+M:2/2
+L:1/16
+K:F
+z4 c2 A2 c2 A2 c4 | |: "F"A8 A8- | A4 c2 A2 c2 A2 c4 | "D7"A4 E2 D2 E4 E2 D2 |
+E4 c2 A2 c2 A2 c4 | "G7"d8 "C"c8- | c2 A2 c2 A2 c2 A2 G4 | "F"F4 a2 f2 d2 c2 A2 F2 |
+"F"C4 c2 A2 c2 A2 c4 | A8 A8- | A4 c2 A2 c2 A2 c4 | "A"^c4 e2 c2 e4 e2 c2 |
+e4 e2 ^c2 e2 c2 e4 | "E7"^c8 =B8- | =B4 B2 ^G2 B2 G2 B4 | "A"A4 A2 ^F2 "Adim"A4 A2 F2 |
+"Gm"A2 z2 "C7"c2 A2 c2 A2 c4 | "F"A8 A8- | "F7"A4 c2 d2 c2 A2 G4 | "Bb"F4 D2 ^C2 D4 D2 C2 |
+D4 A2 F2 A2 F2 A4 | "Bbm"F8 F8 | F4 A2 F2 A2 F2 A4 | "Gm"G4 D2 E2 D4 D2 E2 |
+"C7"C4 c2 A2 c2 A2 c4 | "F"A8 A8- | A4 c2 A2 c2 A2 c4 | "Dm"f4 f2 d2 "Bb"f4 f2 d2 |
+"G7"f2 z2 d2 A2 d2 A2 d4 | "F"A8 "G7"A8- | "C7"A2 z2 c2 A2 c2 A2 G4 | [1  "F"F4 c2 A2 c4 c2 A2 |
+F4 c2 A2 c2 A2 c4 :| [2  "Fm"F2 G2 _A2 B2 "Bbm"c2 B2 A2 G2 | "Fm"F2 E2 F2 _E2- "Db7"E4 "B7"^C4 | "F"C16- |
+C4 z4 z8 |]
+
+X:27
+T:Ain't We Got Fun
+C:Gus Kahn, Raymond B. Egan, Richard A. Whiting
+M:2/2
+L:1/16
+K:Eb
+|: "Eb"B,4 G4 ^F4 G4 | B,4 G4 ^F4 G4 | "Bb7"z4 A4 A4 G4 | A16 |
+B,4 A4 G4 A4 | B,4 A4 G4 A4 | "Eb"z4 B4 B4 =A4 | "Eb7"B16 |
+"Ab"z4 c4 =B4 c4 | e4 "B7"z4 "B7"E8- | "Eb"E4 E4 E2 F2 G4 | "Cm7"B16 |
+"Gm"z4 B4 =A4 G4 | "D7"d4 "Ddim"z4 "Ddim"D8- | "D7"D4 c4 c2 =B2 =A4 | "Gm"G2- "Gdim"G2 "Gdim"z2 "Fm"z2 "Fm"z2 "Bb+"z2 "Bb+"z4 ||
+"G"d4- "Cm"d4 "Cm"e6 =e2 | "Fm"f4 "D7"e4 "D7"d4 c2 c2 | "Eb"B4 "Abm6"e4 "Abm6"E4 F4 | "Eb"z4 G2 G2 ^F4 G4 |
+"F9"z4 G2 G2 ^F4 G4 | "Bb7"z4 B4 F4 G4 | "Eb"E12 z4 |]
+
+X:28
+T:Chloe
+C:Charles N. Daniels, Gus Kahn
+M:2/2
+L:1/16
+K:C
+"Am"A,3 C E3 A c3 A (3 c2 e2 a2 | "E7"c8 B8 | (3 "Am"A,2 C2 E2 A3 c e3 c (3 e2 a2 c'2 | "Ddim"e8 d8 |
+"Am"c4 c4 "Em"B2 G6 | "F"A4 A4 "C"E8 | "F7"A4 A4 "C7"E4 E4 | "F7"A4 A4 "E7"E8 |
+"Am"A,3 C E3 A c3 A (3 c2 e2 a2 | "F7"c4- "E7"c4 B8 | (3 "Am"A,2 C2 E2 A3 c e3 c (3 e2 a2 c'2 | "Ddim"e8 d8 |
+"Am"c4 c4 "Em"e4 e4 | "F"A4 A4 "C"c8 | "D7"E4 E4 B4 B4 | "G9"A4 ^C4 D4 "Gdim"E2 E2 |
+"Dm7"F12 "G7"E4 | E2 D4 D2- D4 z2 E2 | "Dm7"F3 G F4 "G7"E2 E4 D2- | "Dm7"D8- "G7"D8 |
+"Gm7"_B8- "C7"B4 A4 | A2 G4 G2- G4 z2 A2 | "Gm7"_B3 c B4 "C7"A2 A4 G2- | "C+"G12 c4 |
+"F"c6 A2- A4 F4 | "Dm7"E4 D4 "G7"E2 F6 | "C"G8- G2 E2 G4 | "Am"c16 |
+"D7"A6 E2- E8 | D4 C4 "Dm7"D2 E6 | "G7"G4 G4 "Dm7"A2 d4 G2- | "G7"G16 |
+"Dm7"F8- "G7"F4 E4 | E2 D4 D2- D4 z2 E2 | "Dm7"F3 G F4 "G7"E2 E4 D2- | "Dm7"D8- "G7"D8 |
+"Gm7"_B8- "C7"B4 A4 | A4 G4 ^F2 G6 | "F"c8- "F6"c2 ^G2 A4 | c16 |
+"Am7"e8 c8 | "D7"B4 A4 ^G2 A6 | "C"c8 G8 | "A7"F4 E4 ^D2 E6 |
+"Dm7"F8- "G7"F4 E4 | E2 D4 D2- D4 z2 E2 | "Dm7"F3 G F4 "D7"E4 "G7"G4 | "C"c12 z4 |]
+
+X:29
+T:Dardanella
+C:Felix Bernard, Fred Fisher, Johnny Black
+M:2/2
+L:1/16
+K:C
+"C"E16- | E2 F2 ^F2 G2 ^G2 A2 ^A2 B2 | e16 | z2 B2 d2 A2 c2 G2 B2 F2 |
+"G9"A16- | "G7"A2 F2 G2 E2 F2 D2 E2 C2 | (3 "C"D2 E2 D2 C4- C8- | C16 |
+"C"E16- | E2 F2 ^F2 G2 ^G2 A2 ^A2 B2 | e16 | z2 B2 d2 A2 c2 G2 B2 F2 |
+"G9"A16 | "G7"z2 F2 G2 E2 F2 D2 E2 C2 | (3 "C"D2 E2 D2 C4- C8- | C4 C2 _D2 "Eb"_E2 F2 "Eb7"G2 _A2 |
+"Ab"c8 c8 | "Eb7"_B2 c2 B2 c2 B2 _E6 | "Ab"_A16- | _A12 z4 |
+"G"d8 B8 | "D9"B2 A2 B2 d2- "D7"d4 A4 | "Fm6"d16- | "G7"d4 z4 "G"z8 |
+|: "C"E16- | E3 E F3 ^F G2 e6 | "Dm7"z3 G A3 G "G7"F2 d4 c2- | "C"c12 z4 |
+E16- | E3 E F3 ^F G2 e6 | "Dm7"z3 G A3 G "G7"F2 d4 c2- | "C"c8 z2 c2 B2 _B2 |
+"F"A4 A4 A4 B4 | "F#dim"c8- c2 z2 B2 A2 | "C"G4 G4 G2 c6 | "A7"e8- e4 e3 ^d |
+"D"e8 d8- | d4 e4 d2 e4 d2- | "G7"d4 z4 z8 | z3 G A3 B A4 G4 |
+"C"E16- | E3 E F3 ^F G2 e6 | "Dm7"z3 G A3 G "G7"F2 d4 c2- | "C"c12 c2 _B2 |
+"F"A4 A4 A4 B4 | "F6"c4 c4 c2 d4 e2- | "E7"e16- | e2 z2 e4 ^d4 =d4 |
+"A7"^c12 d4 | e4 ^d4 e4 ^c4 | "D7"d4 e4 d2 c6 | "D#dim"A12 z4 |
+"C"E16- | E3 E F3 ^F G2 e6 | "Dm7"z3 G A3 G "G7"F2 d4 c2- | [1  "C"c8 z8 :|
+[2  "C"c8- c4 z4 |]
+
+X:30
+T:Nobody Knows You When You're down and Out
+C:Jimmie Cox
+M:4/4
+L:1/16
+K:F
+"F"A2 A2 A2 A2 "A7"G4- (3 G2 A2 G2 | "D7"^F2 F2 D12 | "Gm"z2 d2 d2 d2 "D7"c2 c4 c2 | "Gm"B2 B2 G8 z2 G2 |
+"Bb"d2 d2 d2 e2- "E7"e2 d6 | "F"z2 c2 ^c2 d2 "D7"A6 D D | "G9"A2 A4 A2- A2 A6 | (3 "Gm9"A4 A4 F4 "C7"A2 G6 |
+"F"z2 A2 A2 A2 "A7"G6 G2 | "D7"^F4 F2 D2- D4 z2 d2 | "Gm"d2 d2 d2 d2 "D7"c6 c2 | "Gm"B2 B2 B2 G2- G4 z2 G G |
+"Bb"d2 d2 d2 e2- "E7"e4- (3 e2 d2 A2 | "F"c2 ^c2 d2 A2- "D7"A6 D D | "G9"A2 A6 A2 A2- (3 A2 d2 A2 | "Gm7"d4 d2 c2- "C7"c4 z4 ||
+"F"z2 A2- "A7"A8- (3 A2 G2 A2 | "D7"^F6 D2- D8 | "Gm"z2 d2 d2 c2- "D7"c4 B2 G2- | "Gm"G16 |
+"Bb"z2 d2 d2 e2- "E7"e2 d6 | (3 "F"z4 c4 d4 "D7"A2 D6 | "G9"z2 A2 A2 A2- A2 D6 | "Gm9"z2 A2 D2 A2- "C7"A2 G2 z2 C C |
+"F"A2 A2 A2 G2- "A7"G4- (3 G2 A2 G2 | "D7"^F4 F2 D2- D8 | "Gm"z2 B2 B2 A2- "D7"A6 A2 | "Gm"G4 A2 B2- B8 |
+"Bb"z2 F2 d2 d2 "E7"e2 d6 | "F"z2 c2 ^c2 d2 "D7"A2 D6 | "G9"z2 A2 F2 D2 A2 G2 F2 D2 | "C7"z2 A4 d2 "F"A2 F2 "D7"d2 d2- |
+"G7"d2 d2 d2 c2- "C7"c2 d2- (3 d2 _A2 G2 | "F"F12 z4 |]
+
+X:31
+T:Pretty Baby
+C:Egbert Van Alstyne, Gus Kahn, Tony Jackson
+M:4/4
+L:1/16
+K:Eb
+|: z8 z4 "Eb"B3 "F#dim"c | "Bb7"d3 f d3 B "Fm7"A3 c A3 G | "Bb7"F3 A F3 E D4 "Bb+"B3 =B | "Eb"c4 G8 "Bb+"B3 =B |
+[1  "Eb"c4 G8 B3 "F#dim"B :| [2  "Eb"c4 G8 "Bb7"G3 F | "Eb7"E3 =E F3 ^F G3 e _d3 G | "Ab"B2 A2 G2 A2- A4 "Db7"A3 A |
+"C7"A4 G4 c4 G4 | "Fm7"F8 "Bb7"z4 "Eb"B3 "F#dim"c | "Bb7"d3 f d3 B "Fm7"A3 c A3 G | "Bb7"F3 A F3 E D4 z4 |
+"C7"z4 "F7"e3 c "Bb7"d3 c B4 | "Eb"e12 z4 |]
+
+X:32
+T:Till We Meet Again
+C:Raymond B. Egan, Richard A. Whiting
+M:3/4
+L:1/16
+K:G
+G3 A | |: "Em"B8 A3 G | "D"A8 G3 F | "Em"G4 E8- |
+E8 D4 | "G"G4 F4 G4 | "D7"A4 B4 c4 | "G"B12- |
+B4 z4 B2 ^A2 | "B7"B4 F4 =F4 | F8 G4 | "Em"A4 G4 F4 |
+G8 F2 G2 | "D"A4 F4 D4 | "A"E4 F4 "A7"G4 | "D"A12 |
+"D+"^A12 || "G"B8 G4 | D8 B4 | "D7"A6 ^G2 A3 =G |
+F12 | A8 F4 | D8 c4 | "G"B6 ^A2 B3 =A |
+G12 | "C"G8 F4 | E8 G4 | "G"D8 G4 |
+"E7"B12 | "A7"B8 A4 | G8 E4 | "D7"F8 G4 |
+A8 ^A4 | "G"B8 G4 | D8 B4 | "D7"A6 ^G2 A3 =G |
+F12 | A8 F4 | D8 c4 | "G"B6 ^A2 B3 =A |
+G8 G4 | "C"G8 F4 | E8 G4 | "G"D8 G4 |
+"E7"B12 | "A7"A8 E4 | "D7"G8 F4 | [1  "G"G12 |
+z8 G3 A :| [2  "G"G12- | G12 |
+
+X:33
+T:Second Hand Rose
+C:Grant Clarke, James Hanley
+M:4/4
+L:1/16
+K:F
+z8 z2 C2 F2 A2 | |: "F"c4 =B4 _B4 A4- | A16 | "G7"A4 _A4 G4 F4- |
+F16 | "C7"F4 E4 ^D4 E4- | E8 B8 | "F"B4 A4 ^G4 A4- |
+A16 | C4 D4 F4 D4 | C4 D4 F4 "F#dim7"A4 | "Gm7"c16 |
+"C7"E16 | D4 E4 G4 E4 | D4 E4 G4 B4 | "F6"d16 |
+A16 | "F"c4 =B4 _B4 A4- | A4 C4 D4 F4 | "G7"A4 _A4 G4 F4- |
+F12 F4 | "Cm7"G4 F4 "F7"A4 F4 | "Cm7"G4 F4 "F7#5"A4 F4 | "Bb6"G16- |
+G12 z4 | "Gm"B4 G4 "Cm6"A4 G4 | "Gm"B4 G4 "C6"A4 G4 | "Gm"B4 G4 "C6"A4 "Gm"G4- |
+G12 "C7addb9"z4 | "F"A4 F4 "Bbm6"G4 F4 | "F"A4 F4 "Bbm6"G4 F4 | "F"A4 F4 "Bbm6"G4 "G7"F4- |
+F12 z4 | "F"c4 =B4 _B4 A4- | A4 C4 D4 F4 | "G7"A4 _A4 G4 F4- |
+F12 F4 | "Gm7"d8 D8 | "C9"E4 A12 | [1  "F"F8- "Bdim7"F8 |
+"C7"z4 C4 F4 A4 :| [2  "F"F16- | F12 z4 |]
+
+X:34
+T:Ballin' the Jack
+C:Chris Smith, Jim Burris
+M:4/4
+L:1/16
+K:Bb
+"G7"d2 d2 =B2 B2 G4 A4 | d2 =B4 G2- G4 A2 _A2 | "C7"G2 G2 A2 A2 B4 A2 G2 | B2 B2 A2 A2 G4 z4 |
+"F7"F2 F2 G2 G2 A4 G2 F2 | c2 A4 F2- F4 d2 ^c2 | "Bb"d2 ^c2 d2 B2 "D7"=c2 =B2 c2 A2 | "Eb7"B2 A2 G2 A2- "D7"A4 z4 |
+"G7"d2 d2 =B2 B2 G4 A4 | d2 =B4 G2- G4 A2 _A2 | "C7"G2 G2 A2 A2 B4 A2 G2 | B2 A4 G2- G4 B2 c2 |
+"Gb7"_d4 B4 d4 B4 | "Bb/F"d2 "F#dim7"c4 B2- "Gm"B4 "G7"G4 | "Cm"c4 "G"d4 "Cm"e4 "Cm7b5"c4 | "F7"d2 ^c2 d2 B2- "Bb"B4 z4 |]
+
+X:35
+T:Just a Closer Walk with Thee
+C:Trad.
+M:4/4
+L:1/16
+K:C
+"Bb"F6 ^F2 G2 D2 =F2 "Bbdim7"E2 | "Cm7"_E12- "F7"E4 | c6 _B2 A2 F2 "Eb/F"G2 B2 | "Bb"G2 F2- F12 |
+d6 d2 "Bb7"d2 _B2 c2 d2 | "Eb"c2 _B6- "Edim7"B4 B2 G2 | "Bb/F"F4 F2 F2 "F7"F4 G2 _B2 | "Bb"_B16 |
+F6 ^F2 G2 D2 =F2 "Bbdim7"E2 | "Cm7"_E16 | c6 _B2 A2 F2 "Eb/F"G2 B2 | "Bb"G2 F2- F12 |
+d6 d2 "Bb7"d2 _B2 c2 d2 | "Eb"c2 _B6- "Edim7"B4 B2 G2 | "Bb/F"F4 F4 "F7"F4 G2 _B2 | "Bb"_B16 |
+"Bb"F6 ^F2 G2 D2 =F2 "Bbdim7"E2 | "Cm7"_E12- "F7"E4 | c6 _B2 A2 F2 "Eb/F"G2 B2 | "Bb"G2 F2- F12 |
+d6 d2 "Bb7"d2 _B2 c2 d2 | "Eb"c2 _B6- "Edim7"B4 B2 G2 | "Bb/F"F4 F4 "F7"F4 G2 _B2 | "Bb"_B16 |
+F6 ^F2 G2 D2 =F2 "Bbdim7"E2 | "Cm7"_E16 | c6 _B2 A2 F2 "Eb/F"G2 B2 | "Bb"G2 F2- F12 |
+d6 d2 "Bb7"d2 _B2 c2 d2 | "Eb"c2 _B6- "Edim7"B4 B2 G2 | "Bb/F"F4 F4 "F7"F4 G2 _B2 | "Bb"_B16 |
+"Bb"F6 ^F2 G2 D2 =F2 "Bbdim7"E2 | "Cm7"_E12- "F7"E4 | c6 _B2 A2 F2 "Eb/F"G2 B2 | "Bb"G2 F2- F12 |
+d6 d2 "Bb7"d2 _B2 c2 d2 | "Eb"c2 _B6- "Edim7"B4 B2 G2 | "Bb/F"F4 F4 "F7"F4 G2 _B2 | "Bb"_B16 |
+F6 ^F2 G2 D2 =F2 "Bbdim7"E2 | "Cm7"_E16 | c6 _B2 A2 F2 "Eb/F"G2 B2 | "Bb"G2 F2- F12 |
+d6 d2 "Bb7"d2 _B2 c2 d2 | "Eb"c2 _B6- "Edim7"B4 B2 G2 | "Bb/F"F4 F4 "F7"F4 G2 _B2 | "Bb"_B16 |
+
+X:36
+T:Swing Low, Sweet Chariot
+C:Trad.
+M:4/4
+L:1/16
+K:G
+"G"B4 G8 B4 | G6 G2 E2 D6 | G G3 G3 G B2 d2 d4 | "D7"d16 |
+"G"e d3 B8 d4 | G6 G2 E2 D6 | "Em"G G3 G3 G "A9"B B3 "D7"A4 | "G"G16- |
+G8 z4 B4 | "G"d2 G4 E2 G4 G2 G2 | "A7"G2 G2 G4 "D7"E2 D6 | "G"G G3 G3 G B d3 d4 |
+"D7"d12 d4 | "G6"e d3 B4 B4 G4 | "C"G2 G2 G3 G "D7"E4 D4 | "G"G G3 G3 G "A9"B B3 "D7"A4 |
+"G"G16 | "G"B4 G8 B4 | G6 G2 E2 D6 | G G3 G3 G B2 d2 d4 |
+"D7"d16 | "G"e d3 B8 d4 | G6 G2 E2 D6 | "Em"G G3 G3 G "A9"B B3 "D7"A4 |
+"G"G16- | G8 z8 |]
+
+X:37
+T:Sometimes I Feel Like a Motherless Child
+C:Trad.
+M:4/4
+L:1/16
+K:C
+"Am"e4 e8 c4 | e12 c2 d2 | "E7"e4 d8 c4 | "Am"A16 |
+"E7"e4 d8 c4 | d12 c2 d2 | e4 d8 c4 | "Am"A16 |
+e4 e8 e4 | e12 c2 d2 | e4 d8 c4 | "Am"A16 |
+c16 | A4 E8 A4 | "E"B16 | "Am"c16 |
+c16 | A4 E8 A4 | A16- | A8 z8 :|
+|: e4 e8 c4 | e12 c2 d2 | "D7"e4 d8 c4 | "Am"A16 |
+"E7"e4 e8 e4 | e12 c2 d2 | e4 d8 c4 | "Am"A16 |
+e4 e8 e4 | e12 c2 d2 | e4 d8 c4 | A16 |
+c16 | A4 E8 A4 | "E"B16 | "Am"c16 |
+c16 | A12 z4 | A4 E8 A4 | A16 :|
+
+X:38
+T:Joshua Fit the Battle of Jericho
+C:Trad.
+M:4/4
+L:1/16
+K:F
+|: "Dm"D2 ^C2 D2 E2 F2 E2 F2 G2 | A2 F4 A2- A4 z4 | "A7"G2 E4 G2- G4 z4 | "Dm"A2 F4 A2- A2 G2 F2 E2 |
+D2 ^C2 D2 E2 F2 E2 F2 G2 | A2 F4 A2- A4 F2 G2 | "A7"A4 G4 F4 E4 | D8 z4 "Dm"d2 d2 |
+d2 A2 A2 A2 A4 A4 | A2 A2 A8 A2 A2 | d2 A2 A2 A2 A4 A4 | "A7"A8 z4 d2 d2 |
+"Dm"d4 A4 A4 A4 | A4 A2 A2- A2 z2 F2 G2 | "A7"A2 A2 G4 F4 E4 | "Dm"D8 z8 :|
+"Dm"D2 ^C2 D2 E2 F2 E2 F2 G2 | A2 F4 A2- A4 z4 | "A7"G2 E4 G2- G4 z4 | "Dm"A2 F4 A2- A2 G2 F2 E2 |
+D2 ^C2 D2 E2 F2 E2 F2 G2 | A2 F4 A2- A4 F2 G2 | "A7"A4 G4 F4 E4 | [1  "Dm"D8 z4 d4 ||
+[2  "Dm"D8 z8 |
+
+X:39
+T:He's Got the Whole World in His Hands
+C:Trad.
+M:4/4
+L:1/16
+K:F
+z8 z2 c2 c2 c2 | "F"c8 A2 F6 | c2 d4 c2- c2 c2 c2 c2 | "C7"B8 G2 E6 |
+"F"c2 d4 c2- c2 c2 c2 c2 | c8 A2 F6 | c2 d4 c2- c2 c2 c2 c2 | "C7"c4 c4 B2 G6 |
+"F"F8 z2 c2 c2 c2 | c4 c2 c2 A2 F6 | c2 d4 c2- c2 c2 c2 c2 | "C7"B4 B2 B2 G2 E6 |
+"F"c2 d4 c2- c2 c2 c2 c2 | c4 c2 c2 A2 F6 | c2 d4 c2- c2 c2 c2 c2 | "C7"c4 c4 B2 G6 |
+"F"F8 z2 c2 c2 c2 | c2 c2- c4 A2 F6 | c2 d4 c2- c2 c2 c2 c2 | "C7"B2 B2- B4 G2 E6 |
+"F"c2 d4 c2- c2 c2 c2 c2 | c2 c2- c4 A2 F6 | c2 d4 c2- c2 c2 c2 c2 | "C7"c4 c4 B2 G6 |
+"F"F8 z2 c2 c4 | c4 c4 A2 F6 | c2 d4 c2 z2 c2 c4 | "C7"B4 B4 G2 E6 |
+"F"c2 d4 c2 z2 c2 c4 | c4 c4 A2 F6 | c2 d4 c2- c2 c2 c2 c2 | "C7"c4 c4 B2 G6 |
+"F"F8- F2 z2 z4 |]
+
+X:40
+T:Bill Bailey, Won't You Please Come Home?
+C:Hughie Cannon
+M:4/4
+L:1/16
+K:G
+|: "G"D4 E8 G4 | B4 ^A4 B4 d4 | D4 E8 G4 | B16 |
+z4 D4 E4 G4 | B8 "Gdim7"d8 | "D7/A"d4 "D7"F12- | F8 z8 |
+D4 F8 A4 | c4 B4 c4 d4 | D4 F8 A4 | c16 |
+z4 D4 F4 A4 | d8 "D9#5"e8 | "G"e4 B12- | B16 |
+z4 D4 E2 E2 G4 | B4 ^A4 B4 d4 | z4 D4 E4 G4 | B12 D4 |
+D4 D4 G4 B4 | d8 "Bdim"=f8 | "Am"e8- "E7"e8 | "Am"e12 G4 |
+"C"G4 G8 G4 | "C#dim7"A8 G8 | "G/D"d4 d8 e4 | "E7"B12 B4 |
+"A7"B4 A4 ^G4 A4 | "D7"d8 B8 | [1  "G"G16- | "A7"G4 z4 "D7"z8 :|
+[2  "G"G16- | G4 z4 z8 |]
+
+X:41
+T:Frankie and Johnny
+C:Trad.
+M:4/4
+L:1/16
+K:C
+"C"C2 D2 E2 A2- "G7#5"A2 G2 A4 | "C"C2 C6 "G7#5"z8 | "C"C2 D2 E2 A2- "G7#5"A2 G2 A4 | "C"C4 z4 "C7"z8 |
+"F"F2 G2 A2 c2- c2 d4 A2 | c2 c6- c2 z2 A2 B2 | c4 c4 "F#dim"B4 A4 | "C/G"G4 E4 "A7"E2 _E4 D2- |
+"D7"D16- | "G7"D2 z2 A2 G2 A2 G2 E4 | "C"C8- "F7"C8- | "C"C4 z4 "G7"z8 |
+C2 D2 E2 A2- "G7#5"A2 G2 A4 | "C"C2 C6 "G7#5"z4 z2 C2 | "C"C2 D2 E2 A2- "G7#5"A2 G2 A4 | "C"C8- "C7"C4 z4 |
+"F"F2 G2 A2 c2- c2 d4 A2 | c2 c6- c2 z2 A2 B2 | c4 c4 "F#dim"B4 A4 | "C/G"G4 E4 "A7"E2 _E4 D2- |
+"D7"D8- "Fm6"D8- | "G7"D2 z2 A2 G2 A2 G6 | "C"c8- "F7"c8- | "C"c4 z4 z8 |]
+

@@ -12,7 +12,9 @@ import {
   sheetsFromAbc,
   sheetCopy,
   keyName,
+  newSheetsOnly,
 } from '../js/sheets.js';
+import { readFileSync } from 'node:fs';
 import { sanitizeNote } from '../js/sanitize.js';
 
 const BOOK = `X:1
@@ -124,4 +126,19 @@ test('key names with flats and sharps', () => {
   assert.equal(keyName('F#m'), 'F♯m');
   assert.equal(keyName('C'), 'C');
   assert.equal(keyName(undefined), '');
+});
+
+test('the public-domain tunebook shipped with the app reads cleanly', () => {
+  const text = readFileSync(new URL('../data/public-domain.abc', import.meta.url), 'utf8');
+  const res = sheetsFromAbc(text, { book: 'Public domain', untitled: '' });
+  assert.equal(res.sheets.length, 41);
+  assert.deepEqual(res.ignored, {});
+  res.sheets.forEach((n) => {
+    assert.ok(n.title && n.sheet.composer, n.title);
+    assert.equal(n.sheet.book, 'Public domain');
+    assert.ok(n.blocks.length >= 1 && n.blocks[0].items.length > 10, n.title);
+  });
+  // Added again: nothing is doubled; a deleted tune comes back.
+  assert.equal(newSheetsOnly(res.sheets, res.sheets).length, 0);
+  assert.equal(newSheetsOnly(res.sheets, res.sheets.slice(1)).length, 1);
 });

@@ -1080,6 +1080,16 @@ export default {
     notAbc: 'This text does not look like ABC: it needs at least a K: line.',
     openFile: 'Open a .abc file',
     paste: 'ABC text',
+    pdAdd: 'Add the missing tunes',
+    pdAdded: {
+      one: '{n} public-domain tune added to the “Public domain” book.',
+      other: '{n} public-domain tunes added to the “Public domain” book.',
+    },
+    pdBook: 'Public domain',
+    pdHint:
+      'About forty copyright-free standards (published before 1931, authors dead before 1956) and traditional tunes, shipped with the app.',
+    pdNone: 'The book is already complete.',
+    pdTitle: 'Public-domain book',
     pastedBook: 'Import of {date}',
     search: 'Search a title, a composer',
     title: 'Sheets',

@@ -1091,6 +1091,16 @@ export default {
     notAbc: 'Ce texte ne ressemble pas à de l’ABC : il manque au moins une ligne K:.',
     openFile: 'Ouvrir un fichier .abc',
     paste: 'Texte ABC',
+    pdAdd: 'Ajouter les morceaux manquants',
+    pdAdded: {
+      one: '{n} morceau du domaine public ajouté au recueil « Domaine public ».',
+      other: '{n} morceaux du domaine public ajoutés au recueil « Domaine public ».',
+    },
+    pdBook: 'Domaine public',
+    pdHint:
+      'Une quarantaine de standards libres de droits (publiés avant 1931, auteurs morts avant 1956) et de traditionnels, livrés avec l’appli.',
+    pdNone: 'Le recueil est déjà complet.',
+    pdTitle: 'Recueil domaine public',
     pastedBook: 'Import du {date}',
     search: 'Chercher un titre, un compositeur',
     title: 'Partitions',

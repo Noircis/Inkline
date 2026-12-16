@@ -14,13 +14,17 @@
  *
  * A sheet opens on the note screen ({@link module:ui/note|ui/note}), as a child of the library:
  * the back button returns here. The data side is in {@link module:sheets|sheets}.
+ *
+ * The first visit adds the **public-domain tunebook** shipped with the app
+ * (`data/public-domain.abc`, cached for offline use). It can be deleted like any book, and added
+ * again from the import panel (only the tunes that are missing).
  */
 
 import { t, locale } from '../i18n.js';
 import { esc } from '../util.js';
 import { state, app } from './state.js';
-import { flushSave } from '../storage.js';
-import { sheetsOf, groupByBook, sheetsFromAbc, keyName } from '../sheets.js';
+import { flushSave, getMeta, setMeta } from '../storage.js';
+import { sheetsOf, groupByBook, sheetsFromAbc, keyName, newSheetsOnly } from '../sheets.js';
 import { looksLikeAbc } from '../abc.js';
 import { registerScreen, goChild, backToList } from './nav.js';
 import { metroButton } from './common.js';
@@ -32,6 +36,42 @@ let query = '';
 
 /** Message shown at the top after an import, until the next visit. */
 let notice = '';
+
+/** The public-domain tunebook shipped with the app. */
+const PD_BOOK_URL = 'data/public-domain.abc';
+
+/**
+ * Adds the public-domain tunebook to the library: only the tunes it does not hold yet.
+ * @returns {Promise.<number>} Number of sheets added (0 if the file cannot be read).
+ */
+async function addPublicDomain() {
+  let text;
+  try {
+    const res = await fetch(PD_BOOK_URL);
+    if (!res.ok) return 0;
+    text = await res.text();
+  } catch {
+    return 0;
+  }
+  const { sheets } = sheetsFromAbc(text, { book: t('sheets.pdBook'), untitled: t('list.untitled') });
+  const fresh = newSheetsOnly(sheets, sheetsOf(state.notes));
+  fresh.forEach((n) => (state.notes[n.id] = n));
+  if (fresh.length) flushSave(state.notes);
+  return fresh.length;
+}
+
+/**
+ * First visit: adds the public-domain tunebook once, then redraws the library if it is still
+ * on screen.
+ */
+async function firstVisit() {
+  if (getMeta().pdBook) return;
+  const n = await addPublicDomain();
+  if (!n) return;
+  setMeta({ pdBook: true });
+  notice = t('sheets.pdAdded', { n });
+  if (state.view.name === 'sheets') renderSheets();
+}
 
 /**
  * Text of what an import left out: "Ignored: lyrics (12), ornaments (3)."
@@ -94,6 +134,7 @@ function renderSheets() {
     });
   }
   app.querySelector('#shList')?.addEventListener('click', onListClick);
+  firstVisit();
 }
 
 /**
@@ -157,9 +198,22 @@ function openImport() {
   const body = `<p class="psheet-hint">${esc(t('sheets.importHint'))}</p>
   <textarea class="sh-abc" data-abc rows="7" spellcheck="false" placeholder="X:1&#10;T:…&#10;M:4/4&#10;K:C&#10;CDEF GABc|]" aria-label="${esc(t('sheets.paste'))}"></textarea>
   <div class="ir-actions"><button class="btn primary" type="button" data-a="paste">${esc(t('sheets.importBtn'))}</button><label class="btn" for="shFile">${esc(t('sheets.openFile'))}</label><input type="file" id="shFile" accept=".abc,.txt,text/plain,text/vnd.abc" hidden></div>
-  <div class="status" data-msg role="status"></div>`;
-  const panel = openSheet(t('sheets.importTitle'), body, (_el, d) => {
+  <div class="status" data-msg role="status"></div>
+  <h3 class="eyebrow">${esc(t('sheets.pdTitle'))}</h3>
+  <p class="psheet-hint">${esc(t('sheets.pdHint'))}</p>
+  <div class="ir-actions"><button class="btn" type="button" data-a="pd">${esc(t('sheets.pdAdd'))}</button></div>`;
+  const panel = openSheet(t('sheets.importTitle'), body, async (_el, d) => {
     if (d.a === 'paste') importText(area.value, pastedBook(), panel, msg);
+    if (d.a === 'pd') {
+      const n = await addPublicDomain();
+      if (!n) {
+        msg.textContent = t('sheets.pdNone');
+        return;
+      }
+      notice = t('sheets.pdAdded', { n });
+      window.addEventListener('popstate', () => setTimeout(renderSheets, 0), { once: true });
+      panel.close();
+    }
   });
   const area = /** @type {HTMLTextAreaElement} */ (panel.el.querySelector('[data-abc]'));
   const msg = /** @type {HTMLElement} */ (panel.el.querySelector('[data-msg]'));

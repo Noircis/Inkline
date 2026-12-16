@@ -4,6 +4,19 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.38.0] - 2026-12-16
+
+### Added
+
+- **Public-domain tunebook**: 41 tunes shipped with the app, added to the sheets library on its first visit, in a "Public domain" book. Standards from 1902 to 1930 (Maple Leaf Rag, Avalon, Mean to Me, Makin' Whoopee!, My Blue Heaven, Love Me or Leave Me, I'll Get By, Japanese Sandman, Trouble in Mind, Nobody Knows You When You're Down and Out…) and traditional tunes (Careless Love, Down by the Riverside, Just a Closer Walk with Thee…), melody and chord symbols.
+  - Only tunes published before 1931 (public domain in the United States since 2026) whose authors, lyricists included, all died before 1956 (public domain in the European Union), or traditional.
+  - Source: OpenEWLD (MIT licence), lead sheets of the old Wikifonia archive, turned into ABC; lyrics removed. Two chord symbols over one note split it into tied notes.
+  - The book can be deleted like any other; the import panel adds back the tunes that are missing, without doubling the others.
+
+### Technical
+
+- `data/public-domain.abc`, in the offline cache. `sheets.newSheetsOnly` (same title in the same book), meta `pdBook` (added once).
+
 ## [2.37.0] - 2026-12-16
 
 ### Added

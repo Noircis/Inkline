@@ -162,6 +162,19 @@ export function sheetsFromAbc(text, names) {
 }
 
 /**
+ * The sheets of an import that the library does not hold yet: same title in the same book.
+ * Used to add the public-domain tunebook again without doubling what is left of it.
+ * @param {Array.<module:model~Note>} fresh
+ * @param {Array.<module:model~Note>} existing
+ * @returns {Array.<module:model~Note>}
+ */
+export function newSheetsOnly(fresh, existing) {
+  const key = (n) => normalize(n.title) + '\n' + normalize(n.sheet.book || '');
+  const have = new Set(existing.map(key));
+  return fresh.filter((n) => !have.has(key(n)));
+}
+
+/**
  * What a sheet adds to a note: a caption (title, composer) then a copy of its blocks, with new
  * ids.
  * @param {module:model~Note} sheet
