@@ -59,6 +59,7 @@ import './ui/grid-ui.js';
 import './ui/home.js';
 import './ui/note.js';
 import './ui/options.js';
+import './ui/sheets.js';
 import './ui/training.js';
 import './ui/exercises.js';
 import './ui/random-grid.js';

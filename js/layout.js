@@ -55,7 +55,7 @@ import { EPS, snap } from './util.js';
 import { mlen, qlen, STEP_MIN, STEP_MAX, STEP_FIT } from './model.js';
 import { headRoom, headsOf } from './noteheads.js';
 import { partsOf } from './parts.js';
-import { scoreMeasures, partEnd } from './score.js';
+import { scoreMeasures, partEnd, endingSpans } from './score.js';
 
 /**
  * How staves are laid out, chosen in Settings (2.24).
@@ -125,6 +125,8 @@ const MAX_STRETCH = 2.4;
 /** Room (px) on the left of every line for the brace joining several staves. */
 export const BRACE_W = 14;
 
+/** Room above the first staff for ending brackets (2.37), only in a block that has endings. */
+const VOLTA_H = 18;
 /** Height (px) of the band of a staff, and of a rhythm line, before room for high notes. */
 const STAFF_H = 124;
 const RHYTHM_H = 92;
@@ -170,6 +172,7 @@ const RHYTHM_H = 92;
  * @property {Array.<{sys:number, x:number, type:string}>} bars End-of-measure barlines.
  * @property {Array.<{sys:number, x0:number, x1:number}>} mrects Place of each measure (2.8.4), in written order.
  * @property {Array.<{sys:number, x:number}>} starts Start repeats.
+ * @property {Array.<VoltaSegment>} voltas Pieces of ending brackets, one per line crossed (2.37).
  * @property {number} ksw Key signature width (0 without a key signature); the widest of the staves.
  * @property {number} left Room on the left of every line (the brace, with several staves).
  * @property {?number} insertSys Line of the insertion cursor (if it is placed before a note).
@@ -455,10 +458,11 @@ function placeSystems(systems, parts, W, ended, justify, tail, perLine) {
  * Vertical bands of the staves: each staff's band grows upward for very high
  * notes (above E6 in treble clef).
  * @param {Array.<module:model~StaffPart>} parts
+ * @param {number} [top=0] Room above the first staff (ending brackets, 2.37).
  * @returns {Array.<{rh: boolean, padTop: number, off: number, H: number}>}
  */
-function bands(parts) {
-  let off = 0;
+function bands(parts, top = 0) {
+  let off = top;
   return parts.map((p) => {
     const rh = p.clef === 'rhythm';
     let hi = STEP_FIT;
@@ -474,6 +478,41 @@ function bands(parts) {
     off += H;
     return band;
   });
+}
+
+/**
+ * A piece of an ending bracket on one line (2.37).
+ * @typedef {Object} VoltaSegment
+ * @property {number} sys Line.
+ * @property {number} x0 Left end.
+ * @property {number} x1 Right end.
+ * @property {1|2} n Ending number.
+ * @property {boolean} first First piece: left hook and number.
+ * @property {boolean} close Last piece of a closed ending: right hook.
+ */
+
+/**
+ * Cuts the ending brackets at line breaks.
+ * @param {Array.<module:score~EndingSpan>} spans
+ * @param {Array.<{sys:number, x0:number, x1:number}>} mrects Place of each measure.
+ * @returns {Array.<VoltaSegment>}
+ */
+function voltaSegments(spans, mrects) {
+  /** @type {Array.<VoltaSegment>} */
+  const out = [];
+  spans.forEach((sp) => {
+    let cur = null;
+    for (let m = sp.from; m <= sp.to && mrects[m]; m++) {
+      const r = mrects[m];
+      if (cur && cur.sys === r.sys) cur.x1 = r.x1;
+      else {
+        cur = { sys: r.sys, x0: r.x0, x1: r.x1, n: sp.n, first: !cur, close: false };
+        out.push(cur);
+      }
+    }
+    if (cur) cur.close = sp.closed;
+  });
+  return out;
 }
 
 /**
@@ -536,8 +575,10 @@ export function layout(b, W, active = false, insertAt = null, part = 0, fmt = DE
     appendSys = systems.length - 1;
   }
 
-  const bandList = bands(parts);
-  const SH = bandList.reduce((sum, p) => sum + p.H, 0);
+  const spans = endingSpans(measures);
+  const bandList = bands(parts, spans.length ? VOLTA_H : 0);
+  const lastBand = bandList[bandList.length - 1];
+  const SH = lastBand.off + lastBand.H;
   /** @type {Array.<PartLayout>} */
   const partLayouts = bandList.map((band, k) => ({ ...band, pos: pos[k] }));
   return {
@@ -550,6 +591,7 @@ export function layout(b, W, active = false, insertAt = null, part = 0, fmt = DE
     bars,
     mrects,
     starts,
+    voltas: voltaSegments(spans, mrects),
     ksw,
     left,
     insertSys: insert ? insert.sys : null,
@@ -603,7 +645,7 @@ export function bandAt(L, y) {
   const sys = Math.max(0, Math.min(L.systems.length - 1, Math.floor(y / L.SH)));
   const inner = y - sys * L.SH;
   let k = L.parts.findIndex((p) => inner >= p.off && inner < p.off + p.H);
-  if (k < 0) k = inner < 0 ? 0 : L.parts.length - 1;
+  if (k < 0) k = inner < L.parts[0].off ? 0 : L.parts.length - 1;
   return { sys, k };
 }
 

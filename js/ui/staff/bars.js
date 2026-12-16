@@ -2,8 +2,8 @@
  * @module ui/staff/bars
  * @description
  * **Barline submenu** of the palette: single, double, final, end repeat,
- * start repeat, none. The barline goes after the target note (the end of the
- * logical note if it is split); a start repeat goes before it.
+ * start repeat, 1st/2nd ending, none. The barline goes after the target note (the end of the
+ * logical note if it is split); a start repeat or an ending (2.37) goes before it.
  *
  * With several staves (2.17), the barline is the system's: it is copied to
  * the same measure of every staff ({@link module:score.shareBarline|shareBarline}).
@@ -20,7 +20,7 @@ export const barBar = /** @type {HTMLElement} */ (document.getElementById('barBa
 
 /**
  * Applies a choice from the barline submenu.
- * @param {string} type `'single'|'double'|'final'|'rep'|'rs'|'none'`
+ * @param {string} type `'single'|'double'|'final'|'rep'|'rs'|'end'|'none'`
  */
 export function applyBar(type) {
   const a = activeStaff();
@@ -43,6 +43,18 @@ export function applyBar(type) {
       share(state.sel ?? -1);
       touch(n);
     } else state.input.rs = !state.input.rs;
+  } else if (type === 'end') {
+    // An ending also goes BEFORE a note. Each tap moves on: 1st ending, 2nd ending, none.
+    if (state.mode === 'edit' && state.sel != null) {
+      pushSnapshot(n);
+      const it = b.items[state.sel];
+      const next = nextEnding(it.end);
+      if (next) it.end = next;
+      else delete it.end;
+      refit(b);
+      share(state.sel ?? -1);
+      touch(n);
+    } else state.input.end = nextEnding(state.input.end);
   } else {
     const tgt = targetIndex(b);
     if (tgt < 0) return;
@@ -51,6 +63,7 @@ export function applyBar(type) {
     if (type === 'none') {
       delete it.bar;
       delete it.rs;
+      delete it.end;
     } else if (it.bar === type) delete it.bar;
     else it.bar = /** @type {any} */ (type);
     refit(b);
@@ -63,15 +76,31 @@ export function applyBar(type) {
 }
 
 /**
+ * Ending after `cur` in the cycle 1st ending → 2nd ending → none.
+ * @param {number} [cur]
+ * @returns {0|1|2}
+ */
+function nextEnding(cur) {
+  return cur === 1 ? 2 : cur === 2 ? 0 : 1;
+}
+
+/**
  * Pressed state of the submenu buttons.
  * @param {module:model~StaffBlock} b
  * @param {?module:model~StaffItem} sel Selected note (Edit mode).
  */
 export function syncBarMenu(b, sel) {
   const target = b.items[targetIndex(b)] ? b.items[chainEnd(b.items, targetIndex(b))] : null;
+  const end = sel ? sel.end || 0 : state.input.end;
   barBar.querySelectorAll('[data-bar]').forEach((x) => {
     const t = /** @type {HTMLElement} */ (x).dataset.bar;
-    const on = t === 'rs' ? (sel ? !!sel.rs : state.input.rs) : !!target && t !== 'none' && target.bar === t;
+    let on;
+    if (t === 'rs') on = sel ? !!sel.rs : state.input.rs;
+    else if (t === 'end') on = !!end;
+    else on = !!target && t !== 'none' && target.bar === t;
     x.setAttribute('aria-pressed', String(on));
   });
+  // The icon shows the ending the next tap gives (or the one set, when pressed).
+  const ico = barBar.querySelector('[data-bar=end] .vlt-ico');
+  if (ico) ico.textContent = (end || 1) + '.';
 }

@@ -48,6 +48,7 @@ const BAR_RANK = { single: 0, double: 1, rep: 2, final: 3 };
  * @property {boolean} full Closed (full, or closed by a barline) on at least one staff.
  * @property {module:model~BarType} [type] Barline closing the measure, when it is closed.
  * @property {boolean} rs Starts with a start repeat.
+ * @property {1|2} [end] Starts a 1st or 2nd ending (2.37).
  */
 
 /**
@@ -80,6 +81,7 @@ export function scoreMeasures(b) {
       sm.parts.push({ idx: m.idx, on, len: q, full: m.full });
       sm.len = Math.max(sm.len, q);
       sm.rs = sm.rs || m.rs;
+      if (m.end && !sm.end) sm.end = m.end;
       if (m.full) {
         sm.full = true;
         const type = m.type || 'single';
@@ -92,28 +94,84 @@ export function scoreMeasures(b) {
 }
 
 /**
- * Playback order of the measures, repeats unrolled: at an end repeat met for the first time,
- * playback goes back to the last start repeat (or to the start); the second time it goes on.
- * Same rule as {@link module:rhythm.staffPlayOrder|staffPlayOrder}, measure by measure.
+ * Playback order of the measures, repeats and endings unrolled. Same rules as the chord chart's
+ * {@link module:grid.gridPlayOrder|gridPlayOrder}:
+ * - an end repeat met for the first time goes back to the last start repeat (or to the start,
+ *   or to the measure after the previous repeat), for a 2nd pass; the second time it goes on;
+ * - on the 2nd pass, a measure starting the 1st ending jumps straight to the 2nd ending (when
+ *   there is one; otherwise the 1st ending is played again).
  * @param {Array.<ScoreMeasure>} measures
  * @returns {number[]} Measure indices, possibly repeated.
  */
 export function scorePlayOrder(measures) {
   const order = [];
+  let i = 0;
   let rs = 0;
+  let pass = 1;
   const done = new Set();
-  for (let k = 0; k < measures.length && order.length < 4000; k++) {
-    const m = measures[k];
-    if (m.rs) rs = k;
-    order.push(k);
-    if (m.type === 'rep') {
-      if (!done.has(k)) {
-        done.add(k);
-        k = rs - 1; // the loop adds 1
-      } else rs = k + 1;
+  while (i < measures.length && order.length < 4000) {
+    const m = measures[i];
+    if (m.rs && i !== rs) {
+      rs = i;
+      pass = 1;
     }
+    if (m.end === 1 && pass === 2) {
+      const j = measures.findIndex((x, k) => k > i && x.end === 2);
+      if (j > 0) {
+        i = j;
+        pass = 1;
+        continue;
+      }
+    }
+    order.push(i);
+    if (m.type === 'rep') {
+      if (!done.has(i)) {
+        done.add(i);
+        i = rs;
+        pass = 2;
+        continue;
+      }
+      rs = i + 1;
+      pass = 1;
+    }
+    i++;
   }
   return order;
+}
+
+/**
+ * An ending (volta) as drawn: a bracket above measures `from` to `to`.
+ * @typedef {Object} EndingSpan
+ * @property {1|2} n Ending number.
+ * @property {number} from First measure.
+ * @property {number} to Last measure.
+ * @property {boolean} closed The bracket ends with a downward hook (a 1st ending, or any ending
+ *   closed by an end repeat).
+ */
+
+/**
+ * Brackets of the 1st and 2nd endings (2.37).
+ *
+ * An ending starts at a measure whose first item carries `end`. It goes on until a measure closed
+ * by a barline other than a single one (end repeat, double, final), and stops before the next
+ * ending or start repeat. A 2nd ending with no such barline lasts as long as the 1st one, the
+ * usual writing.
+ * @param {Array.<ScoreMeasure>} measures
+ * @returns {Array.<EndingSpan>}
+ */
+export function endingSpans(measures) {
+  const out = [];
+  let lastFirst = 1;
+  measures.forEach((m, from) => {
+    if (!m.end) return;
+    let to = from;
+    const strong = (k) => measures[k].type && measures[k].type !== 'single';
+    while (to + 1 < measures.length && !strong(to) && !measures[to + 1].end && !measures[to + 1].rs) to++;
+    if (m.end === 2 && !strong(to)) to = Math.min(to, from + lastFirst - 1);
+    if (m.end === 1) lastFirst = to - from + 1;
+    out.push({ n: m.end, from, to, closed: m.end === 1 || measures[to].type === 'rep' });
+  });
+  return out;
 }
 
 /**
@@ -349,5 +407,7 @@ export function shareBarline(b, k, i) {
     else delete l.bar;
     if (first.rs) f.rs = true;
     else delete f.rs;
+    if (first.end) f.end = first.end;
+    else delete f.end;
   });
 }

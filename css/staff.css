@@ -36,6 +36,12 @@ svg .chord {
   font-weight: 600;
   font-size: 14px;
 }
+svg .volt {
+  fill: var(--ink);
+  font-family: var(--f-body);
+  font-weight: 600;
+  font-size: 11px;
+}
 svg .mnum {
   fill: var(--muted);
   font-size: 10px;
@@ -194,7 +200,7 @@ svg .tup {
 }
 .pal-bars {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 5px;
 }
 .pal-bars button {
@@ -216,6 +222,14 @@ svg .tup {
   font-family: var(--f-music);
   font-size: 24px;
   line-height: 1;
+}
+.pal-bars .vlt-ico {
+  font-weight: 700;
+  font-size: 15px;
+  line-height: 24px;
+  padding: 0 6px;
+  border-top: 1.5px solid currentColor;
+  border-left: 1.5px solid currentColor;
 }
 .pal-bars button[aria-pressed='true'] {
   background: var(--accent);

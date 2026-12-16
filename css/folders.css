@@ -528,3 +528,61 @@ button.note-folder {
 .cat-row button:disabled {
   opacity: 0.25;
 }
+
+/* Sheets library (2.37) */
+.sheet-top .btn {
+  white-space: nowrap;
+}
+.sh-notice {
+  margin: 4px 0 12px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft);
+  color: var(--ink);
+  font-size: 14px;
+}
+.sh-book {
+  margin-bottom: 12px;
+}
+.sh-book > summary {
+  cursor: pointer;
+  list-style: none;
+  margin: 10px 2px 6px;
+}
+.sh-book > summary::-webkit-details-marker {
+  display: none;
+}
+.sh-book > summary::before {
+  content: '▾ ';
+}
+.sh-book:not([open]) > summary::before {
+  content: '▸ ';
+}
+.sh-row .sh-key {
+  flex: none;
+  min-width: 34px;
+  text-align: right;
+  font-weight: 600;
+  color: var(--muted);
+}
+.sh-empty {
+  padding: 28px 8px;
+  text-align: center;
+}
+.sh-empty .muted {
+  color: var(--muted);
+  font-size: 14px;
+}
+.sh-abc {
+  font-family: ui-monospace, monospace;
+  font-size: 13px;
+}
+.sh-field {
+  display: block;
+}
+.sh-field > span {
+  display: block;
+  margin: 8px 2px 4px;
+  font-size: 13px;
+  color: var(--muted);
+}

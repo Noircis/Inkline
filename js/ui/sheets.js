@@ -1,0 +1,177 @@
+/**
+ * @module ui/sheets
+ * @description
+ * **Sheets library** (2.37): the scores imported from ABC, grouped by book, and the import panel.
+ *
+ * ```
+ * ‹ Back          Sheets     [Import]
+ * 🔍 Search a title, a composer
+ * ▾ Freed Jazz · 52
+ *    Autumn Leaves     Kosma      Gm
+ *    Blue Monk         Monk       Bb
+ * ▾ No book · 3
+ * ```
+ *
+ * A sheet opens on the note screen ({@link module:ui/note|ui/note}), as a child of the library:
+ * the back button returns here. The data side is in {@link module:sheets|sheets}.
+ */
+
+import { t, locale } from '../i18n.js';
+import { esc } from '../util.js';
+import { state, app } from './state.js';
+import { flushSave } from '../storage.js';
+import { sheetsOf, groupByBook, sheetsFromAbc, keyName } from '../sheets.js';
+import { looksLikeAbc } from '../abc.js';
+import { registerScreen, goChild, backToList } from './nav.js';
+import { metroButton } from './common.js';
+import { openSheet } from './practice/shared.js';
+import { LOUPE } from './icons.js';
+
+/** Text searched in the library (kept while the app is open). */
+let query = '';
+
+/** Message shown at the top after an import, until the next visit. */
+let notice = '';
+
+/**
+ * Text of what an import left out: "Ignored: lyrics (12), ornaments (3)."
+ * @param {module:abc~AbcIgnored} ignored
+ * @returns {string} Empty if nothing was left out.
+ */
+function ignoredText(ignored) {
+  const parts = Object.entries(ignored)
+    .filter(([, n]) => n > 0)
+    .map(([what, n]) => `${t('sheets.ign.' + what)} (${n})`);
+  return parts.length ? ' ' + t('sheets.ignored', { list: parts.join(', ') }) : '';
+}
+
+/**
+ * HTML of the list, book by book.
+ * @returns {string}
+ */
+function listHtml() {
+  const groups = groupByBook(sheetsOf(state.notes), query);
+  if (!groups.length) return `<p class="empty">${esc(t('sheets.noMatch'))}</p>`;
+  return groups
+    .map(
+      (
+        g,
+      ) => `<details class="sh-book" open><summary class="eyebrow">${esc(g.book || t('sheets.noBook'))} · ${g.sheets.length}</summary>
+      <div class="opt-group">${g.sheets
+        .map(
+          (n) =>
+            `<button type="button" class="opt-row sh-row" data-open="${esc(n.id)}"><span>${esc(n.title || t('list.untitled'))}<small>${esc(n.sheet.composer || '')}</small></span><span class="sh-key">${esc(keyName(n.sheet.key))}</span></button>`,
+        )
+        .join('')}</div></details>`,
+    )
+    .join('');
+}
+
+/**
+ * Library screen.
+ */
+function renderSheets() {
+  const all = sheetsOf(state.notes);
+  app.innerHTML = `<header class="top"><button class="btn ghost" id="back" type="button">&#8249; ${esc(t('note.back'))}</button><div class="grow"></div><h1 class="top-title">${esc(t('sheets.title'))}</h1>${metroButton()}<button class="btn primary" id="shImport" type="button">${esc(t('sheets.import'))}</button></header>
+  ${notice ? `<div class="status sh-notice" role="status">${esc(notice)}</div>` : ''}
+  ${
+    all.length
+      ? `<div class="search"><span class="search-ico">${LOUPE}</span><input type="search" id="shQ" placeholder="${esc(t('sheets.search'))}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="${esc(t('sheets.search'))}"></div><div id="shList">${listHtml()}</div>`
+      : `<div class="sh-empty"><p>${esc(t('sheets.empty'))}</p><p class="muted">${esc(t('sheets.emptyHint'))}</p></div>`
+  }`;
+  notice = '';
+  app.querySelector('#back').onclick = backToList;
+  app.querySelector('#shImport').onclick = openImport;
+  const q = /** @type {?HTMLInputElement} */ (app.querySelector('#shQ'));
+  if (q) {
+    q.value = query;
+    q.addEventListener('input', () => {
+      query = q.value;
+      app.querySelector('#shList').innerHTML = listHtml();
+    });
+    q.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') q.blur();
+    });
+  }
+  app.querySelector('#shList')?.addEventListener('click', onListClick);
+}
+
+/**
+ * Opens a sheet tapped in the list.
+ * @param {MouseEvent} e
+ */
+function onListClick(e) {
+  const row = /** @type {?HTMLElement} */ (/** @type {HTMLElement} */ (e.target).closest('[data-open]'));
+  if (row && state.notes[row.dataset.open]) goChild('note', row.dataset.open);
+}
+
+/**
+ * Name of the book for pasted text holding several tunes: "Import of 12/16/2026".
+ * @returns {string}
+ */
+function pastedBook() {
+  return t('sheets.pastedBook', { date: new Date().toLocaleDateString(locale()) });
+}
+
+/**
+ * Imports an ABC text: stores the sheets, then opens the only one, or shows the library with a
+ * summary.
+ * @param {string} text
+ * @param {string} book Book name for several tunes.
+ * @param {{close: function()}} panel The import panel.
+ * @param {HTMLElement} msg Its status line.
+ */
+function importText(text, book, panel, msg) {
+  if (!looksLikeAbc(text)) {
+    msg.textContent = t('sheets.notAbc');
+    return;
+  }
+  const res = sheetsFromAbc(text, { book, untitled: t('list.untitled') });
+  if (!res.sheets.length) {
+    msg.textContent = t('sheets.none');
+    return;
+  }
+  res.sheets.forEach((n) => (state.notes[n.id] = n));
+  flushSave(state.notes);
+  notice =
+    t('sheets.imported', { n: res.sheets.length }) +
+    (res.book ? ' ' + t('sheets.inBook', { book: res.book }) : '') +
+    ignoredText(res.ignored);
+  // The panel closes through history: go on once its entry is gone.
+  window.addEventListener(
+    'popstate',
+    () =>
+      setTimeout(() => {
+        if (res.sheets.length === 1) goChild('note', res.sheets[0].id);
+        else renderSheets();
+      }, 0),
+    { once: true },
+  );
+  panel.close();
+}
+
+/**
+ * Import panel: paste ABC text, or open a `.abc` file.
+ */
+function openImport() {
+  const body = `<p class="psheet-hint">${esc(t('sheets.importHint'))}</p>
+  <textarea class="sh-abc" data-abc rows="7" spellcheck="false" placeholder="X:1&#10;T:…&#10;M:4/4&#10;K:C&#10;CDEF GABc|]" aria-label="${esc(t('sheets.paste'))}"></textarea>
+  <div class="ir-actions"><button class="btn primary" type="button" data-a="paste">${esc(t('sheets.importBtn'))}</button><label class="btn" for="shFile">${esc(t('sheets.openFile'))}</label><input type="file" id="shFile" accept=".abc,.txt,text/plain,text/vnd.abc" hidden></div>
+  <div class="status" data-msg role="status"></div>`;
+  const panel = openSheet(t('sheets.importTitle'), body, (_el, d) => {
+    if (d.a === 'paste') importText(area.value, pastedBook(), panel, msg);
+  });
+  const area = /** @type {HTMLTextAreaElement} */ (panel.el.querySelector('[data-abc]'));
+  const msg = /** @type {HTMLElement} */ (panel.el.querySelector('[data-msg]'));
+  const file = /** @type {HTMLInputElement} */ (panel.el.querySelector('#shFile'));
+  file.onchange = () => {
+    const f = file.files[0];
+    if (!f) return;
+    const r = new FileReader();
+    r.onload = () => importText(String(r.result), f.name.replace(/\.[^.]+$/, ''), panel, msg);
+    r.readAsText(f);
+    file.value = '';
+  };
+}
+
+registerScreen('sheets', renderSheets);

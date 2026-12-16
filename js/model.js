@@ -62,6 +62,8 @@ import { uid } from './util.js';
  * @property {string} [c] Chord symbol shown above (e.g. `"Bb7"`).
  * @property {BarType} [bar] Barline placed after the item.
  * @property {boolean} [rs] Start repeat `‖:` placed **before** the item.
+ * @property {1|2} [end] A 1st or 2nd ending (volta) starts with this item (2.37). Like `rs`, it
+ *   opens a new measure. See {@link module:score.endingSpans|endingSpans}.
  * @property {boolean} [tie] Tie to the next item (same pitch; on playback,
  *   the two durations become one).
  * @property {3} [tup] Belongs to a triplet (3 notes in the time of 2:
@@ -175,6 +177,8 @@ import { uid } from './util.js';
  * @property {string} [folder] Folder (2.0), see {@link module:folders|folders}.
  * @property {Array.<string>} [cats] Categories of its folder (2.8.6), one or more.
  * @property {boolean} [pinned] Pinned at the top of the list (2.0).
+ * @property {module:sheets~SheetInfo} [sheet] The note is a sheet of the library (2.37), not a page
+ *   of the notebook. See the `sheets` module.
  * @property {Object} [metro] Metronome settings of the note (2.15): the preset
  *   part of {@link module:metronome~MetroSettings|MetroSettings}, loaded when the
  *   metronome is opened from the note.

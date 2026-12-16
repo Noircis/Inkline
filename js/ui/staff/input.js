@@ -85,6 +85,7 @@ function newItem(b, rh, s, at) {
     if (inp.acc != null) it.a = inp.acc;
   }
   if (inp.rs) it.rs = true;
+  if (inp.end) it.end = inp.end;
   return it;
 }
 
@@ -120,6 +121,7 @@ function insertNote(n, b, rh, s, at) {
   const inp = state.input;
   inp.acc = null;
   inp.rs = false;
+  inp.end = 0;
   inp.tie = false;
   touch(n);
   audio.previewItem(b, idx);

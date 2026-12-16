@@ -4,6 +4,9 @@
  * **Note screen**: title, filing (folder, pin), blocks, add bar, sharing,
  * deletion.
  *
+ * A sheet of the library (2.37) opens here too: its header goes back to the library and offers
+ * "Add to…" instead of the pin, and its composer and book replace the folder.
+ *
  * Rendering is done with template strings and `innerHTML`, then event
  * handlers are wired to the created elements. Text blocks are handled here;
  * staff and chart blocks are delegated, through the registry of
@@ -25,6 +28,8 @@ import { toolsHtml, autosize, confirmTap, metroButton } from './common.js';
 import { PIN_ICON } from './icons.js';
 import { blockKind, redrawBlock, setActive, updateActive } from './blocks.js';
 import { openArrangeSheet } from './folder-sheet.js';
+import { sheetInfoHtml, openSheetInfo } from './sheet-info.js';
+import { openAddTo } from './practice/add-to.js';
 
 /**
  * Filing button of a note (2.8.6): "● Saxophone › Technique, Son".
@@ -51,7 +56,11 @@ function renderNote(opts = {}) {
   const n = curNote();
   if (!n) return false;
   const sy = window.scrollY;
-  app.innerHTML = `<header class="top"><button class="btn ghost" id="back" type="button">&#8249; ${esc(t('note.back'))}</button><div class="grow"></div>${metroButton()}<button class="btn icon-btn pin-btn" id="pinBtn" type="button" aria-pressed="${!!n.pinned}" aria-label="${esc(t('note.pin'))}">${PIN_ICON}</button><button class="btn" id="shareBtn" type="button" aria-expanded="false">${esc(t('note.share'))}</button></header>
+  const sheet = !!n.sheet;
+  const middle = sheet
+    ? `<button class="btn" id="addToBtn" type="button">${esc(t('sheets.addTo'))}</button>`
+    : `<button class="btn icon-btn pin-btn" id="pinBtn" type="button" aria-pressed="${!!n.pinned}" aria-label="${esc(t('note.pin'))}">${PIN_ICON}</button>`;
+  app.innerHTML = `<header class="top${sheet ? ' sheet-top' : ''}"><button class="btn ghost" id="back" type="button">&#8249; ${esc(sheet ? t('sheets.title') : t('note.back'))}</button><div class="grow"></div>${metroButton()}${middle}<button class="btn" id="shareBtn" type="button" aria-expanded="false">${esc(t('note.share'))}</button></header>
   <div class="sharebox" id="shareBox" hidden>
     <button class="btn primary" type="button" data-share="inkline">${esc(t('note.shareInkline'))}<small>${esc(t('note.shareInklineSub'))}</small></button>
     <button class="btn" type="button" data-share="png">${esc(t('note.shareImage'))}<small>PNG</small></button>
@@ -59,19 +68,20 @@ function renderNote(opts = {}) {
     <div class="status" id="shareMsg"></div>
   </div>
   <textarea class="title-in" id="titleIn" rows="1" placeholder="${esc(t('note.titlePlaceholder'))}"></textarea>
-  ${folderButtonHtml(n)}
+  ${sheet ? sheetInfoHtml(n) : folderButtonHtml(n)}
   <div class="blocks" id="blocks"></div>
   <div class="addbar"><button class="btn" data-add="text" type="button">${esc(t('note.addText'))}</button><button class="btn" data-add="staff" type="button">${esc(t('note.addStaff'))}</button><button class="btn" data-add="rhythm" type="button">${esc(t('note.addRhythm'))}</button><button class="btn" data-add="grid" type="button">${esc(t('note.addGrid'))}</button></div>
-  <div class="notefoot"><button class="btn ghost danger" id="delNote" type="button">${esc(t('note.delete'))}</button></div>`;
+  <div class="notefoot"><button class="btn ghost danger" id="delNote" type="button">${esc(sheet ? t('sheets.delete') : t('note.delete'))}</button></div>`;
 
   bindTitle(n);
-  bindArrangement(n);
+  if (sheet) bindSheet(n);
+  else bindArrangement(n);
   app.querySelector('#back').onclick = backToList;
   bindShare(n);
 
   const dn = /** @type {HTMLButtonElement} */ (app.querySelector('#delNote'));
   dn.onclick = () =>
-    confirmTap(dn, t('note.deleteConfirm'), () => {
+    confirmTap(dn, sheet ? t('sheets.deleteConfirm') : t('note.deleteConfirm'), () => {
       delete state.notes[n.id];
       flushSave(state.notes);
       backToList();
@@ -145,6 +155,24 @@ function bindArrangement(n) {
       }),
     );
   bindFolderButton();
+}
+
+/**
+ * Wires a sheet's composer and book line, and its "Add to…" button (2.37): a copy into a note,
+ * or a link in a practice program.
+ * @param {module:model~Note} n A sheet.
+ */
+function bindSheet(n) {
+  const bindInfo = () =>
+    app.querySelector('#sheetInfo').addEventListener('click', () =>
+      openSheetInfo(n, () => {
+        touch(n);
+        app.querySelector('#sheetInfo').outerHTML = sheetInfoHtml(n);
+        bindInfo();
+      }),
+    );
+  bindInfo();
+  app.querySelector('#addToBtn').addEventListener('click', () => openAddTo({ sheet: n, title: n.title }));
 }
 
 /**

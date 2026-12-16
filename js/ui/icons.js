@@ -29,3 +29,9 @@ export const METRONOME =
  */
 export const PRACTICE =
   '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" d="M20.5 12a8.5 8.5 0 1 1-2.5-6M14.6 6H18V2.6M12.6 14V8.2"/><ellipse fill="currentColor" cx="10.6" cy="14.2" rx="2.1" ry="1.6" transform="rotate(-20 10.6 14.2)"/></svg>';
+
+/**
+ * Sheets library (2.37): a page with staff lines and a note, the score you read from.
+ */
+export const SHEETS =
+  '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" d="M6 2.8h9l4 4V21.2H6zM15 2.8v4h4M8.6 11h7.8M8.6 14h7.8M14.4 17.2V9.6"/><ellipse fill="currentColor" cx="12.6" cy="17.3" rx="2" ry="1.5" transform="rotate(-20 12.6 17.3)"/></svg>';

@@ -131,6 +131,7 @@ function helpText(b, v) {
   if (last && last.bar === 'final') return t('hint.finished');
   if (inp.tie) return t('hint.tie');
   if (inp.rs) return t('hint.repeat');
+  if (inp.end) return t('hint.ending', { what: t('grid.endingN', { n: inp.end }) });
   if (v.rest) return t('hint.restMode', { rest: LABELS.rest(v.d).toLowerCase() });
   if (inp.tup) return t('hint.tripletMode');
   return rh ? t('hint.addRhythm') : t('hint.addStaff');

@@ -18,6 +18,7 @@ import { esc } from '../util.js';
 import { state } from './state.js';
 import { onView, openNote } from './nav.js';
 import { matchNote, sortNotes } from '../search.js';
+import { notebookNotes } from '../sheets.js';
 import { newNote } from './home.js';
 
 /** Width from which the list stays on the side (px). Also in css/wide.css. */
@@ -37,7 +38,7 @@ let query = '';
  */
 function itemsHtml() {
   const notes = sortNotes(
-    Object.values(state.notes).filter((n) => matchNote(n, query)),
+    notebookNotes(state.notes).filter((n) => matchNote(n, query)),
     'updated',
   );
   if (!notes.length) return `<p class="side-empty">${esc(t('side.none'))}</p>`;

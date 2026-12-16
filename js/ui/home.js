@@ -43,6 +43,7 @@ import {
   fileNote,
 } from '../folders.js';
 import { SORT_MODES, matchNote, sortNotes } from '../search.js';
+import { notebookNotes } from '../sheets.js';
 import { getMeta, setMeta } from '../storage.js';
 import { staffSvg } from '../render-staff.js';
 import * as audio from '../audio.js';
@@ -50,7 +51,7 @@ import { registerScreen, openNote, go } from './nav.js';
 import { hideAllPalettes } from './blocks.js';
 import { backupDue } from './options.js';
 import { renderNoteList } from './list-view.js';
-import { GEAR, LOUPE, PRACTICE } from './icons.js';
+import { GEAR, LOUPE, PRACTICE, SHEETS } from './icons.js';
 import { metroButton } from './common.js';
 import { openFolderSheet, openCategoriesSheet } from './folder-sheet.js';
 
@@ -89,7 +90,7 @@ function catChipsHtml(folder, cat) {
   const add = `<button type="button" class="chip chip-add" id="addCat" aria-label="${esc(t('home.catsOfFolder'))}">+${cats.length ? '' : ' ' + esc(t('home.category'))}</button>`;
   if (!cats.length) return add;
   const counts = countByCategory(
-    Object.values(state.notes).filter((n) => inSelection(n, folder.id, state.folders)),
+    notebookNotes(state.notes).filter((n) => inSelection(n, folder.id, state.folders)),
     folder,
   );
   const chip = (key, label) =>
@@ -137,7 +138,7 @@ export function newNote() {
  * @returns {string}
  */
 function chipsHtml(sel) {
-  const notes = Object.values(state.notes);
+  const notes = notebookNotes(state.notes);
   const counts = countByFolder(notes, state.folders);
   const folders = sortedFolders(state.folders);
   const chip = (key, label, count, dot = '') =>
@@ -166,14 +167,15 @@ function renderHome() {
   state.sel = null;
   hideAllPalettes();
   const due = backupDue();
-  app.innerHTML = `<header class="top"><div class="grow"><h1 class="brand">Inkline</h1></div>${metroButton()}<button class="btn icon-btn" id="trainBtn" type="button" aria-label="${esc(t('home.training'))}">${PRACTICE}</button><button class="btn icon-btn" id="optBtn" type="button" aria-label="${esc(due ? t('home.optionsBackup') : t('home.options'))}">${GEAR}${due ? '<span class="dot" aria-hidden="true"></span>' : ''}</button><button class="btn primary" id="newNote" type="button">${esc(t('home.newNoteBtn'))}</button></header>
+  app.innerHTML = `<header class="top"><div class="grow"><h1 class="brand">Inkline</h1></div>${metroButton()}<button class="btn icon-btn" id="sheetsBtn" type="button" aria-label="${esc(t('sheets.title'))}">${SHEETS}</button><button class="btn icon-btn" id="trainBtn" type="button" aria-label="${esc(t('home.training'))}">${PRACTICE}</button><button class="btn icon-btn" id="optBtn" type="button" aria-label="${esc(due ? t('home.optionsBackup') : t('home.options'))}">${GEAR}${due ? '<span class="dot" aria-hidden="true"></span>' : ''}</button><button class="btn primary" id="newNote" type="button">${esc(t('home.newNoteBtn'))}</button></header>
   <div id="homeBody"></div>`;
   app.querySelector('#optBtn').onclick = () => go('options');
   app.querySelector('#trainBtn').onclick = () => go('training');
+  app.querySelector('#sheetsBtn').onclick = () => go('sheets');
   app.querySelector('#newNote').onclick = newNote;
   const body = app.querySelector('#homeBody');
 
-  if (!Object.keys(state.notes).length && !Object.keys(state.folders).length) {
+  if (!notebookNotes(state.notes).length && !Object.keys(state.folders).length) {
     renderOnboarding(body);
     return;
   }
@@ -269,7 +271,7 @@ function refreshResults() {
   const sel = currentSelection();
   const query = state.query.trim();
   const searching = !!query;
-  const all = Object.values(state.notes);
+  const all = notebookNotes(state.notes);
   const folder = state.folders[sel];
   const cat = currentCategory(folder);
   const notes = sortNotes(

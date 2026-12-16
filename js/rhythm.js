@@ -27,14 +27,15 @@ import { qlen, writtenLen, mlen, groupStarts } from './model.js';
  * @property {boolean} full `true` if the measure is closed (full, or closed by a barline).
  * @property {module:model~BarType} [type] Barline closing the measure (`'single'` by default).
  * @property {boolean} rs The measure starts with a start repeat.
+ * @property {1|2} [end] The measure starts a 1st or 2nd ending (2.37).
  */
 
 /**
  * Splits a sequence of items into measures.
  *
  * Rules, in order:
- * 1. an item marked `rs` (start repeat) always opens a new measure; the
- *    current measure is closed by a single barline;
+ * 1. an item marked `rs` (start repeat) or `end` (1st/2nd ending, 2.37) always
+ *    opens a new measure; the current measure is closed by a single barline;
  * 2. an item carrying a barline (`bar`) closes the measure **even if it is
  *    incomplete**: this is what allows ending a pattern anywhere;
  * 3. otherwise the measure closes when the sum of durations reaches its
@@ -54,7 +55,7 @@ export function segmentMeasures(items, time) {
   let cur = [];
   let pos = 0;
   items.forEach((it, i) => {
-    if (it.rs && cur.length) {
+    if ((it.rs || it.end) && cur.length) {
       measures.push({ idx: cur, full: true, type: 'single', rs: false });
       cur = [];
       pos = 0;
@@ -72,9 +73,11 @@ export function segmentMeasures(items, time) {
     }
   });
   if (cur.length) measures.push({ idx: cur, full: false, rs: false });
-  // The rs flag is carried by the first item of the measure.
+  // The rs and end flags are carried by the first item of the measure.
   measures.forEach((m) => {
-    m.rs = !!items[m.idx[0]].rs;
+    const first = items[m.idx[0]];
+    m.rs = !!first.rs;
+    if (first.end) m.end = first.end;
   });
   return measures;
 }

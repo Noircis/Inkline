@@ -83,6 +83,7 @@ function item(r, rhythm) {
   if (isStr(r.c) && r.c.trim()) it.c = str(r.c, LIMITS.chord);
   if (['single', 'double', 'final', 'rep'].includes(r.bar)) it.bar = r.bar;
   if (r.rs === true) it.rs = true;
+  if (r.end === 1 || r.end === 2) it.end = r.end;
   if (r.tie === true && !it.r) it.tie = true;
   if (r.tup === 3) it.tup = 3;
   if (r.auto === true && !it.tup) it.auto = true; // piece of a note split at the barline (2.6)
@@ -250,9 +251,17 @@ export function sanitizeNote(r, opt = {}) {
   };
   // Metronome of the note (2.15): musical settings, shared with the note.
   if (r.metro && typeof r.metro === 'object') note.metro = presetPart(sanitizeMetro(r.metro));
+  // Sheet of the library (2.37): kept apart from the notebook, never filed nor pinned.
+  if (r.sheet && typeof r.sheet === 'object') {
+    note.sheet = {};
+    ['composer', 'book', 'key'].forEach((k) => {
+      const v = str(r.sheet[k], LIMITS.title).replace(/\n/g, ' ').trim();
+      if (v) note.sheet[k] = v;
+    });
+  }
   // Filing (2.0). A received note (freshIds) arrives unfiled and not
   // pinned: its filing belongs to whoever receives it.
-  if (!opt.freshIds) {
+  if (!opt.freshIds && !note.sheet) {
     if (isStr(r.folder) && ID_RE.test(r.folder)) {
       note.folder = r.folder;
       // Categories (2.8.6): ids, no duplicates, bounded.

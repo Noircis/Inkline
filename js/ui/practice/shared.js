@@ -11,6 +11,7 @@ import { esc } from '../../util.js';
 import { state } from '../state.js';
 import { savePrograms, saveSession } from '../../storage.js';
 import { putSession, minutesOf } from '../../practice.js';
+import { notebookNotes } from '../../sheets.js';
 import { openOverlay, closeOverlay, goChild } from '../nav.js';
 
 /** Item a session asked for by {@link startSession} starts on, until the session screen takes it. */
@@ -230,7 +231,7 @@ export function openSheet(title, body, onClick) {
  */
 export function noteRows(q, max = 8) {
   const needle = q.trim().toLowerCase();
-  const notes = Object.values(state.notes)
+  const notes = notebookNotes(state.notes)
     .filter((n) => !needle || noteTitle(n).toLowerCase().includes(needle))
     .sort((a, b) => b.updated - a.updated)
     .slice(0, needle ? 50 : max);

@@ -394,6 +394,28 @@ function drawBars(L, sysCount) {
 }
 
 /**
+ * Layer 3 (2.37): brackets of the 1st and 2nd endings, above the first staff. A piece starting the
+ * ending gets a left hook and the number; the last piece of a closed ending a right hook.
+ * @param {module:layout~Layout} L
+ * @param {number} sysCount
+ * @returns {string}
+ */
+function drawVoltas(L, sysCount) {
+  let out = '';
+  L.voltas.forEach((v) => {
+    if (v.sys >= sysCount) return;
+    const y = v.sys * L.SH + 4;
+    const x0 = v.x0 + 2;
+    const x1 = v.x1 - 3;
+    const left = v.first ? `M${x0} ${y + 13} V${y}` : `M${x0} ${y}`;
+    const right = v.close ? ` V${y + 13}` : '';
+    out += `<path class="s volta" fill="none" stroke-width="1.3" d="${left} H${x1}${right}"/>`;
+    if (v.first) out += `<text class="volt" x="${x0 + 4}" y="${y + 12}">${v.n}.</text>`;
+  });
+  return out;
+}
+
+/**
  * Beam groups, further split by line: a beam does not cross a line break.
  * @param {RenderContext} ctx
  * @returns {number[][]}
@@ -796,7 +818,7 @@ export function staffSvg(b, W, opt = {}) {
     layers.tuplets += drawTuplets(ctx);
   });
   const starts = drawSystemStarts(L, sysCount);
-  const bars = drawBars(L, sysCount);
+  const bars = drawBars(L, sysCount) + drawVoltas(L, sysCount);
   const zone = drawAppendZone(L, W, sysCount, !!opt.cursor);
 
   const svg =

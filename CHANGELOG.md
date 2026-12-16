@@ -4,6 +4,27 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.37.0] - 2026-12-16
+
+### Added
+
+- **Sheets**: a library of scores of its own, apart from the notebook, opened with the new button on the home screen. Sheets are grouped by book, with a search on title and composer; the key shows next to each one.
+  - A sheet opens like a note (playback, metronome, transposition, the same editing palette). Its header goes back to the library; composer and book can be changed under the title.
+  - **Add**: into a note, the sheet is copied (title, composer, then its staves) and can be annotated freely; into a practice program, it is linked, so it stays up to date.
+- **ABC import**: paste ABC text or open a `.abc` file. Each tune becomes a sheet; a file of several tunes becomes a book named after the file. Read: notes and octaves, accidentals, key signatures and modes, lengths, broken rhythm, triplets, ties, chords, chord symbols, rests and whole-measure rests, barlines, repeats, 1st and 2nd endings, voices (up to four staves), key and meter changes (a new block each), tempo, swing. A pickup or a free meter keeps the measures of the file.
+  - What cannot be shown is listed after the import ("Ignored: lyrics (12), ornaments (3)"): lyrics, ornaments, grace notes, tuplets other than triplets, voice overlays, endings past the 2nd, voices past the 4th, values shorter than a sixteenth.
+- **1st and 2nd endings on staves**: new "1st/2nd ending" button in the barline menu (each tap: 1st, 2nd, none). The bracket is drawn above the staff, cut at line breaks; playback takes the 2nd ending on the second pass.
+
+### Changed
+
+- The barline menu is laid out on two rows.
+
+### Technical
+
+- New pure modules `abc` (ABC to musical events), `abc-staff` (events to staff blocks) and `sheets` (library, import, copy into a note).
+- A sheet is a note with a `sheet` field (`composer`, `book`, `key`), stored, backed up and shared like a note; `notebookNotes` keeps the notebook's lists (home, folders, side list, note pickers) free of them. A sheet is never filed nor pinned.
+- Staff items: `end: 1|2` opens a measure like `rs`. `score.endingSpans`, `scorePlayOrder` with endings (same rules as the chord chart), `layout` room above the first staff (`VOLTA_H`) and `voltas` segments, `shareBarline` copies the ending to every staff.
+
 ## [2.36.0] - 2026-12-12
 
 ### Added

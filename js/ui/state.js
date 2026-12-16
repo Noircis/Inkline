@@ -73,7 +73,17 @@ export const state = {
   part: 0,
   playIdx: null,
   playAt: [],
-  input: { d: 'q', dot: false, rest: false, acc: null, rs: false, tie: false, tup: false, stack: false },
+  input: {
+    d: 'q',
+    dot: false,
+    rest: false,
+    acc: null,
+    rs: false,
+    end: 0,
+    tie: false,
+    tup: false,
+    stack: false,
+  },
 };
 
 /**

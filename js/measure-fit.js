@@ -199,17 +199,18 @@ export function chainEnd(items, i) {
 /**
  * Properties of a piece, apart from duration and links.
  * @param {module:model~StaffItem} it
- * @param {boolean} first First piece (keeps accidental, chord, start repeat).
+ * @param {boolean} first First piece (keeps accidental, chord, start repeat, ending).
  * @returns {Object}
  */
 function baseProps(it, first) {
   // eslint-disable-next-line no-unused-vars
-  const { d, dot, tie, auto, bar, a, c, rs, ...rest } = it;
+  const { d, dot, tie, auto, bar, a, c, rs, end, ...rest } = it;
   const out = { ...rest };
   if (first) {
     if (a != null) out.a = a;
     if (c) out.c = c;
     if (rs) out.rs = true;
+    if (end) out.end = end;
   }
   return out;
 }
@@ -321,7 +322,7 @@ function materialize(events, time) {
   };
 
   events.forEach((ev) => {
-    if (ev.orig[0].rs) pos = 0;
+    if (ev.orig[0].rs || ev.orig[0].end) pos = 0;
     starts.push(items.length);
     if (ev.tup) return keep(ev.orig);
     const { segs, end } = cutAtBars(pos, ev.len, ML);
@@ -407,7 +408,14 @@ export function resizeEvent(items, time, i, value) {
       // Lengthening: eat the rests that follow.
       let extra = -diff;
       const j = k + 1;
-      while (extra > EPS && events[j] && events[j].rest && !events[j].tup && !events[j].orig[0].rs) {
+      while (
+        extra > EPS &&
+        events[j] &&
+        events[j].rest &&
+        !events[j].tup &&
+        !events[j].orig[0].rs &&
+        !events[j].orig[0].end
+      ) {
         const r = events[j];
         const rLast = r.orig[r.orig.length - 1];
         if (r.len <= extra + EPS) {

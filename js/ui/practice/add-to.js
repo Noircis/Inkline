@@ -12,6 +12,10 @@
  *   copy of the block are added at the end of the note.
  * - Into a **program**: a new "exercise" item holding the copy (frozen: the
  *   same chart at every session).
+ *
+ * A sheet of the library (2.37) goes the same way, with two differences: into a note, its title
+ * and all its blocks are copied ({@link module:sheets.sheetCopy|sheetCopy}); into a program, the
+ * item is a link to the sheet (a `note` item), so it stays up to date.
  */
 
 import { t } from '../../i18n.js';
@@ -23,12 +27,14 @@ import { sanitizeBlock } from '../../sanitize.js';
 import { scheduleSave } from '../../storage.js';
 import { newItem, sortedPrograms, newProgram, ITEMS_MAX } from '../../practice.js';
 import { openSheet, noteRows, noteTitle, saveProgram, toast } from './shared.js';
+import { sheetCopy } from '../../sheets.js';
 
 /**
- * What to add.
+ * What to add: a generated block, or a sheet.
  * @typedef {Object} AddPayload
- * @property {module:model~StaffBlock|module:model~GridBlock} block The rhythm line or the chart (copied).
- * @property {string} title Its name ("Exercise 482 · 7/8").
+ * @property {module:model~StaffBlock|module:model~GridBlock} [block] The rhythm line or the chart (copied).
+ * @property {module:model~Note} [sheet] A sheet of the library (2.37).
+ * @property {string} title Its name ("Exercise 482 · 7/8", the sheet's title).
  */
 
 /**
@@ -57,7 +63,8 @@ function caption(what) {
 function addToNote(n, what) {
   // A note holding only an empty text starts with the caption instead.
   if (n.blocks.length === 1 && n.blocks[0].type === 'text' && !n.blocks[0].text.trim()) n.blocks = [];
-  n.blocks.push(caption(what), copyBlock(what.block));
+  if (what.sheet) n.blocks.push(...sheetCopy(what.sheet));
+  else n.blocks.push(caption(what), copyBlock(what.block));
   n.updated = Date.now();
   state.notes[n.id] = n;
   scheduleSave(state.notes, n.id);
@@ -70,8 +77,12 @@ function addToNote(n, what) {
  * @returns {boolean} Done (a program holds at most {@link module:practice.ITEMS_MAX|ITEMS_MAX} items).
  */
 function addToProgram(p, what) {
-  const field = what.block.type === 'grid' ? 'grid' : 'staff';
-  const it = newItem({ kind: 'exercise', [field]: what.block, title: what.title });
+  let it;
+  if (what.sheet) it = newItem({ kind: 'note', note: what.sheet.id });
+  else {
+    const field = what.block.type === 'grid' ? 'grid' : 'staff';
+    it = newItem({ kind: 'exercise', [field]: what.block, title: what.title });
+  }
   if (!it || p.items.length >= ITEMS_MAX) return false;
   p.items.push(it);
   saveProgram(p);

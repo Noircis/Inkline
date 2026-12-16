@@ -40,6 +40,7 @@ import {
 import { sanitizeBlock } from '../sanitize.js';
 import { parseIRealAll, songToGrid } from '../ireal.js';
 import { sortedFolders, countByFolder } from '../folders.js';
+import { notebookNotes } from '../sheets.js';
 import { download } from '../export.js';
 import { LIST_VIEWS } from './list-view.js';
 import { APP_VERSION, readFile, metroButton } from './common.js';
@@ -126,7 +127,7 @@ const CHEVRON = '<span class="opt-chev" aria-hidden="true">&#8250;</span>';
  * @returns {string}
  */
 function foldersHtml() {
-  const counts = countByFolder(Object.values(state.notes), state.folders);
+  const counts = countByFolder(notebookNotes(state.notes), state.folders);
   const rows = sortedFolders(state.folders)
     .map(
       (f) =>
