@@ -1052,7 +1052,7 @@ export default {
     deleteConfirm: 'Tap again to delete',
     empty: 'No sheets yet.',
     emptyHint:
-      'Import an ABC tune: paste the text or open a .abc file. A file of several tunes becomes a book.',
+      'Import an ABC or MusicXML tune: paste the text or open a file. An ABC file of several tunes becomes a book.',
     ign: {
       deco: 'ornaments',
       endings: 'endings past the 2nd',
@@ -1068,17 +1068,18 @@ export default {
     ignored: 'Ignored: {list}.',
     import: 'Import',
     importBtn: 'Import',
-    importHint: 'Paste one or more ABC tunes (lines X:, T:, K:…), or open a .abc file.',
-    importTitle: 'Import ABC',
+    importHint:
+      'Paste one or more ABC tunes (lines X:, T:, K:…) or MusicXML, or open a .abc, .musicxml or .mxl file (exported from MuseScore, Sibelius, Finale, Dorico).',
+    importTitle: 'Import a score',
     imported: { one: '{n} sheet imported', other: '{n} sheets imported' },
     inBook: 'into the book “{book}”.',
     info: 'Sheet',
     noBook: 'No book',
     noMatch: 'No sheet found.',
     none: 'No tune with notes in this text.',
-    notAbc: 'This text does not look like ABC: it needs at least a K: line.',
-    openFile: 'Open a .abc file',
-    paste: 'ABC text',
+    notAbc: 'This is neither ABC (it needs at least a K: line) nor readable MusicXML.',
+    openFile: 'Open a file',
+    paste: 'ABC or MusicXML text',
     pdAdd: 'Add the missing tunes',
     pdAdded: {
       one: '{n} public-domain tune added to the “Public domain” book.',

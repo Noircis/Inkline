@@ -1,7 +1,8 @@
 /**
  * @module ui/sheets
  * @description
- * **Sheets library** (2.37): the scores imported from ABC, grouped by book, and the import panel.
+ * **Sheets library** (2.37): the scores imported from ABC or MusicXML (2.40), grouped by book, and
+ * the import panel.
  *
  * ```
  * ‹ Back          Sheets     [Import]
@@ -24,7 +25,16 @@ import { t, locale } from '../i18n.js';
 import { esc } from '../util.js';
 import { state, app } from './state.js';
 import { flushSave, getMeta, setMeta } from '../storage.js';
-import { sheetsOf, groupByBook, sheetsFromAbc, keyName, newSheetsOnly } from '../sheets.js';
+import {
+  sheetsOf,
+  groupByBook,
+  sheetsFromAbc,
+  sheetsFromMusicXml,
+  keyName,
+  newSheetsOnly,
+} from '../sheets.js';
+import { parseXml, child } from '../xml.js';
+import { readZip, mxlScore } from '../zip.js';
 import { looksLikeAbc } from '../abc.js';
 import { registerScreen, goChild, backToList } from './nav.js';
 import { metroButton } from './common.js';
@@ -155,19 +165,51 @@ function pastedBook() {
 }
 
 /**
- * Imports an ABC text: stores the sheets, then opens the only one, or shows the library with a
- * summary.
+ * Reads a pasted or opened text: MusicXML if it starts like XML, ABC otherwise.
  * @param {string} text
- * @param {string} book Book name for several tunes.
+ * @param {string} book Book name for several ABC tunes.
+ * @param {string} untitled Title of a MusicXML score without one.
+ * @returns {?module:sheets~SheetImport} `null` if it is neither.
+ */
+function readText(text, book, untitled) {
+  if (/^\s*(<\?xml|<!DOCTYPE|<score-partwise)/.test(text)) return sheetsFromMusicXml(text, { untitled });
+  if (looksLikeAbc(text)) return sheetsFromAbc(text, { book, untitled: t('list.untitled') });
+  return null;
+}
+
+/**
+ * Text of the score inside a compressed MusicXML file (`.mxl`, a ZIP archive), inflated with the
+ * browser's `DecompressionStream`.
+ * @param {Uint8Array} bytes
+ * @returns {Promise.<?string>} `null` if the archive cannot be read.
+ */
+async function mxlText(bytes) {
+  const entries = readZip(bytes);
+  if (!entries) return null;
+  const text = async (e) => {
+    if (e.method === 0) return new TextDecoder().decode(e.data);
+    if (e.method !== 8 || typeof DecompressionStream === 'undefined') return null;
+    const stream = new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return new Response(stream).text();
+  };
+  const container = entries.find((e) => e.name === 'META-INF/container.xml');
+  const rootfiles = container ? child(parseXml(await text(container)), 'rootfiles') : null;
+  const rootPath = rootfiles ? child(rootfiles, 'rootfile')?.attrs['full-path'] : null;
+  const score = mxlScore(entries, rootPath || null);
+  return score ? text(score) : null;
+}
+
+/**
+ * Stores the sheets of an import, then opens the only one, or shows the library with a summary.
+ * @param {?module:sheets~SheetImport} res
  * @param {{close: function()}} panel The import panel.
  * @param {HTMLElement} msg Its status line.
  */
-function importText(text, book, panel, msg) {
-  if (!looksLikeAbc(text)) {
+function finishImport(res, panel, msg) {
+  if (!res) {
     msg.textContent = t('sheets.notAbc');
     return;
   }
-  const res = sheetsFromAbc(text, { book, untitled: t('list.untitled') });
   if (!res.sheets.length) {
     msg.textContent = t('sheets.none');
     return;
@@ -192,18 +234,36 @@ function importText(text, book, panel, msg) {
 }
 
 /**
- * Import panel: paste ABC text, or open a `.abc` file.
+ * Imports an opened file: ABC, MusicXML, or compressed MusicXML.
+ * @param {File} f
+ * @param {{close: function()}} panel
+ * @param {HTMLElement} msg
+ */
+async function importFile(f, panel, msg) {
+  const name = f.name.replace(/\.[^.]+$/, '');
+  const bytes = new Uint8Array(await f.arrayBuffer());
+  // "PK": a ZIP archive.
+  if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
+    const text = await mxlText(bytes).catch(() => null);
+    finishImport(text ? sheetsFromMusicXml(text, { untitled: name }) : null, panel, msg);
+    return;
+  }
+  finishImport(readText(new TextDecoder().decode(bytes), name, name), panel, msg);
+}
+
+/**
+ * Import panel: paste ABC or MusicXML text, or open a `.abc`, `.musicxml` or `.mxl` file.
  */
 function openImport() {
   const body = `<p class="psheet-hint">${esc(t('sheets.importHint'))}</p>
   <textarea class="sh-abc" data-abc rows="7" spellcheck="false" placeholder="X:1&#10;T:…&#10;M:4/4&#10;K:C&#10;CDEF GABc|]" aria-label="${esc(t('sheets.paste'))}"></textarea>
-  <div class="ir-actions"><button class="btn primary" type="button" data-a="paste">${esc(t('sheets.importBtn'))}</button><label class="btn" for="shFile">${esc(t('sheets.openFile'))}</label><input type="file" id="shFile" accept=".abc,.txt,text/plain,text/vnd.abc" hidden></div>
+  <div class="ir-actions"><button class="btn primary" type="button" data-a="paste">${esc(t('sheets.importBtn'))}</button><label class="btn" for="shFile">${esc(t('sheets.openFile'))}</label><input type="file" id="shFile" accept=".abc,.txt,.musicxml,.xml,.mxl,text/plain,text/vnd.abc,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden></div>
   <div class="status" data-msg role="status"></div>
   <h3 class="eyebrow">${esc(t('sheets.pdTitle'))}</h3>
   <p class="psheet-hint">${esc(t('sheets.pdHint'))}</p>
   <div class="ir-actions"><button class="btn" type="button" data-a="pd">${esc(t('sheets.pdAdd'))}</button></div>`;
   const panel = openSheet(t('sheets.importTitle'), body, async (_el, d) => {
-    if (d.a === 'paste') importText(area.value, pastedBook(), panel, msg);
+    if (d.a === 'paste') finishImport(readText(area.value, pastedBook(), t('list.untitled')), panel, msg);
     if (d.a === 'pd') {
       const n = await addPublicDomain();
       if (!n) {
@@ -221,9 +281,7 @@ function openImport() {
   file.onchange = () => {
     const f = file.files[0];
     if (!f) return;
-    const r = new FileReader();
-    r.onload = () => importText(String(r.result), f.name.replace(/\.[^.]+$/, ''), panel, msg);
-    r.readAsText(f);
+    importFile(f, panel, msg);
     file.value = '';
   };
 }

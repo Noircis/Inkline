@@ -127,6 +127,30 @@ function tripletValue(len) {
 }
 
 /**
+ * Meter of a stretch written without one (`M:none`, a MusicXML score with no time signature):
+ * the most common measure length, if Inkline has a meter for it (3 quarters: 3/4).
+ * @param {Array.<module:abc~AbcEvent>} events
+ * @returns {?{num: number, den: number}}
+ */
+function guessMeter(events) {
+  const counts = {};
+  let len = 0;
+  events.forEach((e) => {
+    if (e.kind !== 'bar') len += e.len;
+    else if (len > 0) {
+      const q = snap(len);
+      counts[q] = (counts[q] || 0) + 1;
+      len = 0;
+    }
+  });
+  const best = Object.keys(counts).sort((a, b) => counts[b] - counts[a])[0];
+  const n = Number(best);
+  if (Number.isInteger(n) && STAFF_TIMES.includes(`${n}/4`)) return { num: n, den: 4 };
+  if (Number.isInteger(n * 2) && STAFF_TIMES.includes(`${n * 2}/8`)) return { num: n * 2, den: 8 };
+  return null;
+}
+
+/**
  * Inkline meter of an ABC meter.
  * @param {?{num: number, den: number}} meter
  * @returns {{time: string, exact: boolean}} `exact: false` when it is shown as 4/4 instead.
@@ -327,7 +351,7 @@ export function tuneToBlocks(tune) {
     tune.voices.forEach((v, vi) => {
       const seg = v.segments[k];
       if (!seg || !seg.events.some((e) => e.kind !== 'bar')) return;
-      const t = timeOf(seg.meter);
+      const t = timeOf(seg.meter || guessMeter(seg.events));
       if (!parts.length) {
         time = t.time;
         if (!t.exact) ignored.meter = (ignored.meter || 0) + 1;
@@ -336,6 +360,7 @@ export function tuneToBlocks(tune) {
       const items = new StaffBuilder(clef, seg.ks, time, ignored).build(seg.events);
       const part = { clef, items };
       if (seg.ks) part.ks = seg.ks;
+      if (v.tr) part.tr = v.tr;
       parts.push(part);
     });
     if (!parts.length) continue;
@@ -349,6 +374,7 @@ export function tuneToBlocks(tune) {
       items: first.items,
     };
     if (first.ks) raw.ks = first.ks;
+    if (first.tr) raw.tr = first.tr;
     if (more.length) raw.more = more;
     blocks.push(/** @type {module:model~StaffBlock} */ (sanitizeBlock(raw)));
   }

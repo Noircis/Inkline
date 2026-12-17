@@ -27,7 +27,7 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.39.0';
+const CACHE = 'inkline-2.40.0';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
@@ -102,6 +102,9 @@ const CORE = [
   './js/score.js',
   './js/abc.js',
   './js/abc-staff.js',
+  './js/xml.js',
+  './js/zip.js',
+  './js/musicxml.js',
   './js/sheets.js',
   './js/metronome.js',
   './js/metronome/meter.js',

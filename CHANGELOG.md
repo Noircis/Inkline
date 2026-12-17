@@ -4,6 +4,24 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.40.0] - 2026-12-17
+
+### Added
+
+- **MusicXML import** in the sheets library: open a `.musicxml`, `.xml` or compressed `.mxl` file (exported by MuseScore, Sibelius, Finale, Dorico), or paste MusicXML text. Read: title and composer, notes and chords, accidentals, key and meter (and their changes), clefs, durations, ties, triplets, rests, chord symbols (root, kind, added and altered degrees, bass), repeats, 1st and 2nd endings, double and final barlines, tempo, swing.
+  - Each staff of each part becomes a staff (at most four); on a staff, the first voice is kept. A transposing part (B♭, E♭, F, G) gets its instrument.
+  - Several chord symbols over one note split it into tied notes. A score without a time signature keeps its measures and gets the meter of most of them.
+  - What cannot be shown is listed after the import, as for ABC (lyrics, grace notes, ornaments, other voices, staves past the fourth…).
+
+### Changed
+
+- The import panel is now "Import a score" and opens any of these files.
+- ABC without a meter (`M:none`) also gets the meter of most of its measures.
+
+### Technical
+
+- New pure modules: `xml` (a small XML reader, no DOM), `zip` (finds the files of an archive; the browser inflates them with `DecompressionStream`), `musicxml` (MusicXML to the tune structure of `abc`, then `abc-staff` builds the blocks). Tested on the 502 lead sheets of OpenEWLD; a test fixture comes from it.
+
 ## [2.39.0] - 2026-12-16
 
 ### Added

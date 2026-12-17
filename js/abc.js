@@ -112,6 +112,7 @@ const MAX_VOICES = 4;
  * @typedef {Object} AbcVoice
  * @property {string} id Its `V:` name (`'1'` for a tune without voices).
  * @property {Array.<AbcSegment>} segments
+ * @property {string} [tr] Instrument of a transposing staff (MusicXML, 2.40).
  */
 
 /**

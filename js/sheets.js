@@ -21,6 +21,8 @@ import { uid } from './util.js';
 import { normalize } from './search.js';
 import { parseAbc } from './abc.js';
 import { tuneToBlocks } from './abc-staff.js';
+import { parseXml } from './xml.js';
+import { musicXmlTune } from './musicxml.js';
 import { sanitizeBlock } from './sanitize.js';
 
 /**
@@ -134,7 +136,27 @@ export function booksOf(sheets) {
  * @returns {SheetImport}
  */
 export function sheetsFromAbc(text, names) {
-  const tunes = parseAbc(text);
+  return sheetsFromTunes(parseAbc(text), names);
+}
+
+/**
+ * Makes a sheet from a MusicXML score (2.40).
+ * @param {string} text The score's XML.
+ * @param {{untitled: string}} names `untitled`: title if the score has none (the file name).
+ * @returns {SheetImport} No sheet if it is not a MusicXML score with music.
+ */
+export function sheetsFromMusicXml(text, names) {
+  const tune = musicXmlTune(parseXml(text));
+  return sheetsFromTunes(tune ? [tune] : [], { book: '', untitled: names.untitled });
+}
+
+/**
+ * Makes sheets from tunes read from ABC or MusicXML.
+ * @param {Array.<module:abc~AbcTune>} tunes
+ * @param {{book: string, untitled: string}} names See {@link sheetsFromAbc}.
+ * @returns {SheetImport}
+ */
+function sheetsFromTunes(tunes, names) {
   const book = tunes.length > 1 ? names.book.trim().slice(0, 200) : '';
   /** @type {Object.<string, number>} */
   const ignored = {};

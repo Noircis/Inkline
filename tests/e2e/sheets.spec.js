@@ -205,3 +205,24 @@ test('public-domain book: added on the first visit, once; missing tunes can be a
   await expect(page.locator('.sh-row')).toHaveCount(41);
   expect(errors).toEqual([]);
 });
+
+test('MusicXML: a .mxl file and pasted MusicXML become sheets', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openApp(page);
+  await openLibrary(page);
+  await page.click('#shImport');
+  await page.setInputFiles(
+    '#shFile',
+    new URL('../fixtures/love-me-or-leave-me.mxl', import.meta.url).pathname,
+  );
+  await expect(page.locator('#titleIn')).toHaveValue('Love Me Or Leave Me');
+  await expect(page.locator('#sheetInfo')).toContainText('Walter Donaldson');
+  await expect(page.locator('.block')).toHaveCount(1);
+  await page.click('#back');
+  await importAbc(
+    page,
+    '<?xml version="1.0"?><score-partwise><part-list/><part id="P1"><measure number="1"><attributes><divisions>1</divisions><time><beats>4</beats><beat-type>4</beat-type></time></attributes><note><pitch><step>C</step><octave>5</octave></pitch><duration>4</duration></note></measure></part></score-partwise>',
+  );
+  await expect(page.locator('#titleIn')).toHaveValue('Sans titre');
+  expect(errors).toEqual([]);
+});

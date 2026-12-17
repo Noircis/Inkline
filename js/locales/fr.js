@@ -1063,7 +1063,7 @@ export default {
     deleteConfirm: 'Toucher encore pour supprimer',
     empty: 'Aucune partition pour l’instant.',
     emptyHint:
-      'Importe un morceau ABC : colle le texte ou ouvre un fichier .abc. Un fichier de plusieurs morceaux devient un recueil.',
+      'Importe un morceau ABC ou MusicXML : colle le texte ou ouvre un fichier. Un fichier ABC de plusieurs morceaux devient un recueil.',
     ign: {
       deco: 'ornements',
       endings: 'fins au-delà de la 2e',
@@ -1079,17 +1079,18 @@ export default {
     ignored: 'Ignoré : {list}.',
     import: 'Importer',
     importBtn: 'Importer',
-    importHint: 'Colle un ou plusieurs morceaux ABC (lignes X:, T:, K:…), ou ouvre un fichier .abc.',
-    importTitle: 'Importer de l’ABC',
+    importHint:
+      'Colle un ou plusieurs morceaux ABC (lignes X:, T:, K:…) ou du MusicXML, ou ouvre un fichier .abc, .musicxml ou .mxl (export de MuseScore, Sibelius, Finale, Dorico).',
+    importTitle: 'Importer une partition',
     imported: { one: '{n} partition importée', other: '{n} partitions importées' },
     inBook: 'dans le recueil « {book} ».',
     info: 'Partition',
     noBook: 'Sans recueil',
     noMatch: 'Aucune partition trouvée.',
     none: 'Aucun morceau avec des notes dans ce texte.',
-    notAbc: 'Ce texte ne ressemble pas à de l’ABC : il manque au moins une ligne K:.',
-    openFile: 'Ouvrir un fichier .abc',
-    paste: 'Texte ABC',
+    notAbc: 'Ce n’est ni de l’ABC (il faut au moins une ligne K:) ni du MusicXML lisible.',
+    openFile: 'Ouvrir un fichier',
+    paste: 'Texte ABC ou MusicXML',
     pdAdd: 'Ajouter les morceaux manquants',
     pdAdded: {
       one: '{n} morceau du domaine public ajouté au recueil « Domaine public ».',
