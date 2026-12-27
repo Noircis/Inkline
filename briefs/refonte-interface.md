@@ -10,7 +10,7 @@ Mettre l'interface à jour, écran par écran, en **itérant des designs** avec 
 
 - Réponds en français, simple et court. Jamais de tiret cadratin.
 - Code, commentaires, JSDoc, CHANGELOG et commits en anglais.
-- **Les maquettes d'abord.** Aucun code de l'appli tant que je n'ai pas validé un design. Les maquettes elles-mêmes (ASCII, HTML statique, captures) ne sont pas du code de l'appli.
+- **Des designs réels, pas d'ASCII.** Chaque proposition est une vraie maquette visuelle : une page HTML et CSS statique, avec les tokens de `base.css` et de vrais textes, capturée en image. Aucun code de l'appli tant que je n'ai pas validé un design. Les maquettes ne sont pas du code de l'appli.
 - Ne touche pas aux icônes de l'appli (icône de lancement, favicons, manifest). Les petites icônes d'interface dans `js/ui/icons.js` peuvent évoluer.
 - **Pas d'emoji** dans l'interface quand ce n'est pas nécessaire.
 - Tu es propriétaire du code : tu peux réorganiser le CSS et les écrans pour la lisibilité.
@@ -48,8 +48,8 @@ Complète cette liste avec ce que tu vois sur les captures.
 
 1. **État des lieux, une fois au début.** Écris un script Playwright (`design/shoot.mjs`) qui capture chaque écran en téléphone, tablette et PC, en clair et en sombre, avec des données d'exemple réalistes : quelques notes, une partition du recueil domaine public, un programme. Range les captures dans `design/now/`. Les écrans à couvrir : `list`, `note`, `sheets`, `options`, `training`, `program`, `session`, `history`, `rhythm`, `gen`, `rgrid`, `scales`, `ear`, `bass`, `cad`, `dict`, `curve`, le métronome et ses feuilles, les palettes de saisie (portée, rythme, grille, clavier d'accords).
 2. **Diagnostic.** Pour l'écran traité : trois à cinq problèmes concrets, chacun en une ligne, avec la capture concernée.
-3. **Directions.** Deux ou trois directions différentes, en **maquettes ASCII** d'abord, chacune avec ce qu'elle gagne et ce qu'elle coûte. Je choisis, ou je mélange.
-4. **Maquette visuelle.** La direction retenue devient une page HTML statique dans `design/mockups/` : vrais tokens de `base.css`, vrais textes français, pas de JS de l'appli. Le script la capture en téléphone (et en tablette si ça change quelque chose), en clair et en sombre. On itère sur ces captures jusqu'à ce que je dise « go ».
+3. **Directions.** Deux ou trois directions vraiment différentes, chacune en **maquette réelle** : une page HTML statique dans `design/mockups/<écran>/<direction>.html`, avec les vrais tokens de `base.css` (ou ceux des fondations proposées), les vrais textes français, du vrai contenu musical (portées et grilles dessinées avec `render-staff` si besoin, en SVG figé) et pas de JS de l'appli. Le script les capture en téléphone (et en tablette si ça change quelque chose), en clair et en sombre. Pour chaque direction, une ligne sur ce qu'elle gagne et ce qu'elle coûte. Je choisis, ou je mélange.
+4. **Itérations.** On retouche la maquette retenue sur ses captures, autant de tours qu'il faut, jusqu'à ce que je dise « go ».
 5. **Implémentation.** Une version par écran ou par lot cohérent. Les tests e2e touchés sont mis à jour, puis capture avant/après dans `design/after/`. Push.
 
 Pour que je voie les captures depuis mon téléphone : commite `design/` et pousse, puis donne-moi les liens GitHub des images (`github.com/Noircis/Inkline/blob/main/design/...`). `design/` ne doit pas entrer dans `CORE` de `sw.js`. Vérifie que les tests d'axiomes sur le cache hors ligne l'ignorent.
