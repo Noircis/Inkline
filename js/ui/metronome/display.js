@@ -10,19 +10,32 @@ import * as lists from './lists.js';
 import { t } from '../../i18n.js';
 import { LEVEL_MAX, meterLabel, pulseLevels, rampBars, unitGlyph } from '../../metronome.js';
 import { esc } from '../../util.js';
-import { M, MINI_DOTS_MAX, flashEl, mini, sheet } from './store.js';
+import { CHEVRON_UP, STOP } from '../icons.js';
+import { M, flashEl, mini, sheet } from './store.js';
+
+/**
+ * Content of the mini-bar: the beats across the whole width, then the tempo
+ * (which opens the sheet), − + and Stop. Only the text shrinks, so the
+ * buttons stay on the screen with any time signature.
+ * @returns {string}
+ */
+function miniHtml() {
+  const step = lists.miniStep();
+  const lights = pulseLevels(M.s)
+    .map((v) => `<span class="mm-dot lv${v}"></span>`)
+    .join('');
+  const nudge = (m, n, sign) =>
+    `<button type="button" class="btn icon-btn" data-m="${m}" aria-label="${esc(t('metro.stepN', { n }))}">${sign}</button>`;
+  return `<div class="mm-beats" id="mmBeats" aria-hidden="true">${lights}</div>
+<div class="mm-in"><button type="button" class="mm-open" data-m="open" aria-label="${esc(t('metro.expand'))}">${CHEVRON_UP}<span class="mm-txt"><span class="mm-tempo">${M.s.ramp.on ? '&#10548; ' : ''}${unitGlyph(M.s)} ${M.s.tempo}</span><small><span class="mm-meter">${esc(meterLabel(M.s))}</span>${step ? ` · ${esc(t('lists.step'))} <span class="mm-step">${esc(step)}</span>` : ''}</small></span></button>${nudge('minus', '-1', '&minus;')}${nudge('plus', '+1', '+')}<button type="button" class="btn primary mm-stop" data-m="stop" aria-label="${esc(t('metro.stop'))}">${STOP}</button></div>`;
+}
 
 /** Shows the mini-bar while playing with the sheet closed; reserves its height. */
 export function renderMini() {
   const show = engine.isRunning() && !M.sheetOpen && M.miniAllowed;
   mini.hidden = !show;
   if (show) {
-    const lv = pulseLevels(M.s);
-    const beats =
-      M.s.num <= MINI_DOTS_MAX
-        ? `<span class="mm-beats" id="mmBeats">${lv.map((v) => `<span class="mm-dot lv${v}"></span>`).join('')}</span>`
-        : `<span class="mm-count" id="mmCount">1/${M.s.num}</span>`;
-    mini.innerHTML = `<div class="mm-in">${beats}<button type="button" class="btn icon-btn" data-m="minus" aria-label="${esc(t('metro.stepN', { n: '-1' }))}">&minus;</button><span class="mm-tempo">${M.s.ramp.on ? '&#10548; ' : ''}${unitGlyph(M.s)} ${M.s.tempo}</span><button type="button" class="btn icon-btn" data-m="plus" aria-label="${esc(t('metro.stepN', { n: '+1' }))}">+</button><span class="mm-meter">${esc(meterLabel(M.s))}</span>${lists.miniStep() ? `<span class="mm-step">${esc(lists.miniStep())}</span>` : ''}<span class="grow"></span><button type="button" class="btn icon-btn" data-m="stop" aria-label="${esc(t('metro.stop'))}">&#9632;</button><button type="button" class="btn icon-btn" data-m="open" aria-label="${esc(t('metro.expand'))}">&#x2303;</button></div>`;
+    mini.innerHTML = miniHtml();
     M.lastK = null;
   }
   document.documentElement.style.setProperty('--metro-h', show ? mini.offsetHeight + 'px' : '0px');
@@ -42,8 +55,6 @@ export function paintLights(p) {
     box.querySelectorAll(sel).forEach((el, i) => el.classList.toggle('on', !!p && i === p.beat));
     box.classList.toggle('silent-bar', silent);
   }
-  const count = mini.querySelector('#mmCount');
-  if (count && p) count.textContent = `${p.beat + 1}/${M.s.num}`;
   const pb = sheet.querySelector('#mPoly');
   if (pb) {
     const hit = p && p.poly ? p.poly.hit : -1;

@@ -465,3 +465,29 @@ test('polyrhythm: 3 over 2 bars, its lights, a longer cycle; lock-screen loop', 
   await page.click('.metro-play');
   expect(errors).toEqual([]);
 });
+
+for (const [num, den] of [
+  [7, 8],
+  [12, 8],
+  [32, 16],
+])
+  test(`mini-bar in ${num}/${den}: every button stays on a narrow screen`, async ({ page }) => {
+    await page.setViewportSize({ width: 360, height: 640 });
+    await openApp(page);
+    await page.click('[data-metro-open]');
+    await goPage(page, 'meter');
+    await page.selectOption('[data-k="den"]', String(den));
+    await page.selectOption('[data-k="num"]', String(num));
+    await page.click('[data-m="back"]');
+    await page.click('.metro-play');
+    await page.click('[data-m="close"]');
+    await expect(mini(page).locator('.mm-dot')).toHaveCount(num);
+    for (const m of ['open', 'minus', 'plus', 'stop']) {
+      const box = await mini(page).locator(`[data-m="${m}"]`).boundingBox();
+      expect(box.x).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width).toBeLessThanOrEqual(360);
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
+    }
+    await mini(page).locator('[data-m="stop"]').click();
+    await expect(mini(page)).toBeHidden();
+  });

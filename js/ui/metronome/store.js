@@ -90,9 +90,6 @@ export const LEVEL_PX = 14;
 /** Movement (px) under which a press is a tap, not a drag. */
 export const SLOP = 6;
 
-/** Above this many pulses, the mini-bar shows a counter instead of dots. */
-export const MINI_DOTS_MAX = 12;
-
 /** @type {Array.<function()>} */
 export const listeners = [];
 

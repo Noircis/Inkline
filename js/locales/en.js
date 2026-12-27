@@ -609,6 +609,7 @@ export default {
     removeStep: 'Remove the step',
     rename: 'Rename the list',
     secondsN: '{n} s',
+    step: 'step',
     stepsN: { one: '{n} step', other: '{n} steps' },
     title: 'Lists',
   },

@@ -55,6 +55,27 @@ const metro = async (page, sub) => {
   if (sub) await page.click(sub);
 };
 
+/** The metronome with given settings (`metro` of the metadata), opened, or playing in the mini-bar. */
+const metroWith = async (page, settings, { play = false, mini = false, sub = '' } = {}) => {
+  await page.evaluate(async (m) => {
+    const s = await import('/js/storage.js');
+    s.setMeta({ metro: m });
+  }, settings);
+  await page.waitForTimeout(300);
+  await page.reload();
+  await page.locator('#newNote').waitFor();
+  await page.click('[data-metro-open]');
+  if (sub) await page.click(sub);
+  if (play) await page.click('.metro-play');
+  if (mini) await page.click('[data-m="close"]');
+  await page.waitForTimeout(700);
+};
+const SEVEN = { tempo: 208, num: 7, den: 8, groups: [2, 2, 3] };
+const TWELVE = { tempo: 180, num: 12, den: 8, groups: [3, 3, 3, 3] };
+const RAMP = { on: true, to: 120, step: 4, every: 4, end: 'stay' };
+const WORK = { tempo: 80, ramp: RAMP, gap: { mode: 'bars', on: 2, off: 2 } };
+const POLY = { tempo: 100, poly: { on: true, n: 3, bars: 1 } };
+
 /** name → how to open it. `full`: the whole page, on top of the first screenful. */
 const SCREENS = {
   home: { open: () => {}, full: true },
@@ -154,7 +175,16 @@ const SCREENS = {
       await p.locator('[data-cad]').first().click();
     },
   },
-  metronome: { open: (p) => metro(p) },
+  mini: { open: (p) => metroWith(p, {}, { play: true, mini: true }) },
+  'mini-7-8': { open: (p) => metroWith(p, SEVEN, { play: true, mini: true }) },
+  'mini-12-8': { open: (p) => metroWith(p, TWELVE, { play: true, mini: true }) },
+  metronome: { open: (p) => metroWith(p, {}) },
+  'metronome-play': { open: (p) => metroWith(p, {}, { play: true }) },
+  'metronome-7-8': { open: (p) => metroWith(p, SEVEN, { play: true }) },
+  'metronome-16-8': { open: (p) => metroWith(p, { tempo: 184, num: 16, den: 8 }, { play: true }) },
+  'metronome-swing': { open: (p) => metroWith(p, { subdiv: '8', swing: 67 }, { play: true }) },
+  'metronome-work': { open: (p) => metroWith(p, WORK, { play: true }) },
+  'metronome-poly': { open: (p) => metroWith(p, POLY, { play: true }) },
   'metronome-meter': { open: (p) => metro(p, '[data-page=meter]') },
   'metronome-sound': { open: (p) => metro(p, '[data-page=sound]') },
   'metronome-jazz': { open: (p) => metro(p, '[data-page=jazz]') },

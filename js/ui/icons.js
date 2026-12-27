@@ -44,6 +44,13 @@ export const SHEETS =
 const outline = (d) =>
   `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" d="${d}"/></svg>`;
 
+/** Chevron up: open what is folded at the bottom of the screen. */
+export const CHEVRON_UP = outline('M6 14.5l6-6 6 6');
+
+/** Stop: a filled square. */
+export const STOP =
+  '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 6h12v12H6z"/></svg>';
+
 /** Loop: play again and again. */
 export const LOOP = outline(
   'M17 2.5 20.5 6 17 9.5M3.5 11.5V9a3 3 0 0 1 3-3h14M7 21.5 3.5 18 7 14.5M20.5 12.5V15a3 3 0 0 1-3 3h-14',

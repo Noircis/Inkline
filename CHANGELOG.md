@@ -4,6 +4,16 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.41.1] - 2026-12-27
+
+### Changed
+
+- **Metronome, mini-bar**: the beats run across the whole width, for any time signature. The tempo opens the metronome, and Stop is the main button.
+
+### Fixed
+
+- Mini-bar: in 7/8 the button that opens the metronome was cut, and in 12/8 Stop was off the screen.
+
 ## [2.41.0] - 2026-12-27
 
 First step of the interface redesign: the foundations. Every screen keeps its layout.

@@ -477,7 +477,28 @@
   background: var(--surface);
   border-top: 1px solid var(--rule);
   box-shadow: var(--shadow);
-  padding: 4px max(10px, env(safe-area-inset-left, 0px)) calc(4px + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(4px + env(safe-area-inset-bottom, 0px));
+}
+.mm-beats {
+  max-width: 720px;
+  margin: 0 auto;
+  display: flex;
+  gap: 3px;
+  height: 8px;
+}
+.mm-dot {
+  flex: 1;
+  background: var(--rule);
+}
+.mm-dot.lv4 {
+  background: var(--line);
+}
+.mm-dot.lv0 {
+  background: none;
+  border-bottom: 1px solid var(--rule);
+}
+.mm-dot.on {
+  background: var(--accent);
 }
 .mm-in {
   max-width: 720px;
@@ -485,49 +506,60 @@
   display: flex;
   align-items: center;
   gap: 4px;
+  padding: 4px max(8px, env(safe-area-inset-right, 0px)) 0 max(8px, env(safe-area-inset-left, 0px));
 }
-.mm-beats {
+.mm-in .icon-btn {
+  flex: none;
+  width: var(--tap);
+  height: 48px;
+  font-size: var(--g-m);
+  touch-action: manipulation;
+}
+.mm-open {
+  flex: 1;
+  min-width: 0;
+  min-height: 48px;
   display: flex;
-  gap: 4px;
-  margin-right: 4px;
+  align-items: center;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
 }
-.mm-dot {
-  display: block;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1.5px solid var(--line);
-  background: var(--surface);
+.mm-open svg {
+  flex: none;
 }
-.mm-dot.lv4 {
-  background: var(--ink);
-  border-color: var(--ink);
-}
-.mm-dot.lv0 {
-  border-style: dashed;
-  opacity: 0.55;
-}
-.mm-dot.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  opacity: 1;
-}
-.mm-count {
-  min-width: 44px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--accent);
+.mm-txt {
+  min-width: 0;
 }
 .mm-tempo {
+  display: block;
+  white-space: nowrap;
   font-family: var(--f-music), var(--f-body);
+  font-size: var(--t-l);
   font-weight: 700;
   font-variant-numeric: tabular-nums;
-  min-width: 52px;
-  text-align: center;
 }
-.mm-meter {
+.mm-txt small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
   font-size: var(--t-s);
+}
+.mm-step {
+  font-variant-numeric: tabular-nums;
+}
+.mm-stop {
+  flex: none;
+  width: 56px;
+  height: 48px;
+  padding: 0;
+  justify-content: center;
 }
 
 /* Full-screen flash on audible beats */
@@ -797,9 +829,4 @@
   width: 0;
   height: 100%;
   background: var(--accent);
-}
-.mm-step {
-  margin-left: 6px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
 }

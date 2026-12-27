@@ -614,6 +614,7 @@ export default {
     removeStep: 'Retirer l’étape',
     rename: 'Renommer la liste',
     secondsN: '{n} s',
+    step: 'étape',
     stepsN: { one: '{n} étape', other: '{n} étapes' },
     title: 'Listes',
   },
