@@ -53,6 +53,12 @@
  * the pulses: 3 over one bar of 4/4 is 3:4, 5 over 2 bars is 5:8. Each hit
  * has its own level. A hit falling on a silenced pulse is silenced too.
  *
+ * ## Grouping (2.45)
+ *
+ * A group of equal notes repeated over the barlines, with only some of them
+ * sounding ({@link module:metronome/grouping|grouping}). It takes the place of
+ * the subdivision and of the polyrhythm while it plays.
+ *
  * ## Notes (2.15)
  *
  * A note may keep its own metronome settings (`note.metro`, the preset part),
@@ -61,11 +67,13 @@
  *
  * ## Files
  *
- * This module gathers three parts and re-exports them, so callers import
+ * This module gathers its parts and re-exports them, so callers import
  * from `metronome.js` only:
  * - {@link module:metronome/meter|meter}: time signature, groups, levels, labels;
  * - {@link module:metronome/plan|plan}: clicks of a bar, silences, ramp, polyrhythm, cycles;
- * - {@link module:metronome/settings|settings}: defaults, validation, presets, blocks.
+ * - {@link module:metronome/grouping|grouping}: groups of notes over the barlines;
+ * - {@link module:metronome/settings|settings}: defaults, validation, presets, blocks;
+ * - {@link module:metronome/dial|dial}, {@link module:metronome/spiral|spiral}: drawings.
  */
 
 /**
@@ -87,6 +95,7 @@
  * @property {module:metronome/plan~GapSettings} gap Silences (2.14).
  * @property {module:metronome/plan~RampSettings} ramp Tempo ramp (2.14).
  * @property {module:metronome/plan~PolySettings} poly Polyrhythm (2.15).
+ * @property {module:metronome/grouping~GroupingSettings} grouping Grouping (2.45).
  * @property {boolean} vibrate Vibrate on each audible pulse.
  * @property {boolean} flash Full-screen flash on each audible pulse.
  * @property {boolean} wake Keep the screen on while playing.
@@ -102,5 +111,7 @@
 
 export * from './metronome/meter.js';
 export * from './metronome/plan.js';
+export * from './metronome/grouping.js';
 export * from './metronome/settings.js';
 export * from './metronome/dial.js';
+export * from './metronome/spiral.js';

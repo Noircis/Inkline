@@ -178,7 +178,9 @@ const KEYS = [
   ),
   ...'fold click d dot r s a x c bar rs end tie tup auto ch sec re dbl fin ending an ak key style'.split(' '),
   ...'sheet composer book metro folder cats pinned name color program start item label seconds'.split(' '),
-  ...'kind note block staff grid minutes levels num den gap ramp poly set steps preset dur'.split(' '),
+  ...'kind note block staff grid minutes levels num den gap ramp poly grouping set steps preset dur'.split(
+    ' ',
+  ),
   'toString',
   'valueOf',
   'length',

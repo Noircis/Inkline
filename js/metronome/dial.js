@@ -13,24 +13,32 @@
  *   muted click is empty.
  * - The hits of the polyrhythm are marks inside. Over one bar, each is at its
  *   time; over several bars, they are spread around the whole dial.
- * - In the middle, the tempo, and the tempos 5 above and 5 below.
+ * - With a grouping (2.45), the pulses are thinner and the
+ *   {@link module:metronome/spiral|spiral} of its notes is inside.
+ * - In the middle, the tempo, and the tempos 5 above and 5 below. A grouping
+ *   leaves no room for these: − and + of the bottom bar do the same.
  *
  * The drawing is {@link SIZE} units wide; the angles are in radians, 0 at the
  * top, clockwise.
  */
 
+import { beatsMuted, groupingBars, heardLevels } from './grouping.js';
 import { LEVEL_MAX, TEMPO_MAX, TEMPO_MIN, audible, groupHeads, pulseLevels, unitGlyph } from './meter.js';
 import { subOffsets } from './plan.js';
+import { spiralSvg } from './spiral.js';
 import { esc } from '../util.js';
 
 /** Width and height of the drawing (units). */
 export const SIZE = 360;
 const C = SIZE / 2;
 
-/** Outer radius of the pulses; inner one without and with the ring of clicks. */
+/** Outer radius of the pulses; inner one alone, with the ring of clicks, with the spiral. */
 const R1 = 176;
 const R0 = 124;
 const R0_SUB = 130;
+const R0_GROUP = 148;
+/** With the spiral, a finger touches a pulse from this radius on: it is too thin. */
+const R0_TOUCH = 132;
 /** The ring of clicks. */
 const SUB = [108, 124];
 /** Tempo step of the numbers above and below. */
@@ -71,7 +79,7 @@ export function pulseArc(s, i) {
   return {
     a0: (i - 0.5) * step + gap(i),
     a1: (i + 0.5) * step - gap(i + 1),
-    r0: subOffsets(s).length ? R0_SUB : R0,
+    r0: s.grouping.on ? R0_GROUP : subOffsets(s).length ? R0_SUB : R0,
   };
 }
 
@@ -98,6 +106,30 @@ export function clickAt(s, frac) {
 }
 
 /**
+ * Is the fill of a pulse too low to hold its number?
+ * @param {module:metronome~MetroSettings} s
+ * @param {number} lv Level, 0 to 4.
+ * @returns {boolean}
+ */
+export function pulseIsLow(s, lv) {
+  return lv < (s.grouping.on ? 3 : 2);
+}
+
+/**
+ * Where the number of a pulse is written: on the fill, above it when it is too low.
+ * @param {module:metronome~MetroSettings} s
+ * @param {number} i
+ * @param {number} lv Level, 0 to 4.
+ * @returns {{x: string, y: number}}
+ */
+function numberAt(s, i, lv) {
+  const { a0, a1, r0 } = pulseArc(s, i);
+  const up = s.grouping.on ? (pulseIsLow(s, lv) ? 20 : 11) : lv === 1 ? 29 : 15;
+  const [x, y] = pt(r0 + up, (a0 + a1) / 2).split(' ');
+  return { x, y: Number(y) + 5 };
+}
+
+/**
  * One pulse of the ring.
  * @param {module:metronome~MetroSettings} s
  * @param {number} i
@@ -108,10 +140,10 @@ export function clickAt(s, frac) {
 function pulseHtml(s, i, v, label) {
   const { a0, a1, r0 } = pulseArc(s, i);
   const lv = audible(v);
-  // The number is on the fill; above it when the fill is too low to hold it.
-  const [x, y] = pt(r0 + (lv === 1 ? 29 : 15), (a0 + a1) / 2).split(' ');
-  const cls = `sg${v > 0 ? '' : ' off'}${lv < 2 ? ' low' : ''}`;
-  return `<g class="${cls}" data-mbar="${i}" role="button" tabindex="0" aria-label="${esc(label)}"><path class="sb" d="${arc(r0, R1, a0, a1)}"/><path class="sf" d="${pulseFill(s, i, lv)}"/><text x="${x}" y="${Number(y) + 5}">${i + 1}</text></g>`;
+  const { x, y } = numberAt(s, i, lv);
+  const cls = `sg${v > 0 ? '' : ' off'}${pulseIsLow(s, lv) ? ' low' : ''}`;
+  const touch = s.grouping.on ? `<path class="sh" d="${arc(R0_TOUCH, R1, a0, a1)}"/>` : '';
+  return `<g class="${cls}" data-mbar="${i}" role="button" tabindex="0" aria-label="${esc(label)}">${touch}<path class="sb" d="${arc(r0, R1, a0, a1)}"/><path class="sf" d="${pulseFill(s, i, lv)}"/><text x="${x}" y="${y}">${i + 1}</text></g>`;
 }
 
 /**
@@ -169,6 +201,23 @@ export function neighbours(tempo) {
 }
 
 /**
+ * The dial without anything to touch, on the page of the grouping: the beats,
+ * the spiral, the bar of the phrase in the middle.
+ * @param {module:metronome~MetroSettings} settings
+ * @returns {string} SVG.
+ */
+export function wheelSvg(settings) {
+  const s = { ...settings, grouping: { ...settings.grouping, on: true } };
+  const pulses = heardLevels(s)
+    .map((v, i) => {
+      const { a0, a1, r0 } = pulseArc(s, i);
+      return `<g class="sg${v > 0 ? '' : ' off'}"><path class="sb" d="${arc(r0, R1, a0, a1)}"/><path class="sf" d="${pulseFill(s, i, v)}"/></g>`;
+    })
+    .join('');
+  return `<svg class="dial gwheel" viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">${pulses}<g id="mSpiral">${spiralSvg(s, 0)}</g><text class="big" id="mWheelBar" x="${C}" y="196">1/${groupingBars(s)}</text></svg>`;
+}
+
+/**
  * The whole dial.
  * @param {module:metronome~MetroSettings} s
  * @param {{pulse: function(number, number): string, zone: string, poly: string}} labels
@@ -176,8 +225,13 @@ export function neighbours(tempo) {
  * @returns {string} SVG.
  */
 export function dialSvg(s, labels) {
-  const levels = s.jazz === 'off' ? s.levels : pulseLevels(s);
+  const levels = beatsMuted(s) ? heardLevels(s) : s.jazz === 'off' ? s.levels : pulseLevels(s);
+  const on = s.grouping.on;
   const near = neighbours(s.tempo);
   const pulses = levels.map((v, i) => pulseHtml(s, i, v, labels.pulse(i + 1, audible(v)))).join('');
-  return `<svg class="dial${s.num > 16 ? ' dense' : ''}" viewBox="0 0 ${SIZE} ${SIZE}"><g id="mBeats">${pulses}${clicksHtml(s, levels)}</g>${hitsHtml(s, labels.poly)}<g id="mTempo" role="button" tabindex="0" aria-label="${esc(labels.zone)}"><circle class="tz" cx="${C}" cy="${C}" r="106"/><text class="nb" id="mUp" x="${C}" y="124">${near.up}</text><text class="nb" id="mDown" x="${C}" y="258">${near.down}</text><path class="cv" d="M171 95l9-8 9 8M171 270l9 8 9-8"/><text class="big" x="${C}" y="211"><tspan class="un">${unitGlyph(s)}</tspan><tspan id="mTempoVal">${s.tempo}</tspan></text></g></svg>`;
+  const around = on
+    ? ''
+    : `<text class="nb" id="mUp" x="${C}" y="124">${near.up}</text><text class="nb" id="mDown" x="${C}" y="258">${near.down}</text><path class="cv" d="M171 95l9-8 9 8M171 270l9 8 9-8"/>`;
+  const spiral = on ? `<g id="mSpiral" aria-hidden="true">${spiralSvg(s, 0)}</g>` : '';
+  return `<svg class="dial${s.num > 16 ? ' dense' : ''}${on ? ' spiral' : ''}" viewBox="0 0 ${SIZE} ${SIZE}"><g id="mBeats">${pulses}${clicksHtml(s, levels)}</g>${hitsHtml(s, labels.poly)}${spiral}<g id="mTempo" role="button" tabindex="0" aria-label="${esc(labels.zone)}"><circle class="tz" cx="${C}" cy="${C}" r="${on ? R0_TOUCH - 1 : 106}"/>${around}<text class="big" x="${C}" y="${on ? 206 : 211}"><tspan class="un">${unitGlyph(s)}</tspan><tspan id="mTempoVal">${s.tempo}</tspan></text></g></svg>`;
 }

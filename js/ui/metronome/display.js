@@ -1,7 +1,7 @@
 /**
  * @module ui/metronome/display
  * @description
- * What moves while playing: mini-bar, beat lights, ramp progress, polyrhythm lights, vibration and flash, wake lock.
+ * What moves while playing: mini-bar, beat lights, ramp progress, polyrhythm and grouping lights, vibration and flash, wake lock.
  * Part of {@link module:ui/metronome|ui/metronome}.
  */
 
@@ -11,13 +11,14 @@ import { t } from '../../i18n.js';
 import {
   LEVEL_MAX,
   clickAt,
+  heardLevels,
   meterLabel,
-  pulseLevels,
   pulseSeconds,
   rampBars,
   unitGlyph,
 } from '../../metronome.js';
 import { esc } from '../../util.js';
+import { noteOf, paintGrouping, stripHtml } from './grouping.js';
 import { paintTempo } from './settings.js';
 import { CHEVRON_UP, STOP } from '../icons.js';
 import { M, flashEl, mini, sheet } from './store.js';
@@ -30,13 +31,15 @@ import { M, flashEl, mini, sheet } from './store.js';
  */
 function miniHtml() {
   const step = lists.miniStep();
-  const lights = pulseLevels(M.s)
+  const g = M.s.grouping;
+  const played = g.heard.filter(Boolean).length;
+  const lights = heardLevels(M.s)
     .map((v) => `<span class="mm-dot lv${v}"></span>`)
     .join('');
   const nudge = (m, n, sign) =>
     `<button type="button" class="btn icon-btn" data-m="${m}" aria-label="${esc(t('metro.stepN', { n }))}">${sign}</button>`;
-  return `<div class="mm-beats" id="mmBeats" aria-hidden="true">${lights}</div>
-<div class="mm-in"><button type="button" class="mm-open" data-m="open" aria-label="${esc(t('metro.expand'))}">${CHEVRON_UP}<span class="mm-txt"><span class="mm-tempo">${M.s.ramp.on ? '&#10548; ' : ''}${unitGlyph(M.s)} ${M.s.tempo}</span><small><span class="mm-meter">${esc(meterLabel(M.s))}</span>${step ? ` · ${esc(t('lists.step'))} <span class="mm-step">${esc(step)}</span>` : ''}</small></span></button>${nudge('minus', '-1', '&minus;')}${nudge('plus', '+1', '+')}<button type="button" class="btn primary mm-stop" data-m="stop" aria-label="${esc(t('metro.stop'))}">${STOP}</button></div>`;
+  return `<div class="mm-beats" id="mmBeats" aria-hidden="true">${lights}</div>${g.on ? `<div class="mm-group" id="mmGroup" aria-hidden="true">${stripHtml(0)}</div>` : ''}
+<div class="mm-in"><button type="button" class="mm-open" data-m="open" aria-label="${esc(t('metro.expand'))}">${CHEVRON_UP}<span class="mm-txt"><span class="mm-tempo">${M.s.ramp.on ? '&#10548; ' : ''}${unitGlyph(M.s)} ${M.s.tempo}</span><small><span class="mm-meter">${esc(meterLabel(M.s))}</span>${g.on ? ` · ${esc(t('metro.groupShort', { a: played, n: g.n }))}` : ''}${step ? ` · ${esc(t('lists.step'))} <span class="mm-step">${esc(step)}</span>` : ''}</small></span></button>${nudge('minus', '-1', '&minus;')}${nudge('plus', '+1', '+')}<button type="button" class="btn primary mm-stop" data-m="stop" aria-label="${esc(t('metro.stop'))}">${STOP}</button></div>`;
 }
 
 /** Shows the mini-bar while playing with the sheet closed; reserves its height. */
@@ -59,13 +62,14 @@ const clickOf = (p) => clickAt(M.s, p.into / pulseSeconds(M.s, p.tempo));
 
 /**
  * Lights the sounding pulse in the sheet and the mini-bar, and on the dial
- * the click of the subdivision.
- * @param {?{k: number, beat: number, bar: number, level: number, into: number, tempo: number}} p
+ * the click of the subdivision, or the note of the grouping.
+ * @param {?{k: number, beat: number, bar: number, phrase: number, level: number, into: number, tempo: number}} p
  */
 export function paintLights(p) {
   const silent = !!p && p.silent;
   for (const [box, sel] of [
     [sheet.querySelector('#mBeats'), '[data-mbar], .mlight'],
+    [sheet.querySelector('.gwheel'), '.sg'],
     [mini.querySelector('#mmBeats'), '.mm-dot'],
   ]) {
     if (!box) continue;
@@ -82,6 +86,7 @@ export function paintLights(p) {
     pb.querySelectorAll('.mpoly-dot, .mhit').forEach((el, i) => el.classList.toggle('on', i === hit));
     pb.classList.toggle('silent-bar', !!(p && p.poly && p.poly.silent));
   }
+  paintGrouping(p);
   if (p && M.s.ramp.on) showRamp(p);
 }
 
@@ -111,7 +116,11 @@ function loop() {
   lists.tick(p, sheet, mini);
   const pk = p && p.poly ? p.poly.k : null;
   const click = p && M.sheetOpen ? clickOf(p) : 0;
-  if (p && p.k === M.lastK && (pk !== M.lastPolyK || click !== M.lastClick)) paintLights(p);
+  const note = noteOf(p);
+  const gk = note ? note.k : -1;
+  if (p && p.k === M.lastK && (pk !== M.lastPolyK || click !== M.lastClick || gk !== M.lastNote))
+    paintLights(p);
+  M.lastNote = gk;
   M.lastClick = click;
   M.lastPolyK = pk;
   if (p && p.k !== M.lastK) {

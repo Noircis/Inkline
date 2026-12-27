@@ -10,7 +10,7 @@ import { sanitizeMetro, METRO_DEFAULTS } from '../../metronome.js';
 
 /**
  * State of the interface, shared by the modules of the folder.
- * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, tool: string, editing: ?string, sel: ?{field: ('levels'|'subLevels'|'poly'), i: number}, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number, lastClick: number}}
+ * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, tool: string, editing: ?string, sel: ?{field: ('levels'|'subLevels'|'poly'), i: number}, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number, lastClick: number, lastNote: number}}
  */
 export const M = {
   s: sanitizeMetro(getMeta().metro || METRO_DEFAULTS),
@@ -51,6 +51,8 @@ export const M = {
   lastPolyK: null,
   /** Last click of the subdivision lit. */
   lastClick: 0,
+  /** Last note of the grouping lit. */
+  lastNote: -1,
 };
 
 /**
@@ -85,7 +87,7 @@ document.body.append(sheet, mini, flashEl);
 export const SUB_KEYS = { none: 'none', 8: 's8', 3: 's3', 16: 's16', 5: 's5', 6: 's6', 7: 's7' };
 
 /** Practice tools: pages of the "Practice" tile, in the order of their tabs. */
-export const TOOLS = ['ramp', 'gap', 'poly'];
+export const TOOLS = ['ramp', 'gap', 'poly', 'grouping'];
 
 /**
  * Room for the dial and the settings side by side (2.44): a tablet, a

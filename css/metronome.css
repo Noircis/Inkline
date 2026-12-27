@@ -367,6 +367,55 @@
   }
 }
 
+/* The spiral of a grouping (2.45), and the graduation around it */
+.spiral .big {
+  font-size: 74px;
+}
+/* The pulses are thin: a finger may touch the graduation too */
+.sh {
+  fill: transparent;
+}
+#mSpiral {
+  pointer-events: none;
+}
+.gt {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+.gt.beat {
+  stroke: var(--ink);
+  stroke-width: 2.5;
+}
+.gn.first {
+  fill: var(--ink);
+}
+.gn.note {
+  fill: var(--line);
+}
+.gn.rest,
+.t1.note {
+  fill: var(--rule);
+}
+/* The bars to come, paler and paler */
+.t1.first {
+  fill: var(--muted);
+}
+.t1.rest,
+.t2.note,
+.t2.rest {
+  fill: var(--fill);
+}
+.t2.first {
+  fill: var(--line);
+}
+.gn.on {
+  fill: var(--accent);
+}
+.silent-bar .gn.on {
+  fill: var(--muted);
+}
+
 /* What is going on: a practice tool, a list, the settings of a note */
 .metro-stage > :not(.mdial) {
   flex: none;
@@ -421,6 +470,46 @@
   height: 100%;
   background: var(--accent);
   transition: width 0.3s;
+}
+
+/* The bars of the phrase */
+.gsteps {
+  display: flex;
+  gap: 3px;
+}
+.gsteps i {
+  flex: 1;
+  height: 5px;
+  background: var(--rule);
+}
+.gsteps .done {
+  background: var(--accent);
+}
+/* A value of the grouping, as notes */
+.metro-main svg.gval:not(.dial) {
+  width: 54px;
+  height: 36px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+}
+.gval .full,
+.gval text {
+  fill: currentColor;
+}
+.gval .beam {
+  stroke-width: 3;
+}
+.gval text {
+  stroke: none;
+  font-size: 10px;
+  font-weight: 700;
+  text-anchor: middle;
+}
+.metro-main .mctx svg.gval:not(.dial) {
+  width: 48px;
+  height: 32px;
+  color: var(--accent);
 }
 
 .mtoolrow {
@@ -752,6 +841,95 @@
   justify-content: center;
 }
 
+/* The page of the grouping */
+.gsee {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px;
+}
+.gsee p {
+  margin: 0;
+}
+.gsee small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--t-s);
+}
+.gwheel {
+  flex: none;
+  width: 150px;
+  height: 150px;
+  pointer-events: none;
+}
+.gwheel .big {
+  font-size: 46px;
+}
+.gvals {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+}
+.gvals label {
+  min-height: 50px;
+  padding: 0;
+}
+.gvals span {
+  display: flex;
+}
+/* Same width for all; nine notes take two rows on a phone: a finger fits on each */
+.gcount .mseg {
+  flex-wrap: wrap;
+}
+.gcount .mseg label {
+  flex: 1 1 0;
+  min-width: var(--tap);
+}
+.gpads {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin-top: 10px;
+}
+.gpad {
+  flex: 0 1 52px;
+  min-width: var(--tap);
+  height: 48px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: var(--r);
+  background: var(--fill);
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+}
+.gpad.first {
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--bg);
+}
+.gpad.off {
+  border-style: dashed;
+  background: none;
+  color: var(--muted);
+}
+.glen {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.glen .btn {
+  flex: 0 0 64px;
+  height: 48px;
+  justify-content: center;
+  font-size: var(--g-m);
+}
+.glen select {
+  flex: 1;
+  font-weight: 700;
+}
+
 /* ---------- Wide screen (2.44): the dial on the left, the settings on the right ---------- */
 @media (min-width: 700px), (min-width: 560px) and (max-height: 480px) {
   .metro-sheet:not([hidden]) {
@@ -911,6 +1089,34 @@
 .mm-dot.on {
   background: var(--accent);
 }
+/* The notes of a grouping, under the beats */
+.mm-group {
+  position: relative;
+  max-width: 720px;
+  height: 8px;
+  margin: 3px auto 0;
+}
+.mm-group i {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  border-right: 2px solid var(--surface);
+  background: var(--line);
+}
+.mm-group .first {
+  background: var(--ink);
+}
+.mm-group .rest {
+  top: 3px;
+  height: 2px;
+  background: var(--rule);
+}
+.mm-group .on {
+  background: var(--accent);
+}
+.mm-group.silent-bar .on {
+  background: var(--muted);
+}
 .mm-in {
   max-width: 720px;
   margin: 0 auto;
@@ -1054,10 +1260,11 @@
   grid-template-columns: 1fr 1fr;
 }
 .mtools {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, auto);
 }
 .mtools button {
   flex-direction: row;
+  padding-inline: 4px;
 }
 /* The tool is on */
 .mon {

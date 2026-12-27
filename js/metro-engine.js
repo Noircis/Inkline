@@ -23,7 +23,7 @@
  * ## Stream of bars (2.14)
  *
  * A tempo ramp or random silences make every bar different: no single cycle
- * can loop. The engine then plans the bars ({@link module:metronome.planBar|planBar}),
+ * can loop. The long phrase of a grouping (2.45) would make too long a cycle. The engine then plans the bars ({@link module:metronome.planBar|planBar}),
  * renders them by chunks of a few seconds and schedules each chunk at its
  * exact audio time, a little ahead (12 s while visible, 80 s once hidden:
  * Chrome may then run timers only once a minute). A change of settings drops
@@ -59,7 +59,15 @@
  */
 
 import { getAudioContext, stop as stopPlayback, onPlaybackStart } from './audio.js';
-import { cycleEvents, chunkEvents, planBar, pulseSeconds, streams, METRO_DEFAULTS } from './metronome.js';
+import {
+  METRO_DEFAULTS,
+  chunkEvents,
+  cycleEvents,
+  groupingRestarts,
+  planBar,
+  pulseSeconds,
+  streams,
+} from './metronome.js';
 import { segmentDone } from './metro-lists.js';
 import { beatAt, beatTime, swapPoint } from './metro-clock.js';
 
@@ -147,10 +155,11 @@ export function isRunning() {
  *   again (the tempo was changed by hand during a ramp).
  */
 export function configure(s, opt = {}) {
+  const regroup = groupingRestarts(settings, s);
   settings = s;
   updateSession();
-  if (running && list) return overrideStep(s, !!opt.restart);
-  if (running) apply(!!opt.restart);
+  if (running && list) return overrideStep(s, !!opt.restart, regroup);
+  if (running) apply(!!opt.restart, regroup);
 }
 
 // ---------- Lists (2.23) ----------
@@ -208,8 +217,9 @@ function stepAt(now) {
  * the next barline.
  * @param {module:metronome~MetroSettings} s
  * @param {boolean} restart Start the ramp again from there.
+ * @param {boolean} regroup Start the phrase of the grouping again from there.
  */
-function overrideStep(s, restart) {
+function overrideStep(s, restart, regroup) {
   const c = getAudioContext();
   if (!c || !stream) return;
   const cur = stepAt(c.currentTime);
@@ -225,6 +235,7 @@ function overrideStep(s, restart) {
   stream.elapsed = next.elapsed;
   stream.inPause = false;
   if (restart) stream.rampFrom = next.bar;
+  if (regroup) stream.groupFrom = next.bar;
   topUp(gen);
 }
 
@@ -279,6 +290,7 @@ function enterStep(seg, t) {
   stream.nextBar = 0;
   stream.elapsed = 0;
   stream.rampFrom = 0;
+  stream.groupFrom = 0;
   stream.inPause = false;
   stream.nextT = t;
   stream.steps.push({ t, seg, pause: false });
@@ -370,7 +382,7 @@ function noiseHit(c, out, noise, f, at, peak, decay) {
  * @param {AudioNode} out
  * @param {AudioBuffer} noise
  * @param {string} sound
- * @param {'pulse'|'sub'|'poly'} type A polyrhythm hit sounds like a pulse.
+ * @param {'pulse'|'sub'|'poly'|'group'} type A polyrhythm hit and a note of a grouping sound like a pulse.
  * @param {number} level 1 to 4.
  * @param {number} at
  */
@@ -437,7 +449,7 @@ function renderEvents(sr, events, s, length) {
       oc,
       out,
       noise,
-      e.kind === 'poly' ? s.poly.sound : s.sound,
+      e.kind === 'poly' ? s.poly.sound : e.kind === 'group' ? s.grouping.sound : s.sound,
       e.kind,
       e.level,
       Math.round(e.t * sr) / sr,
@@ -526,8 +538,9 @@ export function stop() {
  * ramp, random or growing silences, see {@link module:metronome.streams|streams}).
  * Switching from one to the other restarts playback.
  * @param {boolean} restart Start the session again (a ramp starts again from the tempo).
+ * @param {boolean} [regroup=false] Start the phrase of the grouping again.
  */
-async function apply(restart) {
+async function apply(restart, regroup = false) {
   const c = getAudioContext();
   if (!c) return;
   const g = ++gen;
@@ -536,7 +549,7 @@ async function apply(restart) {
   mode = want;
   if (want === 'stream') {
     if (!stream) startStream(c);
-    else replan(c, restart);
+    else replan(c, restart, regroup);
     return topUp(g);
   }
   const r = await renderCycle(c.sampleRate, settings);
@@ -630,6 +643,7 @@ const TOP_UP = 3000;
  * @property {number} seg Step of the list being planned.
  * @property {boolean} inPause The next thing to plan is the pause before step `seg`.
  * @property {number} rampFrom Bar of the step where its ramp starts (the tempo was set by hand).
+ * @property {number} groupFrom Bar where the phrase of the grouping starts (it was changed by hand).
  * @property {?number} endAt Audio time of the end (ramp ending with "stop").
  * @property {number} count Pulse counter (for `k`).
  * @property {number} busy Generation of the top-up running.
@@ -666,6 +680,7 @@ function startStream(c) {
     seg: 0,
     inPause: false,
     rampFrom: 0,
+    groupFrom: 0,
   };
   if (list) enterStep(list.from, at);
 }
@@ -675,13 +690,15 @@ function startStream(c) {
  * line is dropped, and the stream goes on from there with the new settings.
  * @param {AudioContext} c
  * @param {boolean} restart Start the session again from that bar line.
+ * @param {boolean} regroup Start the phrase of the grouping again from that bar line.
  */
-function replan(c, restart) {
+function replan(c, restart, regroup) {
   const limit = c.currentTime + LEAD;
   const next = stream.bars.find((b) => b.t >= limit);
   cutAt(next ? next.t : stream.nextT);
   stream.nextBar = restart ? 0 : next ? next.bar : stream.nextBar;
   stream.elapsed = restart ? 0 : next ? next.elapsed : stream.elapsed;
+  if (restart || regroup) stream.groupFrom = stream.nextBar;
 }
 
 /**
@@ -759,7 +776,7 @@ async function topUp(g) {
       if (!seg) endStream(c);
       break;
     }
-    const ch = chunkEvents(s, plans, stream.nextBar);
+    const ch = chunkEvents(s, plans, stream.nextBar, stream.nextBar - stream.groupFrom);
     const buf = await renderEvents(sr, ch.events, s, Math.round((ch.duration + TAIL) * sr));
     if (g !== gen || !running || !stream) return;
     const t0 = stream.nextT;
@@ -839,9 +856,10 @@ function lastBefore(arr, now) {
 /**
  * Pulse sounding now, for the lights (read from the audio clock, output
  * latency included).
- * @returns {?{k: number, beat: number, bar: number, level: number, silent: boolean, tempo: number, poly: ?{k: number, hit: number, silent: boolean}}}
+ * @returns {?{k: number, beat: number, bar: number, phrase: number, level: number, silent: boolean, tempo: number, poly: ?{k: number, hit: number, silent: boolean}}}
  *   `k`: pulse counter (changes on every pulse); `bar`: bar index (in the
- *   cycle, or since the start of a stream); `poly`: the last polyrhythm hit
+ *   cycle, or since the start of a stream); `phrase`: the same since the start
+ *   of the grouping (2.45); `poly`: the last polyrhythm hit
  *   (2.15), its own counter `k`; `null` when nothing sounds yet.
  */
 export function position() {
@@ -864,6 +882,7 @@ export function position() {
       k: m.k,
       beat: m.beat,
       bar: m.bar,
+      phrase: m.phrase,
       level: m.level,
       silent: m.silent,
       tempo: m.tempo,
@@ -881,6 +900,7 @@ export function position() {
         k,
         beat: m.beat,
         bar: m.bar,
+        phrase: m.phrase,
         level: m.level,
         silent: m.silent,
         tempo: m.tempo,

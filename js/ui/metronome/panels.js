@@ -4,7 +4,7 @@
  * Sub-pages of the metronome (2.43): a panel between the beats and the
  * bottom bar, so that the tempo, the lights and Start stay in reach while
  * settings are changed. Time signature, subdivision, sound, practice tools
- * (ramp, silences, polyrhythm), options, presets.
+ * (ramp, silences, polyrhythm, grouping), options, presets.
  *
  * Volumes: a tap chooses a beat, a click or a hit (sliding it up or down
  * also sets its level), then five buttons set its level, from mute to loud.
@@ -16,6 +16,9 @@ import { t } from '../../i18n.js';
 import {
   DENS,
   GAP_MODES,
+  GROUP_BARS_MAX,
+  GROUP_SIZES,
+  GROUP_VALUES,
   GROW_MINUTES,
   LEVEL_MAX,
   NUM_MAX,
@@ -39,6 +42,9 @@ import {
   groupChoices,
   groupHeads,
   grouped,
+  groupingCycle,
+  groupingSwings,
+  heardLevels,
   meterLabel,
   polyRatio,
   pulseLevels,
@@ -48,9 +54,11 @@ import {
   subdivsFor,
   swingApplies,
   unitGlyph,
+  wheelSvg,
 } from '../../metronome.js';
 import { esc } from '../../util.js';
 import { CROSS, PENCIL } from '../icons.js';
+import { valueGlyph } from './grouping.js';
 import { activeTools, dockHtml, wideHtml } from './pages.js';
 import { M, SUB_KEYS, TOOLS, isWide } from './store.js';
 
@@ -90,7 +98,7 @@ ${dockHtml()}
  */
 function lightsHtml() {
   const heads = grouped(M.s.den) ? groupHeads(M.s.groups) : [];
-  const html = pulseLevels(M.s)
+  const html = heardLevels(M.s)
     .map(
       (v, i) =>
         `<span class="mlight${v ? '' : ' off'}${i && heads.includes(i) ? ' head' : ''}" style="--lv:${v / LEVEL_MAX}"><span class="fill"></span></span>`,
@@ -100,7 +108,7 @@ function lightsHtml() {
 }
 
 /**
- * Choice between the three practice tools, at the top of their pages.
+ * Choice between the practice tools, at the top of their pages.
  * @param {string} on Tool shown.
  * @returns {string}
  */
@@ -413,14 +421,22 @@ function subdivBody() {
     choice('subdiv', items, M.s.subdiv),
     esc(t('metro.subs.' + SUB_KEYS[M.s.subdiv])),
   );
-  if (swingApplies(M.s))
-    html += block(
-      t('metro.swing'),
-      `<input type="range" min="${SWING_MIN}" max="${SWING_MAX}" step="1" data-k="swing" value="${M.s.swing}" aria-label="${esc(t('metro.swing'))}">`,
-      `<output id="mSwingVal">${esc(swingLabel(M.s.swing))}</output>`,
-    );
+  if (swingApplies(M.s)) html += swingBlock();
   if (M.s.subdiv !== 'none') html += levelEditor('subLevels', t('metro.pickClick'), clicksHtml());
-  return `<div class="mcard">${html}</div>`;
+  const paused = M.s.grouping.on ? `<p class="mhint">${esc(t('metro.subPaused'))}</p>` : '';
+  return `${paused}<div class="mcard">${html}</div>`;
+}
+
+/**
+ * The swing slider: subdivision in eighths, grouping of eighths.
+ * @returns {string}
+ */
+function swingBlock() {
+  return block(
+    t('metro.swing'),
+    `<input type="range" min="${SWING_MIN}" max="${SWING_MAX}" step="1" data-k="swing" value="${M.s.swing}" aria-label="${esc(t('metro.swing'))}">`,
+    `<output id="mSwingVal">${esc(swingLabel(M.s.swing))}</output>`,
+  );
 }
 
 /**
@@ -533,6 +549,75 @@ ${levelEditor('poly', t('metro.pickHit'), `<div class="mbars many mclicks" id="m
 <p class="mhint">${esc(t('metro.polySummary', { n: p.n, bars: t('metro.barsN', { n: p.bars }), p: M.s.num * p.bars, r: polyRatio(M.s) }))}</p>`;
 }
 
+/**
+ * Grouping: what it looks like, value, notes of the group and those that
+ * sound, bars of the phrase, accent, swing, sound, clicks of the beats.
+ * @returns {string}
+ */
+function groupingBody() {
+  const g = M.s.grouping;
+  const played = g.heard.filter(Boolean).length;
+  const cycle = t('metro.barsN', { n: groupingCycle(M.s) });
+  const sound = (k) => t('metro.sounds.' + k);
+  const values = GROUP_VALUES.map(
+    (v) =>
+      `<label><input type="radio" name="grouping.value" data-k="grouping.value" value="${esc(v)}"${v === g.value ? ' checked' : ''} aria-label="${esc(t('metro.groupVals.' + v))}"><span>${valueGlyph(v)}</span></label>`,
+  ).join('');
+  // Only the first notes sound: their number is one of the choices.
+  const inOrder = g.heard.lastIndexOf(true) === played - 1;
+  const pads = g.heard
+    .map(
+      (on, i) =>
+        `<button type="button" class="gpad${on ? '' : ' off'}${i === g.heard.indexOf(true) ? ' first' : ''}" data-gnote="${i}" aria-pressed="${on}" aria-label="${esc(t('metro.groupNoteN', { n: i + 1 }))}">${i + 1}</button>`,
+    )
+    .join('');
+  const step = (d) =>
+    `<button type="button" class="btn" data-gbars="${d}" aria-label="${esc(t(d > 0 ? 'metro.groupBarsMore' : 'metro.groupBarsLess'))}">${d > 0 ? '+' : '&minus;'}</button>`;
+  const length = g.bars
+    ? block(
+        t('metro.groupBars'),
+        `<div class="glen">${step(-1)}${menu('grouping.bars', range(1, GROUP_BARS_MAX), g.bars, String, t('metro.groupBars'))}${step(1)}</div>${choice(
+          'groupBarsQuick',
+          [4, 8, 12, 16, 32, 64].map((v) => ({ v, label: String(v) })),
+          g.bars,
+        )}`,
+        esc(t('metro.groupBarsRange', { n: GROUP_BARS_MAX })),
+      )
+    : '';
+  return `<div class="mcard">${field(t('metro.page.grouping'), switchHtml('groupingOn', g.on), t('metro.groupHint'))}
+<div class="gsee">${isWide() ? '' : wheelSvg(M.s)}<p><b>${esc(t('metro.groupOf', { a: played, n: g.n }))} · ${esc(t('metro.groupVals.' + g.value))}</b><small>${esc(t('metro.groupCycle', { bars: cycle }))}</small></p></div></div>
+<div class="mcard">${block(t('metro.groupValue'), `<div class="mchips gvals" role="radiogroup">${values}</div>`, esc(t('metro.groupVals.' + g.value)))}
+${block(
+  t('metro.groupSize'),
+  `<div class="gcount">${choice(
+    'grouping.n',
+    GROUP_SIZES.map((v) => ({ v, label: String(v) })),
+    g.n,
+  )}</div>`,
+)}
+${block(
+  t('metro.groupPlayed'),
+  `<div class="gcount">${choice(
+    'groupCount',
+    range(1, g.n).map((v) => ({ v, label: String(v) })),
+    inOrder ? played : null,
+  )}</div><div class="gpads">${pads}</div>`,
+  esc(t('metro.groupPick')),
+)}</div>
+<div class="mcard">${field(
+    t('metro.groupFixed'),
+    switchHtml('groupFixed', g.bars > 0),
+    g.bars
+      ? t('metro.groupFixedOn', { bars: t('metro.barsN', { n: g.bars }) })
+      : t('metro.groupFixedOff', { bars: cycle }),
+  )}${length}</div>
+<div class="mcard">${field(t('metro.groupAccent'), switchHtml('grouping.stress', g.stress))}
+${groupingSwings(M.s) ? swingBlock() : ''}
+${field(t('metro.polySound'), menu('grouping.sound', SOUNDS.slice(), g.sound, sound))}
+${field(t('metro.groupBeats'), switchHtml('grouping.pulses', g.pulses))}</div>
+<p class="mhint">${esc(t('metro.groupNote'))}</p>`;
+}
+
 /** Content of each sub-page. */
 export const PAGE_BODIES = {
   meter: meterBody,
@@ -541,6 +626,7 @@ export const PAGE_BODIES = {
   poly: polyBody,
   gap: gapBody,
   ramp: rampBody,
+  grouping: groupingBody,
   options: optionsBody,
 };
 
@@ -557,7 +643,7 @@ export function swingLabel(v) {
 }
 
 /**
- * Short description of a preset: tempo, time signature, jazz mode.
+ * Short description of a preset: tempo, time signature, jazz mode, grouping.
  * @param {Object} p Settings (or the stored part of them).
  * @returns {string}
  */
@@ -565,7 +651,9 @@ function presetSummary(p) {
   const ps = sanitizeMetro(p);
   const jazz =
     ps.jazz === '24' ? ' · ' + t('metro.jazz24') : ps.jazz === 'once' ? ' · ' + t('metro.jazzOnce') : '';
-  return `${unitGlyph(ps)} ${ps.tempo} · ${meterLabel(ps)}${jazz}`;
+  const g = ps.grouping;
+  const group = g.on ? ' · ' + t('metro.groupShort', { a: g.heard.filter(Boolean).length, n: g.n }) : '';
+  return `${unitGlyph(ps)} ${ps.tempo} · ${meterLabel(ps)}${jazz}${group}`;
 }
 
 /**

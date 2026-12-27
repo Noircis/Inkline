@@ -8,6 +8,7 @@
  */
 
 import { isId, oneLine } from '../util.js';
+import { GROUP_BARS_MAX, GROUP_SIZES, GROUP_VALUES, firstNotes } from './grouping.js';
 import {
   DENS,
   JAZZ,
@@ -58,6 +59,16 @@ export const METRO_DEFAULTS = Object.freeze({
   gap: Object.freeze({ mode: 'off', on: 2, off: 2, pct: 30, from: 0, to: 70, minutes: 5 }),
   ramp: Object.freeze({ on: false, to: 140, step: 4, every: 4, end: 'stay' }),
   poly: Object.freeze({ on: false, n: 3, bars: 1, sound: 'wood', levels: Object.freeze([4, 3, 3]) }),
+  grouping: Object.freeze({
+    on: false,
+    value: 'e',
+    n: 3,
+    heard: Object.freeze([true, false, false]),
+    stress: true,
+    bars: 0,
+    sound: 'wood',
+    pulses: true,
+  }),
   vibrate: false,
   flash: false,
   wake: true,
@@ -165,6 +176,33 @@ function sanitizePoly(r) {
 }
 
 /**
+ * Validates the grouping settings. Settings saved before 2.45 have none: it is off.
+ * @param {*} r
+ * @returns {GroupingSettings}
+ */
+function sanitizeGrouping(r) {
+  const d = METRO_DEFAULTS.grouping;
+  const o = r && typeof r === 'object' ? r : {};
+  const n = GROUP_SIZES.includes(o.n) ? o.n : d.n;
+  return {
+    on: bool(o.on, d.on),
+    value: GROUP_VALUES.includes(o.value) ? o.value : d.value,
+    n,
+    heard:
+      Array.isArray(o.heard) &&
+      o.heard.length === n &&
+      o.heard.every((v) => typeof v === 'boolean') &&
+      o.heard.includes(true)
+        ? o.heard.slice()
+        : firstNotes(n, 1),
+    stress: bool(o.stress, d.stress),
+    bars: int(o.bars, 0, GROUP_BARS_MAX, d.bars),
+    sound: SOUNDS.includes(o.sound) ? o.sound : d.sound,
+    pulses: bool(o.pulses, d.pulses),
+  };
+}
+
+/**
  * Validates stored or imported settings: unknown values fall back to the
  * defaults; groups, levels and subdivision levels are reset when they do not
  * match the time signature.
@@ -210,12 +248,15 @@ export function sanitizeMetro(r) {
     gap: sanitizeGap(o.gap, o.jazz === 'once' && o.twoBars === true),
     ramp: sanitizeRamp(o.ramp),
     poly: sanitizePoly(o.poly),
+    grouping: sanitizeGrouping(o.grouping),
     vibrate: bool(o.vibrate, d.vibrate),
     flash: bool(o.flash, d.flash),
     wake: bool(o.wake, d.wake),
   };
   if (s.unit === 'group' && !canCountGroups(s)) s.unit = 'pulse';
   if (s.jazz === '24' && !canTwoFour(s)) s.jazz = 'off';
+  // One second voice at a time.
+  if (s.grouping.on) s.poly.on = false;
   return s;
 }
 
@@ -331,6 +372,7 @@ const PRESET_FIELDS = [
   'gap',
   'ramp',
   'poly',
+  'grouping',
 ];
 
 /**
@@ -360,7 +402,7 @@ export function applyPreset(current, p) {
 
 /**
  * Settings after a polyrhythm change; the hit levels go back to the default
- * when the number of hits changes.
+ * when the number of hits changes. Switched on, it takes the place of a grouping.
  * @param {module:metronome~MetroSettings} s
  * @param {Object} patch Polyrhythm fields to change.
  * @returns {module:metronome~MetroSettings}
@@ -368,7 +410,33 @@ export function applyPreset(current, p) {
 export function withPoly(s, patch) {
   const poly = { ...s.poly, ...patch };
   if (patch.n !== undefined && patch.n !== s.poly.n) poly.levels = null;
-  return sanitizeMetro({ ...s, poly });
+  return sanitizeMetro({ ...s, poly, grouping: patch.on ? { ...s.grouping, on: false } : s.grouping });
+}
+
+/**
+ * Settings after a grouping change. A new size keeps the notes that still
+ * exist. Switched on, it takes the place of a polyrhythm.
+ * @param {module:metronome~MetroSettings} s
+ * @param {Object} patch Grouping fields to change.
+ * @returns {module:metronome~MetroSettings}
+ */
+export function withGrouping(s, patch) {
+  const grouping = { ...s.grouping, ...patch };
+  if (!patch.heard)
+    grouping.heard = Array.from({ length: grouping.n }, (_, i) => s.grouping.heard[i] === true);
+  return sanitizeMetro({ ...s, grouping });
+}
+
+/**
+ * Settings after note `i` of the group is switched on or off. The last one
+ * that sounds stays.
+ * @param {module:metronome~MetroSettings} s
+ * @param {number} i
+ * @returns {module:metronome~MetroSettings}
+ */
+export function toggleGroupNote(s, i) {
+  const heard = s.grouping.heard.map((v, k) => (k === i ? !v : v));
+  return heard.includes(true) ? withGrouping(s, { heard }) : s;
 }
 
 // ---------- Blocks and notes (2.15) ----------

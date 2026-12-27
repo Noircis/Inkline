@@ -26,7 +26,7 @@ const sheet = (page) => page.locator('#metroSheet');
 const mini = (page) => page.locator('#metroMini');
 /** Value of a tile, or of the line of a practice tool that is on. */
 const row = (page, p) => page.locator(`[data-page="${p}"] .mitem-val, [data-work="${p}"] .mitem-val`);
-const TOOLS = ['ramp', 'gap', 'poly'];
+const TOOLS = ['ramp', 'gap', 'poly', 'grouping'];
 
 /** Opens a sub-page from the main page of the sheet. */
 async function goPage(page, p) {
@@ -604,7 +604,7 @@ test('sub-pages: the tempo and Start stay, a volume is chosen then set, a click 
   await page.setViewportSize({ width: 360, height: 640 });
   await openApp(page);
   await page.click('[data-metro-open]');
-  for (const p of ['meter', 'subdiv', 'sound', 'ramp', 'gap', 'poly', 'options']) {
+  for (const p of ['meter', 'subdiv', 'sound', 'ramp', 'gap', 'poly', 'grouping', 'options']) {
     await goPage(page, p);
     for (const sel of ['#mTempoVal', '.metro-play', '[data-m="tap"]', '[data-m="back"]']) {
       const box = await page.locator(sel).boundingBox();

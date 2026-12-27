@@ -4,6 +4,20 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.45.0] - 2026-12-27
+
+### Added
+
+- **Metronome: grouping**, on the Practice page. A group of equal notes repeats across the barline, as jazz players practise it: five eighths over 4/4 are back on beat 1 after five bars. Choose the value (half, quarter, eighth, sixteenth notes, and their triplets), 2 to 9 notes per group, and which of them sound.
+- **The spiral**: inside the dial, one turn is one bar. The bar playing is outside, the next two follow inside, so you see the shift come. The graduation around it follows the value of the group.
+- **Number of bars**: the group runs for its whole cycle, or starts again on beat 1 after 1 to 64 bars.
+- The group has its own sound, an accent on its first note, and swing for eighths. The click of the beats can be switched off.
+- The grouping is kept in the presets, the lists and the metronome of a note. The mini-bar shows its notes.
+
+### Changed
+
+- While a grouping plays, the subdivision is silent (its settings are kept), and the tempos above and below on the dial leave their place to the spiral: use − and +, or slide. Grouping and polyrhythm take each other's place.
+
 ## [2.44.0] - 2026-12-27
 
 ### Changed

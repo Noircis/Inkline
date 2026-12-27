@@ -74,6 +74,8 @@ const SEVEN = { tempo: 208, num: 7, den: 8, groups: [2, 2, 3] };
 const TWELVE = { tempo: 180, num: 12, den: 8, groups: [3, 3, 3, 3] };
 const RAMP = { on: true, to: 120, step: 4, every: 4, end: 'stay' };
 const WORK = { tempo: 80, ramp: RAMP, gap: { mode: 'bars', on: 2, off: 2 } };
+const FIVE = { on: true, value: 'e', n: 5, heard: [true, true, true, false, false], bars: 8 };
+const GROUPING = { tempo: 100, grouping: FIVE };
 const POLY = { tempo: 100, poly: { on: true, n: 3, bars: 1 } };
 
 /** name → how to open it. `full`: the whole page, on top of the first screenful. */
@@ -185,6 +187,26 @@ const SCREENS = {
   'metronome-swing': { open: (p) => metroWith(p, { subdiv: '8', swing: 67 }, { play: true }) },
   'metronome-work': { open: (p) => metroWith(p, WORK, { play: true }) },
   'metronome-poly': { open: (p) => metroWith(p, POLY, { play: true }) },
+  'metronome-grouping': { open: (p) => metroWith(p, GROUPING, { play: true }) },
+  'metronome-grouping-triplets': {
+    open: (p) => metroWith(p, { tempo: 100, grouping: { ...FIVE, value: 'et' } }, { play: true }),
+  },
+  'metronome-grouping-7-8': { open: (p) => metroWith(p, { ...SEVEN, grouping: FIVE }, { play: true }) },
+  'metronome-grouping-work': { open: (p) => metroWith(p, { ...WORK, grouping: FIVE }, { play: true }) },
+  'metronome-grouping-page': {
+    open: async (p) => {
+      await metroWith(p, GROUPING, { sub: '[data-page=work]' });
+      await p.click('[data-wtab=grouping]');
+    },
+  },
+  'metronome-grouping-page-end': {
+    open: async (p) => {
+      await metroWith(p, GROUPING, { sub: '[data-page=work]' });
+      await p.click('[data-wtab=grouping]');
+      await p.locator('.mscroll').evaluate((el) => el.scrollTo(0, 9999));
+    },
+  },
+  'mini-grouping': { open: (p) => metroWith(p, GROUPING, { play: true, mini: true }) },
   'metronome-meter': { open: (p) => metro(p, '[data-page=meter]') },
   'metronome-meter-7-8': { open: (p) => metroWith(p, SEVEN, { sub: '[data-page=meter]' }) },
   'metronome-subdiv': {

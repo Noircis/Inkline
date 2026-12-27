@@ -10,17 +10,23 @@ import * as lists from './lists.js';
 import { t } from '../../i18n.js';
 import {
   DIAL_STEP,
+  GROUP_BARS_MAX,
   LEVEL_MAX,
   PRESETS_MAX,
   applyPreset,
   audible,
+  beatsMuted,
   cleanPresetName,
   cutOrJoin,
+  firstNotes,
   presetPart,
   pulseFill,
+  pulseIsLow,
   sanitizeMetro,
   tapTempo,
+  toggleGroupNote,
   toggleLevel,
+  withGrouping,
   withGroups,
   withMeter,
   withPoly,
@@ -91,10 +97,12 @@ function barLevel(tg) {
 }
 
 /**
- * Switches a bar on or off (it keeps its level).
+ * Switches a bar on or off (it keeps its level). When the grouping plays
+ * without the beats, it brings them back.
  * @param {HTMLElement} bar
  */
 export function toggleBar(bar) {
+  if (beatsMuted(M.s)) return replace(withGrouping(M.s, { pulses: true }));
   const tg = barTarget(bar);
   update(levelPatch(tg.field, tg.i, toggleLevel));
 }
@@ -153,6 +161,8 @@ export function onClick(e) {
   if (d.m === 'tap') return e.detail === 0 && tap();
   if (d.mbar !== undefined || d.msubbar !== undefined || d.mpolybar !== undefined)
     return e.detail === 0 && selectBar(el);
+  if (d.gnote) return replace(toggleGroupNote(M.s, Number(d.gnote)));
+  if (d.gbars) return setGroupBars(M.s.grouping.bars + Number(d.gbars));
   if (d.m === 'close' || d.m === 'back') return closeOverlay();
   if (d.m === 'open') return openSheet();
   if (d.m === 'play' || d.m === 'stop') return togglePlay();
@@ -205,6 +215,51 @@ export function onClick(e) {
 }
 
 /**
+ * Sets the bars of the phrase of the grouping, within the bounds.
+ * @param {number} n
+ */
+function setGroupBars(n) {
+  replace(withGrouping(M.s, { bars: Math.min(GROUP_BARS_MAX, Math.max(1, n)) }));
+}
+
+/**
+ * Changes on the page of the grouping.
+ * @param {string} k `data-k` of the control.
+ * @param {HTMLInputElement} el
+ * @returns {boolean} Done.
+ */
+function onGroupingChange(k, el) {
+  const s = M.s;
+  const set = (patch) => {
+    replace(withGrouping(s, patch));
+    return true;
+  };
+  switch (k) {
+    case 'groupingOn':
+      return set({ on: el.checked });
+    case 'grouping.value':
+    case 'grouping.sound':
+      return set({ [k.slice(9)]: el.value });
+    case 'grouping.stress':
+    case 'grouping.pulses':
+      return set({ [k.slice(9)]: el.checked });
+    case 'grouping.n':
+      return set({ n: Number(el.value) });
+    case 'groupCount':
+      return set({ heard: firstNotes(s.grouping.n, Number(el.value)) });
+    case 'groupFixed':
+      // A phrase of eight bars to start with; off, the natural cycle.
+      return set({ bars: el.checked ? 8 : 0 });
+    case 'grouping.bars':
+    case 'groupBarsQuick':
+      setGroupBars(Number(el.value));
+      return true;
+    default:
+      return false;
+  }
+}
+
+/**
  * Form submissions: save a preset, rename a preset.
  * @param {SubmitEvent} e
  */
@@ -249,6 +304,7 @@ export function onChange(e) {
   const el = /** @type {HTMLInputElement} */ (e.target);
   if (el.dataset.lk && lists.onListChange(/** @type {any} */ (el))) return;
   const k = el.dataset.k;
+  if (k && onGroupingChange(k, el)) return;
   if (k === 'level') return setLevel(Number(el.value));
   if (k === 'cut') return replace(withGroups(M.s, cutOrJoin(M.s.groups, M.sel.i)));
   if (k === 'subdiv') {
@@ -358,6 +414,7 @@ function dragBar(bar, e) {
  * @param {PointerEvent} e
  */
 function dragPulse(el, e) {
+  if (beatsMuted(M.s)) return toggleBar(el);
   const { field, i } = barTarget(el);
   const box = el.closest('svg').getBoundingClientRect();
   // Direction from the center to the finger: the move is measured along it.
@@ -375,7 +432,7 @@ function dragPulse(el, e) {
     M.s = sanitizeMetro({ ...M.s, ...levelPatch(field, i, () => lv) });
     el.querySelector('.sf').setAttribute('d', pulseFill(M.s, i, lv));
     el.classList.toggle('off', lv === 0);
-    el.classList.toggle('low', lv < 2);
+    el.classList.toggle('low', pulseIsLow(M.s, lv));
     scheduleConfigure();
   };
   const end = () => {
@@ -406,7 +463,7 @@ function dragTempo(zone, e) {
   const pressed = performance.now();
   const box = zone.getBoundingClientRect();
   const side = (e.clientY - box.y) / box.height;
-  const onDial = !!zone.closest('svg');
+  const onDial = !!zone.querySelector('#mUp'); // not with a grouping: its spiral takes their place
   const jump = !onDial ? 0 : side < 0.27 ? DIAL_STEP : side > 0.73 ? -DIAL_STEP : 0;
   const head = sheet.querySelector('.metro-head');
   let moved = false;

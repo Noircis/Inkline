@@ -7,14 +7,17 @@
  * everything.
  */
 
-import { SUB_CLICKS, audible, pulseLevels, pulseSeconds } from './meter.js';
+import { groupingBars, groupingNotes, heardLevels } from './grouping.js';
+import { SUB_CLICKS, audible, pulseSeconds } from './meter.js';
 
 /**
- * Offsets (fraction of the pulse) of the subdivision clicks.
+ * Offsets (fraction of the pulse) of the subdivision clicks. A grouping has
+ * its own value: the subdivision is silent meanwhile.
  * @param {module:metronome~MetroSettings} s
  * @returns {Array.<number>}
  */
 export function subOffsets(s) {
+  if (s.grouping.on) return [];
   if (s.subdiv === '8') return [s.swing / 100];
   const n = SUB_CLICKS[s.subdiv] || 1;
   return Array.from({ length: n - 1 }, (_, k) => (k + 1) / n);
@@ -24,7 +27,7 @@ export function subOffsets(s) {
  * A sound.
  * @typedef {Object} MetroEvent
  * @property {number} t Time (s) from the start of the cycle (or chunk).
- * @property {'pulse'|'sub'|'poly'} kind
+ * @property {'pulse'|'sub'|'poly'|'group'} kind
  * @property {number} level 1 to 4.
  */
 
@@ -34,6 +37,7 @@ export function subOffsets(s) {
  * @property {number} t Time (s) from the start of the cycle (or chunk).
  * @property {number} beat Pulse in the bar (from 0).
  * @property {number} bar Bar index (in the cycle, or since the start).
+ * @property {number} phrase Bar since the start of the grouping (2.45).
  * @property {number} level Effective level (0 = silent by setting).
  * @property {boolean} silent Silenced by the silence modes (2.14).
  * @property {number} tempo Tempo of the bar (changes during a tempo ramp).
@@ -60,19 +64,20 @@ export function subOffsets(s) {
  * @param {BarPlan} plan
  * @param {number} t0 Start time (s) of the bar.
  * @param {number} bar Bar index stored in the marks.
+ * @param {number} phrase Bar since the start of the grouping.
  * @param {Array.<MetroEvent>} events Filled.
  * @param {Array.<MetroMark>} marks Filled.
  * @param {Array.<PolyMark>} polys Filled.
  * @returns {number} Duration of the bar (s).
  */
-function barEvents(s, plan, t0, bar, events, marks, polys) {
+function barEvents(s, plan, t0, bar, phrase, events, marks, polys) {
   const p = pulseSeconds(s, plan.tempo);
   const offs = subOffsets(s);
-  const levels = pulseLevels(s);
+  const levels = heardLevels(s);
   for (let i = 0; i < s.num; i++) {
     const at = t0 + i * p;
     const silent = !!(plan.mute && plan.mute[i]);
-    marks.push({ t: at, beat: i, bar, level: levels[i], silent, tempo: plan.tempo });
+    marks.push({ t: at, beat: i, bar, phrase, level: levels[i], silent, tempo: plan.tempo });
     if (silent) continue; // a silenced pulse takes its subdivisions with it
     if (levels[i]) events.push({ t: at, kind: 'pulse', level: levels[i] });
     offs.forEach((f, k) => {
@@ -88,6 +93,12 @@ function barEvents(s, plan, t0, bar, events, marks, polys) {
     const lv = audible(s.poly.levels[h.hit]);
     if (lv && !silent) events.push({ t: at, kind: 'poly', level: lv });
   }
+  if (s.grouping.on)
+    for (const n of groupingNotes(s, phrase)) {
+      const silent = !!(plan.mute && plan.mute[Math.floor(n.a * s.num + 1e-9)]);
+      if (n.level && !n.held && !silent)
+        events.push({ t: t0 + n.a * s.num * p, kind: 'group', level: n.level });
+    }
   return s.num * p;
 }
 
@@ -182,14 +193,23 @@ export const GROW_MINUTES = Object.freeze([1, 2, 3, 5, 10, 15, 20, 30]);
  * @property {string} end One of {@link RAMP_ENDS}.
  */
 
+/** Longest cycle of a grouping played as a loop (quarter notes): ten bars of 4/4. */
+const LOOP_QUARTERS = 40;
+
 /**
- * Does the engine have to stream bars one by one (ramp, random silences),
- * rather than loop one pre-rendered cycle?
+ * Does the engine have to stream bars one by one (ramp, random silences, long
+ * phrase of a grouping), rather than loop one pre-rendered cycle? The tempo
+ * does not count: changing it never goes from one to the other.
  * @param {module:metronome~MetroSettings} s
  * @returns {boolean}
  */
 export function streams(s) {
-  return s.ramp.on || s.gap.mode === 'random' || s.gap.mode === 'grow';
+  return (
+    s.ramp.on ||
+    s.gap.mode === 'random' ||
+    s.gap.mode === 'grow' ||
+    (s.grouping.on && (cycleBars(s) * s.num * 4) / s.den > LOOP_QUARTERS)
+  );
 }
 
 /**
@@ -292,12 +312,13 @@ export function planBar(s, i, elapsed, seed) {
 
 /**
  * Number of bars in a looping cycle: on + off in `bars` silence mode, 1
- * otherwise; with a polyrhythm, a common multiple with its bars.
+ * otherwise; with a polyrhythm or a grouping, a common multiple with its bars.
  * @param {module:metronome~MetroSettings} s
  * @returns {number}
  */
 export function cycleBars(s) {
   const gap = s.gap.mode === 'bars' ? s.gap.on + s.gap.off : 1;
+  if (s.grouping.on) return lcm(gap, groupingBars(s));
   return s.poly && s.poly.on ? lcm(gap, s.poly.bars) : gap;
 }
 
@@ -335,14 +356,17 @@ export function cycleEvents(s) {
  * @param {module:metronome~MetroSettings} s
  * @param {Array.<BarPlan>} plans
  * @param {number} [firstBar=0] Index of the first bar (stored in the marks).
+ * @param {number} [firstPhrase=firstBar] The same since the start of the grouping.
  * @returns {{duration: number, events: Array.<MetroEvent>, marks: Array.<MetroMark>, polys: Array.<PolyMark>}}
  */
-export function chunkEvents(s, plans, firstBar = 0) {
+export function chunkEvents(s, plans, firstBar = 0, firstPhrase = firstBar) {
   const events = [];
   const marks = [];
   const polys = [];
   let t0 = 0;
-  plans.forEach((plan, k) => (t0 += barEvents(s, plan, t0, firstBar + k, events, marks, polys)));
+  plans.forEach(
+    (plan, k) => (t0 += barEvents(s, plan, t0, firstBar + k, firstPhrase + k, events, marks, polys)),
+  );
   events.sort((a, b) => a.t - b.t);
   return { duration: t0, events, marks, polys };
 }

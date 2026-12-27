@@ -11,6 +11,7 @@ import { t } from '../../i18n.js';
 import { SWING_MIN, dialSvg, polyRatio, swingApplies, tempoMarking, unitGlyph } from '../../metronome.js';
 import { esc } from '../../util.js';
 import { CHEVRON_DOWN, CHEVRON_RIGHT, PLAY, SAVED, STOP, TUNE } from '../icons.js';
+import { phraseHtml, phraseText, valueGlyph } from './grouping.js';
 import { M, SUB_KEYS, TOOLS, isWide } from './store.js';
 import { targetHtml } from './targets.js';
 
@@ -33,6 +34,8 @@ function rowValue(page) {
       return `${M.s.tempo} → ${M.s.ramp.to}`;
     case 'poly':
       return polyRatio(M.s);
+    case 'grouping':
+      return t('metro.groupOf', { a: M.s.grouping.heard.filter(Boolean).length, n: M.s.grouping.n });
     default:
       return '';
   }
@@ -58,7 +61,11 @@ function tilesHtml() {
   const shown = M.view === 'main' ? 'meter' : TOOLS.includes(M.view) ? 'work' : M.view;
   const tiles = [
     ['meter', `${M.s.num}/${M.s.den}`, M.s.jazz !== 'off'],
-    ['subdiv', swung ? t('metro.swing') : t('metro.subTiles.' + SUB_KEYS[M.s.subdiv]), M.s.subdiv !== 'none'],
+    [
+      'subdiv',
+      swung ? t('metro.swing') : t('metro.subTiles.' + SUB_KEYS[M.s.subdiv]),
+      M.s.subdiv !== 'none' && !M.s.grouping.on,
+    ],
     ['sound', rowValue('sound'), false],
     ['work', tools.length ? t('metro.activeN', { n: tools.length }) : t('metro.workNone'), tools.length > 0],
   ];
@@ -71,8 +78,8 @@ function tilesHtml() {
 }
 
 /**
- * The practice tools that are on: their settings, and for a ramp how far it
- * is. One has a line; several share it, so that the dial stays large. A tap
+ * The practice tools that are on: their settings, and for a ramp and a
+ * grouping how far they are. One has a line; several share it, so that the dial stays large. A tap
  * opens the page of the tool.
  * @returns {string}
  */
@@ -82,12 +89,13 @@ function toolsHtml() {
       `${M.s.ramp.to >= M.s.tempo ? '+' : '−'}${M.s.ramp.step} / ${t('metro.barsN', { n: M.s.ramp.every })}`,
     gap: () => (M.s.gap.mode === 'off' ? '' : t('metro.gapModes.' + M.s.gap.mode)),
     poly: () => t('metro.sounds.' + M.s.poly.sound),
+    grouping: () => phraseText(0),
   };
   const tools = activeTools();
   const html = tools
     .map(
       (k) =>
-        `<div class="mctx"><button type="button" class="mctx-row" data-work="${k}"><span class="mctx-lbl">${esc(t('metro.page.' + k))} <small>${esc(detail[k]())}</small></span><span class="mitem-val">${esc(rowValue(k))}</span>${CHEVRON_RIGHT}</button>${k === 'ramp' ? '<span class="mramp-bar" aria-hidden="true"><span id="mRampFill"></span></span>' : ''}</div>`,
+        `<div class="mctx"><button type="button" class="mctx-row" data-work="${k}"><span class="mctx-lbl">${esc(t('metro.page.' + k))} <small${k === 'grouping' ? ' id="mPhraseText"' : ''}>${esc(detail[k]())}</small></span><span class="mitem-val">${esc(rowValue(k))}</span>${k === 'grouping' ? valueGlyph(M.s.grouping.value) : ''}${CHEVRON_RIGHT}</button>${k === 'ramp' ? '<span class="mramp-bar" aria-hidden="true"><span id="mRampFill"></span></span>' : k === 'grouping' ? phraseHtml() : ''}</div>`,
     )
     .join('');
   return html ? `<div class="mtoolrow${tools.length > 1 ? ' many' : ''}">${html}</div>` : '';
