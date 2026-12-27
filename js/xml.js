@@ -25,8 +25,8 @@
  * @property {string} text Its own text (concatenated), trimmed.
  */
 
-/** Named entities of XML. */
-const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+/** Named entities of XML (no prototype: `&constructor;` is not one). */
+const ENTITIES = { __proto__: null, amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
 
 /**
  * Replaces entities and character references.
@@ -54,6 +54,25 @@ function attributes(s) {
   let m;
   while ((m = re.exec(s))) out[m[1]] = decode(m[2] ?? m[3]);
   return out;
+}
+
+/**
+ * End of the tag opened at `lt`: the first `>` outside the quotes of its attributes. A quote never
+ * closed (damaged file) is ignored.
+ * @param {string} s
+ * @param {number} lt
+ * @returns {number} Position of the `>`, -1 if there is none.
+ */
+function tagEnd(s, lt) {
+  const re = /[>"']/g;
+  re.lastIndex = lt + 1;
+  let m;
+  while ((m = re.exec(s)) && m[0] !== '>') {
+    const close = s.indexOf(m[0], re.lastIndex);
+    if (close < 0) return s.indexOf('>', lt);
+    re.lastIndex = close + 1;
+  }
+  return m ? m.index : -1;
 }
 
 /**
@@ -95,7 +114,7 @@ export function parseXml(text) {
       const e = bracket >= 0 && bracket < close ? s.indexOf(']>', bracket) + 1 : close;
       i = e <= 0 ? s.length : e + 1;
     } else {
-      const e = s.indexOf('>', lt);
+      const e = tagEnd(s, lt);
       if (e < 0) break;
       const tag = s.slice(lt + 1, e);
       i = e + 1;

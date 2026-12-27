@@ -17,7 +17,7 @@
  *   to a **practice program**, it is linked (a `note` item pointing at the sheet).
  */
 
-import { uid } from './util.js';
+import { uid, oneLine } from './util.js';
 import { normalize } from './search.js';
 import { parseAbc } from './abc.js';
 import { tuneToBlocks } from './abc-staff.js';
@@ -157,7 +157,7 @@ export function sheetsFromMusicXml(text, names) {
  * @returns {SheetImport}
  */
 function sheetsFromTunes(tunes, names) {
-  const book = tunes.length > 1 ? names.book.trim().slice(0, 200) : '';
+  const book = tunes.length > 1 ? oneLine(names.book, 200) : '';
   /** @type {Object.<string, number>} */
   const ignored = {};
   const now = Date.now();
@@ -168,12 +168,13 @@ function sheetsFromTunes(tunes, names) {
     if (!res.blocks.length) return;
     /** @type {SheetInfo} */
     const info = {};
-    if (tune.composer) info.composer = tune.composer.slice(0, 200);
+    const composer = oneLine(tune.composer, 200);
+    if (composer) info.composer = composer;
     if (book) info.book = book;
     if (tune.key) info.key = tune.key;
     sheets.push({
       id: uid(),
-      title: (tune.title || names.untitled).slice(0, 200),
+      title: oneLine(tune.title, 200) || oneLine(names.untitled, 200),
       created: now + k,
       updated: now + k,
       blocks: res.blocks,

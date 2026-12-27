@@ -10,10 +10,13 @@
  * - Pitches become staff positions. Accidentals are written the way Inkline reads them (they hold
  *   until the end of the measure, the key signature applies to every octave), so the sound is
  *   the one of the ABC. A double sharp or flat is spelled on the next letter (F𝄪 → G).
+ * - The staves of a block hold the same measures: when the key, the meter or the clef changes in one
+ *   voice only, the others are cut at the same barline ({@link alignVoices}).
  * - Durations are split into values Inkline can write, joined by ties (5 eighths = a half note
  *   tied to an eighth). Values shorter than a sixteenth become sixteenths.
  * - The barlines of the ABC are kept: a measure that is not exactly full (pickup, free meter) is
- *   closed by an explicit barline, so the measures stay the ones of the file.
+ *   closed by an explicit barline, so the measures stay the ones of the file. A note longer than
+ *   its measure is split at the barline, as everywhere in Inkline.
  *
  * What cannot be kept exactly is counted in the tune's {@link module:abc~AbcIgnored|ignored}
  * list: `meter` (meter Inkline cannot write, shown as 4/4), `range` (notes moved by an octave to
@@ -23,6 +26,7 @@
 import { EPS, snap } from './util.js';
 import { STAFF_TIMES, STEP_MIN, STEP_MAX, mlen } from './model.js';
 import { keyAcc } from './pitch.js';
+import { normalizeStaff } from './measure-fit.js';
 import { sanitizeBlock } from './sanitize.js';
 
 /** Diatonic index (middle C = 0) of the 1st line of each clef: E4 and G2. */
@@ -46,6 +50,9 @@ const VALUES = [
 
 /** Barline strength, to keep the strongest one when two follow each other. */
 const BAR_RANK = { single: 0, double: 1, rep: 2, final: 3 };
+
+/** Longest note or rest, in quarters (64 whole notes): a damaged file may ask for billions. */
+const LONGEST = 256;
 
 /** Default tempo when the ABC gives none. */
 const DEFAULT_TEMPO = 120;
@@ -95,13 +102,13 @@ export function respell(dia, alt) {
 
 /**
  * Splits a duration into values Inkline can write, longest first.
- * @param {number} len In quarter notes.
+ * @param {number} len In quarter notes, cut at {@link LONGEST}.
  * @returns {{values: Array.<WrittenValue>, short: boolean}} `short`: something
  *   shorter than a sixteenth was rounded.
  */
 export function splitDuration(len) {
   const values = [];
-  let rest = snap(len);
+  let rest = snap(Math.min(len, LONGEST));
   let short = false;
   while (rest >= 0.25 - EPS) {
     const v = VALUES.find((x) => x.q <= rest + EPS);
@@ -193,6 +200,7 @@ class StaffBuilder {
   constructor(clef, ks, time, counts) {
     this.clef = clef;
     this.ks = ks;
+    this.time = time;
     this.cap = mlen(time);
     this.counts = counts;
     /** @type {Array.<Object>} */
@@ -320,7 +328,7 @@ class StaffBuilder {
       if (ev.kind === 'bar') this.bar(ev.type);
       else this.sound(ev);
     });
-    return this.items;
+    return normalizeStaff(this.items, this.time).items;
   }
 }
 
@@ -335,6 +343,56 @@ function valueLen(v) {
 }
 
 /**
+ * A measure of a voice, with the key, meter and clef it starts with.
+ * @typedef {Object} VoiceMeasure
+ * @property {module:abc~AbcSegment} seg Segment its first note or rest belongs to.
+ * @property {Array.<module:abc~AbcEvent>} events Its notes and rests, then its barlines.
+ */
+
+/**
+ * Measures of a voice. Barlines that follow each other close the same measure.
+ * @param {module:abc~AbcVoice} voice
+ * @returns {Array.<VoiceMeasure>}
+ */
+function voiceMeasures(voice) {
+  const out = [];
+  let open = false;
+  voice.segments.forEach((seg) =>
+    seg.events.forEach((ev) => {
+      if (ev.kind !== 'bar' && !open) {
+        out.push({ seg, events: [] });
+        open = true;
+      }
+      if (ev.kind === 'bar') open = false;
+      out.at(-1)?.events.push(ev);
+    }),
+  );
+  return out;
+}
+
+/**
+ * Cuts the voices of a tune at the same measures. Each voice has its own segments (a clef may
+ * change on the left hand of a piano only), but stretch `k` of every voice goes to block `k`: when
+ * the voices are not cut alike, each one is cut again wherever any of them changes.
+ * @param {Array.<module:abc~AbcVoice>} voices
+ * @returns {Array.<module:abc~AbcVoice>} The same voices if they are already cut alike.
+ */
+function alignVoices(voices) {
+  const measures = voices.map(voiceMeasures);
+  const cutsOf = (list) => list.flatMap((m, i) => (i && m.seg !== list[i - 1].seg ? [i] : []));
+  const cuts = measures.map(cutsOf);
+  if (cuts.every((c) => c.join() === cuts[0].join())) return voices;
+  const all = [...new Set(cuts.flat())].sort((a, b) => a - b);
+  return voices.map((v, k) => ({
+    ...v,
+    segments: [0, ...all].map((from, i) => {
+      const part = measures[k].slice(from, all[i]);
+      return { ...(part[0] || measures[k].at(-1)).seg, events: part.flatMap((m) => m.events) };
+    }),
+  }));
+}
+
+/**
  * Staff blocks of a tune.
  * @param {module:abc~AbcTune} tune
  * @returns {{blocks: Array.<module:model~StaffBlock>, ignored: module:abc~AbcIgnored}} Blocks
@@ -343,12 +401,13 @@ function valueLen(v) {
 export function tuneToBlocks(tune) {
   const ignored = { ...tune.ignored };
   const clefs = tune.voices.map((v) => clefOf(v, v.segments.find((s) => s.clef)?.clef ?? null));
-  const count = Math.max(...tune.voices.map((v) => v.segments.length));
+  const voices = alignVoices(tune.voices);
+  const count = Math.max(...voices.map((v) => v.segments.length));
   const blocks = [];
   for (let k = 0; k < count; k++) {
     const parts = [];
     let time = '4/4';
-    tune.voices.forEach((v, vi) => {
+    voices.forEach((v, vi) => {
       const seg = v.segments[k];
       if (!seg || !seg.events.some((e) => e.kind !== 'bar')) return;
       const t = timeOf(seg.meter || guessMeter(seg.events));

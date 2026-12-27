@@ -4,6 +4,20 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.40.5] - 2026-12-27
+
+### Fixed
+
+- **Importing scores with several staves**: the staves could drift apart. A clef change on the left hand only moved the rest of that hand to another block, a measure where a staff has nothing was dropped, and a skipped rest (`forward`) was lost. The staves now always hold the same measures.
+- A damaged or hostile ABC or MusicXML file can no longer freeze or stop the import (billions of beats or staves, meter `4/0`, tuplet `(0`, a voice named `constructor`…).
+- MusicXML: attributes holding a `>`, octave 0, and a chord note after a rest are read properly. A chord symbol repeated over one note no longer splits it.
+- ABC: a note of no length (`A0`) passes its chord symbol on to the next note.
+- A note longer than its measure is split at the barline on import, as it was on the first edit.
+
+### Technical
+
+- Axiom tests A14 and A15 (`tests/axioms/imports.test.js`): damaged files, random scores, and the 502 scores of the OpenEWLD corpus when it is there (`node scripts/fetch-corpus.mjs`).
+
 ## [2.40.4] - 2026-12-27
 
 ### Fixed

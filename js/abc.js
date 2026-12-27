@@ -223,7 +223,7 @@ export function readMeter(v) {
   if (s === 'C') return { num: 4, den: 4 };
   if (s === 'C|') return { num: 2, den: 2 };
   const m = /^\(?(\d+)(?:\+(\d+))*\)?\/(\d+)/.exec(s.replace(/\s/g, ''));
-  if (!m) return null;
+  if (!m || !Number(m[3])) return null;
   // "2+2+3/8": the numerator is the sum.
   const num = s
     .replace(/\s/g, '')
@@ -320,7 +320,7 @@ function readHeader(lines, defaults) {
     unit: defaults.unit,
     tempoField: '',
     swing: false,
-    voiceClefs: {},
+    voiceClefs: Object.create(null), // a voice may be named "constructor"
     voiceOrder: [],
     body: lines.length,
   };
@@ -407,7 +407,7 @@ class TuneReader {
     this.h = h;
     this.ignored = ignored;
     /** @type {Object.<string, VoiceState>} */
-    this.states = {};
+    this.states = Object.create(null);
     /** @type {string[]} */
     this.order = [];
     this.meter = h.meter;
@@ -615,7 +615,8 @@ class TuneReader {
 
   /**
    * A tuplet `(3`, `(3:2:3`. Only the triplet `(3` (3 notes in the time of 2) is written as such;
-   * other tuplets keep their timing but are written as plain notes.
+   * other tuplets keep their timing but are written as plain notes. A tuplet of no notes, or in no
+   * time (`(0`, `(3:0`), is ignored.
    * @param {VoiceState} st
    * @param {string} line
    * @param {number} i
@@ -626,6 +627,10 @@ class TuneReader {
     const p = Number(m[1]);
     const q = m[2] ? Number(m[2]) : p === 3 || p === 6 ? 2 : p === 2 || p === 4 || p === 8 ? 3 : 2;
     const r = m[3] ? Number(m[3]) : p;
+    if (!p || !q) {
+      this.skip('tuplets');
+      return i + m[0].length;
+    }
     st.tupLeft = r;
     st.tupScale = q / p;
     st.tupMark = p === 3 && q === 2;
@@ -700,14 +705,16 @@ class TuneReader {
    * Length written after a note or rest (`2`, `/2`, `/`, `3/2`, `//`).
    * @param {string} line
    * @param {number} i
-   * @returns {{mul: number, next: number}} Multiplier of the unit length, position after it.
+   * @returns {{mul: number, next: number}} Multiplier of the unit length (1 if it makes no sense),
+   *   position after it.
    */
   static length(line, i) {
     const m = /^(\d*)(\/*)(\d*)/.exec(line.slice(i));
     const num = m[1] ? Number(m[1]) : 1;
     let den = 1;
     if (m[2]) den = m[3] ? Number(m[3]) * 2 ** (m[2].length - 1) : 2 ** m[2].length;
-    return { mul: den ? num / den : 1, next: i + m[0].length };
+    const mul = num / den;
+    return { mul: Number.isFinite(mul) ? mul : 1, next: i + m[0].length };
   }
 
   /**
@@ -814,6 +821,7 @@ class TuneReader {
     }
     if (!heads.length) return j;
     const { len, tup } = this.duration(st, mul);
+    if (!(len > 0)) return j; // `A0`: what waits for a note goes to the next one
     /** @type {AbcEvent} */
     const ev = { kind: 'note', heads, len };
     if (tup) ev.tup = true;
@@ -833,6 +841,7 @@ class TuneReader {
   rest(st, line, i) {
     const l = TuneReader.length(line, i + 1);
     const { len, tup } = this.duration(st, l.mul);
+    if (!(len > 0)) return l.next;
     /** @type {AbcEvent} */
     const ev = { kind: 'rest', len };
     if (tup) ev.tup = true;
