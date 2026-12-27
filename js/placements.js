@@ -317,6 +317,43 @@ const TRIPLET = Object.fromEntries(
 const TABLES = { 16: () => QUAD, 3: () => TRIPLET, 8: (g) => (g === 3 ? TRIPLE : PAIR) };
 
 /**
+ * Writes one group from its table.
+ * @param {string} key Its positions: `x` played, `.` silent.
+ * @param {string} sub Subdivision ({@link Sub}).
+ * @returns {Array.<module:model~StaffItem>|undefined} Nothing for an empty
+ *   group, or one that no table has.
+ */
+export function placementCell(key, sub) {
+  const write = TABLES[sub](key.length)[key];
+  return write && write.map((it) => ({ ...it }));
+}
+
+/**
+ * Puts the groups of a measure one after another; neighboring empty beats
+ * are merged (see the rules in the module header).
+ * @param {Array.<?Array.<module:model~StaffItem>>} cells One per group, `null` for an empty one.
+ * @param {string} kind Kind of the time signature ({@link Meter}).
+ * @param {function(number): Array.<module:model~StaffItem>} rest Rests of an empty group, from its index.
+ * @returns {Array.<module:model~StaffItem>}
+ */
+export function writeCells(cells, kind, rest) {
+  const merged = kind === 'compound' ? { d: 'h', dot: true, r: true } : { d: 'h', r: true };
+  const anyPair = cells.length === 3; // 3/4, 9/8
+  const items = [];
+  for (let ci = 0; ci < cells.length; ci++) {
+    if (cells[ci]) {
+      items.push(...cells[ci]);
+    } else if (kind !== 'odd' && ci + 1 < cells.length && !cells[ci + 1] && (anyPair || ci % 2 === 0)) {
+      items.push({ ...merged }); // two empty beats merged
+      ci++;
+    } else {
+      items.push(...rest(ci));
+    }
+  }
+  return items;
+}
+
+/**
  * Writes a placement as rhythm line items (see the rules in the module
  * header).
  *
@@ -332,33 +369,17 @@ const TABLES = { 16: () => QUAD, 3: () => TRIPLET, 8: (g) => (g === 3 ? TRIPLE :
  */
 export function placementItems(positions, m = METERS[0], sub = '8') {
   const on = new Set(positions);
-  const table = TABLES[subFor(m, sub)];
-  /** One array of items per group, `null` for an empty group. */
-  const cells = [];
+  const s = subFor(m, sub);
   let off = 0;
-  cellsOf(m, sub).forEach((g) => {
+  const cells = cellsOf(m, s).map((g) => {
     let key = '';
     for (let k = 0; k < g; k++) key += on.has(off + k) ? 'x' : '.';
-    const write = table(g)[key];
-    cells.push(write ? write.map((it) => ({ ...it })) : null);
     off += g;
+    return placementCell(key, s) || null;
   });
-  const dot = m.kind === 'compound';
-  const rest = (g) => (g === 3 ? { d: 'q', dot: true, r: true } : { d: 'q', r: true });
-  const merged = dot ? { d: 'h', dot: true, r: true } : { d: 'h', r: true };
-  const anyPair = cells.length === 3; // 3/4, 9/8
-  const items = [];
-  for (let ci = 0; ci < cells.length; ci++) {
-    if (cells[ci]) {
-      items.push(...cells[ci]);
-    } else if (m.kind !== 'odd' && ci + 1 < cells.length && !cells[ci + 1] && (anyPair || ci % 2 === 0)) {
-      items.push({ ...merged }); // two empty beats merged
-      ci++;
-    } else {
-      items.push(rest(m.groups[ci]));
-    }
-  }
-  return items;
+  return writeCells(cells, m.kind, (ci) => [
+    m.groups[ci] === 3 ? { d: 'q', dot: true, r: true } : { d: 'q', r: true },
+  ]);
 }
 
 /**

@@ -24,7 +24,7 @@ import { M, hooks } from './store.js';
  * @property {{save: string, update: string, saved: string, forget: string, loaded: string}} labels
  *   i18n keys of the button, its states, the remove button and the banner.
  * @property {function(Object)} save Stores settings (preset part).
- * @property {function()} forget Removes them.
+ * @property {function()} [forget] Removes them; absent when they cannot be.
  */
 
 /** @type {Object.<string, function(): ?MetroTarget>} */
@@ -82,9 +82,10 @@ registerMetroTarget('note', () => {
 export function targetHtml() {
   const tg = target();
   if (!tg) return '';
-  const forget = tg.stored
-    ? `<button type="button" class="btn icon-btn" data-m="targetForget" aria-label="${esc(t(tg.labels.forget))}">&#x2715;</button>`
-    : '';
+  const forget =
+    tg.stored && tg.forget
+      ? `<button type="button" class="btn icon-btn" data-m="targetForget" aria-label="${esc(t(tg.labels.forget))}">&#x2715;</button>`
+      : '';
   if (sameAsStored(M.s, tg.stored))
     return `<div class="mnote"><span class="mnote-ok">&#10003; ${esc(t(tg.labels.saved))}</span>${forget}</div>`;
   return `<div class="mnote"><button type="button" class="btn" data-m="targetSave">${esc(t(tg.stored ? tg.labels.update : tg.labels.save))}</button>${forget}</div>`;

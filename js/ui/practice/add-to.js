@@ -13,6 +13,9 @@
  * - Into a **program**: a new "exercise" item holding the copy (frozen: the
  *   same chart at every session).
  *
+ * A grouping of the metronome (2.46) goes into a program only: a `grouping` item, with all the
+ * metronome settings.
+ *
  * A sheet of the library (2.37) goes the same way, with two differences: into a note, its title
  * and all its blocks are copied ({@link module:sheets.sheetCopy|sheetCopy}); into a program, the
  * item is a link to the sheet (a `note` item), so it stays up to date.
@@ -34,6 +37,7 @@ import { sheetCopy } from '../../sheets.js';
  * @typedef {Object} AddPayload
  * @property {module:model~StaffBlock|module:model~GridBlock} [block] The rhythm line or the chart (copied).
  * @property {module:model~Note} [sheet] A sheet of the library (2.37).
+ * @property {Object} [metro] A grouping: metronome settings (2.46). Programs only.
  * @property {string} title Its name ("Exercise 482 · 7/8", the sheet's title).
  */
 
@@ -79,6 +83,7 @@ function addToNote(n, what) {
 function addToProgram(p, what) {
   let it;
   if (what.sheet) it = newItem({ kind: 'note', note: what.sheet.id });
+  else if (what.metro) it = newItem({ kind: 'grouping', metro: what.metro });
   else {
     const field = what.block.type === 'grid' ? 'grid' : 'staff';
     it = newItem({ kind: 'exercise', [field]: what.block, title: what.title });
@@ -92,9 +97,10 @@ function addToProgram(p, what) {
 /**
  * Content of the sheet.
  * @param {string} q Search text.
+ * @param {boolean} notes Notes are offered too, not only programs.
  * @returns {string}
  */
-function body(q) {
+function body(q, notes) {
   const programs = sortedPrograms(state.programs, state.sessions);
   const progRows = programs
     .map(
@@ -102,9 +108,11 @@ function body(q) {
         `<button type="button" class="opt-row" data-a="program" data-id="${esc(p.id)}"><span>${esc(p.name || t('practice.unnamed'))}<small>${esc(t('practice.itemsN', { n: p.items.length }))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>`,
     )
     .join('');
+  const toProgram = `<h3 class="eyebrow">${esc(t('practice.toProgram'))}</h3>
+  <div class="opt-group">${progRows}<button type="button" class="opt-row" data-a="newProgram"><span>${esc(t('practice.newProgram'))}</span><span class="opt-chev" aria-hidden="true">+</span></button></div>`;
+  if (!notes) return toProgram;
   return `<div class="opt-group"><button type="button" class="opt-row" data-a="newNote"><span>${esc(t('practice.newNote'))}</span><span class="opt-chev" aria-hidden="true">+</span></button></div>
-  <h3 class="eyebrow">${esc(t('practice.toProgram'))}</h3>
-  <div class="opt-group">${progRows}<button type="button" class="opt-row" data-a="newProgram"><span>${esc(t('practice.newProgram'))}</span><span class="opt-chev" aria-hidden="true">+</span></button></div>
+  ${toProgram}
   <h3 class="eyebrow">${esc(t('practice.toNote'))}</h3>
   <input type="search" class="psheet-search" data-q placeholder="${esc(t('practice.searchNote'))}" value="${esc(q)}" autocomplete="off" aria-label="${esc(t('practice.searchNote'))}">
   <div class="opt-group" data-notes>${noteRows(q, 5)}</div>`;
@@ -115,7 +123,7 @@ function body(q) {
  * @param {AddPayload} what
  */
 export function openAddTo(what) {
-  const sheet = openSheet(t('practice.addTo'), body(''), (el, d) => {
+  const sheet = openSheet(t('practice.addTo'), body('', !what.metro), (el, d) => {
     if (d.a === 'newNote') {
       const n = newNote();
       n.title = what.title;
@@ -137,6 +145,7 @@ export function openAddTo(what) {
     }
   });
   const search = /** @type {HTMLInputElement} */ (sheet.el.querySelector('[data-q]'));
+  if (!search) return;
   search.addEventListener('input', () => {
     sheet.el.querySelector('[data-notes]').innerHTML = noteRows(search.value, 5);
   });

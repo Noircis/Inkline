@@ -35,11 +35,20 @@ import {
   toggleMetro,
   nudgeMetro,
   openMetro,
+  showGrouping,
+  hideGrouping,
   setMiniAllowed,
   onMetroChange,
 } from '../metronome/index.js';
 import { unitGlyph, meterLabel } from '../../metronome.js';
-import { newSession, recordVisit, worthKeeping, sessionSeconds, clock } from '../../practice.js';
+import {
+  newSession,
+  recordVisit,
+  worthKeeping,
+  sessionSeconds,
+  clock,
+  groupingPart,
+} from '../../practice.js';
 import {
   programById,
   saveProgram,
@@ -103,6 +112,7 @@ function enter(i) {
   const it = current();
   const part = it.metro || (noteOf(it) && noteOf(it).metro);
   if (part) applyMetro(part);
+  hideGrouping();
 }
 
 /**
@@ -257,6 +267,8 @@ function paintClock() {
 function paintMetro() {
   const box = app.querySelector('#sMetro');
   if (!box || !run || run.finished) return;
+  const view = /** @type {HTMLElement} */ (app.querySelector('#sGrouping'));
+  if (view) showGrouping(view);
   const { settings: m, running } = metroNow();
   box.innerHTML = `<button type="button" class="btn s-mopen" data-s="open" aria-label="${esc(t('metro.title'))}"><span><span class="mus">${esc(unitGlyph(m))}</span>${m.tempo}</span><small>${esc(meterLabel(m))}</small></button><button type="button" class="btn" data-s="minus" aria-label="${esc(t('metro.stepN', { n: '-1' }))}">&minus;</button><button type="button" class="btn" data-s="plus" aria-label="${esc(t('metro.stepN', { n: '+1' }))}">+</button><button type="button" class="playbtn round${running ? ' on' : ''}" data-s="toggle" aria-label="${esc(running ? t('metro.stop') : t('metro.start'))}">${running ? '&#9632;' : '&#9654;'}</button>`;
 }
@@ -322,6 +334,7 @@ function leaveSession() {
   if (!run) return;
   leaveItem();
   audio.stop();
+  hideGrouping();
   run = null;
   clearInterval(tick);
   if (unlisten) unlisten();
@@ -379,6 +392,7 @@ document.addEventListener('visibilitychange', () => {
 registerMetroTarget('session', () => {
   const it = current();
   if (!it) return null;
+  const own = it.kind === 'grouping';
   return {
     stored: it.metro || null,
     visit: run.visit,
@@ -391,13 +405,16 @@ registerMetroTarget('session', () => {
       loaded: 'practice.metroLoaded',
     },
     save: (part) => {
-      it.metro = part;
+      it.metro = own ? groupingPart(part) : part;
       saveProgram(run.prog);
     },
-    forget: () => {
-      delete it.metro;
-      saveProgram(run.prog);
-    },
+    // A grouping is its settings: they cannot be removed.
+    forget: own
+      ? undefined
+      : () => {
+          delete it.metro;
+          saveProgram(run.prog);
+        },
   };
 });
 

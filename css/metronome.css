@@ -375,7 +375,8 @@
 .sh {
   fill: transparent;
 }
-#mSpiral {
+#mSpiral,
+.gsp {
   pointer-events: none;
 }
 .gt {
@@ -416,8 +417,64 @@
   fill: var(--muted);
 }
 
+/* The grouping written as a rhythm (2.46), or the spiral */
+.seg.gviews {
+  grid-template-columns: 1fr 1fr;
+}
+.seg button:disabled {
+  opacity: 0.45;
+}
+.metro-stage > .mwritten {
+  flex: 1 1 0;
+  min-height: 220px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.gscore {
+  flex: 1 1 auto;
+  width: 100%;
+  min-height: 96px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.mwritten .gscore {
+  flex-basis: 0;
+  padding: 4px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.metro-main .gscore svg:not(.dial),
+.gscore svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.gacc {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.4;
+}
+.gsee.col {
+  flex-direction: column;
+  align-items: stretch;
+}
+.gsee .gscore {
+  max-height: 210px;
+}
+.mkeep {
+  margin: 0;
+  padding: 8px 12px;
+  border-radius: var(--r);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: var(--t-s);
+  font-weight: 600;
+}
+
 /* What is going on: a practice tool, a list, the settings of a note */
-.metro-stage > :not(.mdial) {
+.metro-stage > :not(.mdial, .mwritten) {
   flex: none;
 }
 .mctx {

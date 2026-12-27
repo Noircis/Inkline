@@ -42,9 +42,9 @@ import {
   groupChoices,
   groupHeads,
   grouped,
+  groupingBlock,
   groupingCycle,
   groupingSwings,
-  heardLevels,
   meterLabel,
   polyRatio,
   pulseLevels,
@@ -58,8 +58,8 @@ import {
 } from '../../metronome.js';
 import { esc } from '../../util.js';
 import { CROSS, PENCIL } from '../icons.js';
-import { valueGlyph } from './grouping.js';
-import { activeTools, dockHtml, wideHtml } from './pages.js';
+import { scoreHtml, showsWritten, valueGlyph, viewChoice } from './grouping.js';
+import { activeTools, dockHtml, keptHtml, lightsHtml, tempoHtml, wideHtml } from './pages.js';
 import { M, SUB_KEYS, TOOLS, isWide } from './store.js';
 
 // ---------- Frame ----------
@@ -80,31 +80,16 @@ export function pageHtml(page, body) {
       : `<button type="button" class="btn ghost icon-btn" data-m="back" aria-label="${esc(t('metro.close'))}">${CROSS}</button>`;
   const panel = `<div class="mpanel">
 <header class="metro-head"><h2>${esc(t('metro.page.' + (tool ? 'work' : page)))}</h2><span class="grow"></span>${close}</header>
-<div class="mscroll">${tool ? toolTabs(page) : ''}
+<div class="mscroll">${keptHtml()}${tool ? toolTabs(page) : ''}
 ${body}</div>
 </div>`;
   if (isWide()) return wideHtml(panel);
   return `<div class="metro-main sub">
 <div class="mtop">${page === 'meter' ? pulsesHtml(true) : lightsHtml()}
-<div class="mtempo" id="mTempo" role="button" tabindex="0" aria-label="${esc(t('metro.tempoZone'))}"><span class="mglyph">${unitGlyph(M.s)}</span><span id="mTempoVal">${M.s.tempo}</span></div></div>
+${tempoHtml()}</div>
 ${panel}
 ${dockHtml()}
 </div>`;
-}
-
-/**
- * The beats as lights only.
- * @returns {string}
- */
-function lightsHtml() {
-  const heads = grouped(M.s.den) ? groupHeads(M.s.groups) : [];
-  const html = heardLevels(M.s)
-    .map(
-      (v, i) =>
-        `<span class="mlight${v ? '' : ' off'}${i && heads.includes(i) ? ' head' : ''}" style="--lv:${v / LEVEL_MAX}"><span class="fill"></span></span>`,
-    )
-    .join('');
-  return `<div class="mlights" id="mBeats" aria-hidden="true">${html}</div>`;
 }
 
 /**
@@ -584,8 +569,17 @@ function groupingBody() {
         esc(t('metro.groupBarsRange', { n: GROUP_BARS_MAX })),
       )
     : '';
+  const written = showsWritten();
+  // On a wide screen, the dial or the rhythm is already on the left.
+  const see = isWide() ? '' : written ? scoreHtml() : wheelSvg(M.s);
+  const view = isWide() ? '' : block(t('metro.groupView'), viewChoice());
+  const unwritten = groupingBlock(M.s) ? '' : `<small>${esc(t('metro.groupNoWriting'))}</small>`;
+  const add = M.keeper
+    ? ''
+    : `<button type="button" class="btn wide" data-m="toProgram">+ ${esc(t('metro.toProgram'))}</button>`;
   return `<div class="mcard">${field(t('metro.page.grouping'), switchHtml('groupingOn', g.on), t('metro.groupHint'))}
-<div class="gsee">${isWide() ? '' : wheelSvg(M.s)}<p><b>${esc(t('metro.groupOf', { a: played, n: g.n }))} · ${esc(t('metro.groupVals.' + g.value))}</b><small>${esc(t('metro.groupCycle', { bars: cycle }))}</small></p></div></div>
+${view}
+<div class="gsee${written ? ' col' : ''}">${see}<p><b>${esc(t('metro.groupOf', { a: played, n: g.n }))} · ${esc(t('metro.groupVals.' + g.value))}</b><small>${esc(t('metro.groupCycle', { bars: cycle }))}</small>${unwritten}</p></div></div>
 <div class="mcard">${block(t('metro.groupValue'), `<div class="mchips gvals" role="radiogroup">${values}</div>`, esc(t('metro.groupVals.' + g.value)))}
 ${block(
   t('metro.groupSize'),
@@ -615,6 +609,7 @@ ${block(
 ${groupingSwings(M.s) ? swingBlock() : ''}
 ${field(t('metro.polySound'), menu('grouping.sound', SOUNDS.slice(), g.sound, sound))}
 ${field(t('metro.groupBeats'), switchHtml('grouping.pulses', g.pulses))}</div>
+${add}
 <p class="mhint">${esc(t('metro.groupNote'))}</p>`;
 }
 

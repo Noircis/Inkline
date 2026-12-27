@@ -38,6 +38,8 @@ import { setMeta } from '../../storage.js';
 import { uid } from '../../util.js';
 import { confirmTap } from '../common.js';
 import { closeOverlay } from '../nav.js';
+import { openAddTo } from '../practice/add-to.js';
+import { groupingName } from '../practice/shared.js';
 import { syncWake } from './display.js';
 import { editableLevels, swingLabel } from './panels.js';
 import { replace, save, savePresets, scheduleConfigure, setTempo, update } from './settings.js';
@@ -162,6 +164,8 @@ export function onClick(e) {
   if (d.mbar !== undefined || d.msubbar !== undefined || d.mpolybar !== undefined)
     return e.detail === 0 && selectBar(el);
   if (d.gnote) return replace(toggleGroupNote(M.s, Number(d.gnote)));
+  if (d.gview) return update({ written: d.gview === 'rhythm' });
+  if (d.m === 'toProgram') return openAddTo({ metro: presetPart(M.s), title: groupingName(M.s) });
   if (d.gbars) return setGroupBars(M.s.grouping.bars + Number(d.gbars));
   if (d.m === 'close' || d.m === 'back') return closeOverlay();
   if (d.m === 'open') return openSheet();

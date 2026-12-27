@@ -87,11 +87,23 @@ export function blockName(b) {
 export function itemLabel(it) {
   if (it.kind === 'text') return it.text;
   if (it.kind === 'exercise') return it.title || t('practice.exercise');
+  if (it.kind === 'grouping') return groupingName(it.metro);
   const n = noteOf(it);
   if (!n) return t('practice.missingNote');
   if (it.kind === 'note') return noteTitle(n);
   const b = blockOf(it);
   return b ? `${noteTitle(n)} · ${blockName(b)}` : t('practice.missingBlock');
+}
+
+/**
+ * Name of a grouping: "Grouping 3/5 · Eighth notes" (2.46).
+ * @param {Object} metro Metronome settings that hold it.
+ * @returns {string}
+ */
+export function groupingName(metro) {
+  const { heard, n, value } = metro.grouping;
+  const a = heard.filter(Boolean).length;
+  return `${t('metro.groupShort', { a, n })} · ${t('metro.groupVals.' + value)}`;
 }
 
 /**
@@ -195,7 +207,8 @@ export function minutesLabel(seconds) {
  * @param {string} title
  * @param {string} body HTML of the content.
  * @param {function(HTMLElement, Object): void} onClick `(element, dataset)`.
- * @returns {{el: HTMLElement, close: function()}} `close` goes through history.
+ * @returns {{el: HTMLElement, close: function(function()=)}} `close` goes through history; its
+ *   function runs once closed (to open something else).
  */
 export function openSheet(title, body, onClick) {
   const back = document.createElement('div');
@@ -205,12 +218,16 @@ export function openSheet(title, body, onClick) {
     <div class="psheet-body">${body}</div></div>`;
   document.body.appendChild(back);
   let open = true;
+  let next = null;
   openOverlay(() => {
     open = false;
     back.remove();
+    if (next) setTimeout(next); // after the history event is handled
   });
-  const close = () => {
-    if (open) closeOverlay();
+  const close = (then = null) => {
+    if (!open) return;
+    next = then;
+    closeOverlay();
   };
   back.addEventListener('click', (e) => {
     if (e.target === back) return close();

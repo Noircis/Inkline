@@ -4,6 +4,17 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.46.0] - 2026-12-27
+
+### Added
+
+- **Grouping written as a rhythm**: choose Spiral or Written as a rhythm above the dial. The whole phrase is written with the simplified rules of the placements exercises (each beat on its own, no ties), an accent under the first note of each group. The note played lights up, and the lines follow. Triplets are written over quarter-note beats only; elsewhere the spiral stays.
+- **Grouping in a practice program**: "+ Add", then "A grouping". It is set in the metronome, and every change is kept in the program. A session brings back all its settings (tempo, time signature, group, bars, sounds) and shows the spiral or the rhythm. The Grouping page of the metronome can also add the current one to a program.
+
+### Changed
+
+- **The spiral moves on with every beat**, not only on beat 1: what was just played leaves, the next bar takes its place outside. There is always a whole bar to read ahead.
+
 ## [2.45.0] - 2026-12-27
 
 ### Added

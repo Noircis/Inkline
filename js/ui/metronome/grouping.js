@@ -2,14 +2,27 @@
  * @module ui/metronome/grouping
  * @description
  * Pieces of the grouping (2.45) shown in several places: its values as notes,
- * how far the phrase is, the notes of the bar in the mini-bar, and their
- * lights, on the audio clock.
+ * how far the phrase is, the notes of the bar in the mini-bar, the phrase
+ * written as a rhythm (2.46), and their lights, on the audio clock.
  * Part of {@link module:ui/metronome|ui/metronome}.
  */
 
 import { t } from '../../i18n.js';
-import { groupingBars, groupingNoteAt, groupingNotes, pulseSeconds, spiralSvg } from '../../metronome.js';
-import { M, mini, sheet } from './store.js';
+import { esc } from '../../util.js';
+import { geom } from '../../layout.js';
+import { staffSvg } from '../../render-staff.js';
+import {
+  groupingBars,
+  groupingBlock,
+  groupingNoteAt,
+  groupingNotes,
+  pulseSeconds,
+  spiralSvg,
+  wheelSvg,
+  writtenAt,
+} from '../../metronome.js';
+import { staffFormat, staffWidth } from '../staff-size.js';
+import { M, mini, sheet, views } from './store.js';
 
 /** Flags of a single note, or beams of a triplet. */
 const FLAGS = { e: 1, et: 1, s: 2, st: 2 };
@@ -73,64 +86,156 @@ export function stripHtml(bar) {
     .join('');
 }
 
+// ---------- Written as a rhythm (2.46) ----------
+
+/**
+ * Is the grouping shown written? Chosen, and possible ({@link module:metronome/written|written}).
+ * @returns {boolean}
+ */
+export const showsWritten = () => M.s.written && !!groupingBlock(M.s);
+
+/**
+ * Choice between the spiral and the rhythm.
+ * @returns {string}
+ */
+export function viewChoice() {
+  const on = showsWritten();
+  const can = !!groupingBlock(M.s);
+  const tab = (v, label, off) =>
+    `<button type="button" role="radio" data-gview="${v}" aria-checked="${(v === 'rhythm') === on}"${off ? ' disabled' : ''}>${esc(label)}</button>`;
+  return `<div class="seg gviews" role="radiogroup" aria-label="${esc(t('metro.groupView'))}">${tab('wheel', t('metro.groupWheel'), false)}${tab('rhythm', t('metro.groupWritten'), !can)}</div>`;
+}
+
+/** Box of the written phrase: drawn by {@link paintGrouping}, once its width is known. */
+export const scoreHtml = () =>
+  `<div class="gscore" tabindex="0" role="group" aria-label="${esc(t('metro.groupWritten'))}"></div>`;
+
+/**
+ * The grouping, for a screen of its own: the choice, then the spiral or the rhythm.
+ * @returns {string}
+ */
+export function groupingViewHtml() {
+  return `${viewChoice()}${showsWritten() ? scoreHtml() : wheelSvg(M.s)}<p class="gphrase mhint">${esc(phraseText(0))}</p>`;
+}
+
+/**
+ * Where the items of each written phrase are, and the item lit last.
+ * @type {WeakMap.<Element, {places: Array.<module:metronome/written~WrittenPlace>, lines: Array.<number>, height: number, lit: number}>}
+ */
+const scores = new WeakMap();
+
+/**
+ * Draws the phrase in its box. The first note of each group has an accent
+ * under it: the groups show over the barlines.
+ * @param {HTMLElement} el
+ */
+function drawScore(el) {
+  const w = groupingBlock(M.s);
+  if (!w || !el.clientWidth) return;
+  const { svg, L } = staffSvg(w.block, staffWidth(el), { fmt: staffFormat() });
+  const { pos } = L.parts[0];
+  const marks = w.places
+    .map((p, i) => {
+      if (!p.first) return '';
+      const y = geom(L, pos[i].sys).line + 20;
+      return `<path class="gacc" d="M${pos[i].x - 5} ${y - 3.5}l10 3.5-10 3.5"/>`;
+    })
+    .join('');
+  el.innerHTML = svg.replace('</svg>', `${marks}</svg>`);
+  scores.set(el, { places: w.places, lines: pos.map((p) => p.sys), height: L.SH, lit: -1 });
+}
+
+/**
+ * Lights the item being played, and brings its line into view.
+ * @param {HTMLElement} el
+ * @param {?{bar: number, f: number}} at
+ */
+function paintScore(el, at) {
+  if (!scores.has(el)) drawScore(el);
+  const sc = scores.get(el);
+  if (!sc) return;
+  const i = at ? writtenAt(M.s, sc.places, at.bar, at.f) : -1;
+  if (i === sc.lit) return;
+  const items = el.querySelectorAll('g.it');
+  if (items[sc.lit]) items[sc.lit].classList.remove('play');
+  if (items[i]) items[i].classList.add('play');
+  const line = sc.lines[Math.max(0, i)];
+  if (i >= 0 && line !== sc.lines[sc.lit]) {
+    // One line above stays, to see where one comes from.
+    const svg = el.querySelector('svg');
+    const scale = svg.getBoundingClientRect().height / svg.viewBox.baseVal.height;
+    el.scrollTo({ top: Math.max(0, line - 1) * sc.height * scale, behavior: 'smooth' });
+  }
+  sc.lit = i;
+}
+
+// ---------- Lights ----------
+
 /**
  * Bar of the phrase and note under way, on the audio clock.
  * @param {?{beat: number, phrase: number, into: number, tempo: number}} p
- * @returns {?{bar: number, k: number}} `null` without grouping, or when nothing sounds.
+ * @returns {?{bar: number, beat: number, f: number, k: number}} `f`: place in the bar (0 to 1).
+ *   `null` without grouping, or when nothing sounds.
  */
 export function noteOf(p) {
   if (!p || !M.s.grouping.on) return null;
   const bar = p.phrase % groupingBars(M.s);
   const beat = p.beat + Math.min(0.999999, Math.max(0, p.into / pulseSeconds(M.s, p.tempo)));
-  return { bar, k: groupingNoteAt(M.s, bar, Math.min(0.999999, beat / M.s.num)) };
+  const f = Math.min(0.999999, beat / M.s.num);
+  return { bar, beat: p.beat, f, k: groupingNoteAt(M.s, bar, f) };
+}
+
+/** What each drawing shows: the bar, and for a spiral the beat it starts at. A redraw starts from bar 0. */
+const drawnAt = new WeakMap();
+
+/**
+ * Draws a spiral or the notes of a bar again where they show another place.
+ * @param {Element} el
+ * @param {string} place
+ * @param {function(): string} html
+ */
+function redraw(el, place, html) {
+  if ((drawnAt.get(el) || '0') === place) return;
+  el.innerHTML = html();
+  drawnAt.set(el, place);
 }
 
 /**
- * Bar drawn last in the sheet and in the mini-bar. A redraw starts from bar 0.
- */
-const drawnBar = new WeakMap();
-
-/**
- * Draws the bar being played where it is not drawn yet.
- * @param {string} sel The element drawn.
- * @param {HTMLElement} root
- * @param {number} bar
- * @param {function(number): string} html
- * @returns {?Element}
- */
-function drawBar(sel, root, bar, html) {
-  const el = root.querySelector(sel);
-  if (el && (drawnBar.get(el) || 0) !== bar) {
-    el.innerHTML = html(bar);
-    drawnBar.set(el, bar);
-  }
-  return el;
-}
-
-/**
- * Lights the note under way on the spiral and in the mini-bar, and shows the
- * bar of the phrase.
+ * Lights the note under way on the spiral, in the rhythm and in the mini-bar,
+ * and shows the bar of the phrase.
  * @param {?{beat: number, phrase: number, into: number, tempo: number, silent: boolean}} p
  */
 export function paintGrouping(p) {
-  if (!M.s.grouping.on) return;
   const at = noteOf(p);
   const bar = at ? at.bar : 0;
-  for (const el of [
-    drawBar('#mSpiral', sheet, bar, (b) => spiralSvg(M.s, b)),
-    drawBar('#mmGroup', mini, bar, stripHtml),
-  ]) {
-    if (!el) continue;
+  const beat = at ? at.beat : 0;
+  const silent = !!p && p.silent;
+  const light = (el) => {
     el.querySelectorAll('[data-gk]').forEach((x) =>
       x.classList.toggle('on', !!at && /** @type {HTMLElement} */ (x).dataset.gk === String(at.k)),
     );
-    el.classList.toggle('silent-bar', !!p && p.silent);
-  }
+    el.classList.toggle('silent-bar', silent);
+  };
   const total = groupingBars(M.s);
-  const text = sheet.querySelector('#mPhraseText');
-  if (text) text.textContent = phraseText(bar);
-  const wheel = sheet.querySelector('#mWheelBar');
-  if (wheel) wheel.textContent = `${bar + 1}/${total}`;
+  for (const root of [sheet, ...views]) {
+    root.querySelectorAll('.gsp').forEach((el) => {
+      // On every beat, the spiral moves on: what was played leaves it.
+      redraw(el, bar || beat ? `${bar}.${beat}` : '0', () => spiralSvg(M.s, bar, beat / M.s.num));
+      light(el);
+    });
+    root.querySelectorAll('.gscore').forEach((el) => {
+      paintScore(/** @type {HTMLElement} */ (el), at);
+      el.classList.toggle('silent-bar', silent);
+    });
+    root.querySelectorAll('.gphrase').forEach((el) => (el.textContent = phraseText(bar)));
+    root.querySelectorAll('.gbar').forEach((el) => (el.textContent = `${bar + 1}/${total}`));
+  }
+  if (!M.s.grouping.on) return;
+  const strip = mini.querySelector('#mmGroup');
+  if (strip) {
+    redraw(strip, String(bar), () => stripHtml(bar));
+    light(strip);
+  }
   sheet.querySelectorAll('#mPhrase i').forEach((x, i) => x.classList.toggle('done', !!at && i <= bar));
   const fill = /** @type {HTMLElement} */ (sheet.querySelector('#mPhraseFill'));
   if (fill) fill.style.width = at ? `${Math.round((100 * (bar + 1)) / total)}%` : '0';

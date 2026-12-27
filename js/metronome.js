@@ -72,6 +72,7 @@
  * - {@link module:metronome/meter|meter}: time signature, groups, levels, labels;
  * - {@link module:metronome/plan|plan}: clicks of a bar, silences, ramp, polyrhythm, cycles;
  * - {@link module:metronome/grouping|grouping}: groups of notes over the barlines;
+ * - {@link module:metronome/written|written}: the same, written as a rhythm;
  * - {@link module:metronome/settings|settings}: defaults, validation, presets, blocks;
  * - {@link module:metronome/dial|dial}, {@link module:metronome/spiral|spiral}: drawings.
  */
@@ -96,6 +97,7 @@
  * @property {module:metronome/plan~RampSettings} ramp Tempo ramp (2.14).
  * @property {module:metronome/plan~PolySettings} poly Polyrhythm (2.15).
  * @property {module:metronome/grouping~GroupingSettings} grouping Grouping (2.45).
+ * @property {boolean} written Show the grouping written as a rhythm, not as a spiral (2.46).
  * @property {boolean} vibrate Vibrate on each audible pulse.
  * @property {boolean} flash Full-screen flash on each audible pulse.
  * @property {boolean} wake Keep the screen on while playing.
@@ -115,3 +117,4 @@ export * from './metronome/grouping.js';
 export * from './metronome/settings.js';
 export * from './metronome/dial.js';
 export * from './metronome/spiral.js';
+export * from './metronome/written.js';

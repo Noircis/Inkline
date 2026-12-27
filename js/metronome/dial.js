@@ -201,7 +201,8 @@ export function neighbours(tempo) {
 }
 
 /**
- * The dial without anything to touch, on the page of the grouping: the beats,
+ * The dial without anything to touch, on the page of the grouping and in a
+ * practice session: the beats,
  * the spiral, the bar of the phrase in the middle.
  * @param {module:metronome~MetroSettings} settings
  * @returns {string} SVG.
@@ -214,7 +215,7 @@ export function wheelSvg(settings) {
       return `<g class="sg${v > 0 ? '' : ' off'}"><path class="sb" d="${arc(r0, R1, a0, a1)}"/><path class="sf" d="${pulseFill(s, i, v)}"/></g>`;
     })
     .join('');
-  return `<svg class="dial gwheel" viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">${pulses}<g id="mSpiral">${spiralSvg(s, 0)}</g><text class="big" id="mWheelBar" x="${C}" y="196">1/${groupingBars(s)}</text></svg>`;
+  return `<svg class="dial gwheel" viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true">${pulses}<g class="gsp">${spiralSvg(s, 0)}</g><text class="big gbar" x="${C}" y="196">1/${groupingBars(s)}</text></svg>`;
 }
 
 /**
@@ -232,6 +233,6 @@ export function dialSvg(s, labels) {
   const around = on
     ? ''
     : `<text class="nb" id="mUp" x="${C}" y="124">${near.up}</text><text class="nb" id="mDown" x="${C}" y="258">${near.down}</text><path class="cv" d="M171 95l9-8 9 8M171 270l9 8 9-8"/>`;
-  const spiral = on ? `<g id="mSpiral" aria-hidden="true">${spiralSvg(s, 0)}</g>` : '';
+  const spiral = on ? `<g id="mSpiral" class="gsp" aria-hidden="true">${spiralSvg(s, 0)}</g>` : '';
   return `<svg class="dial${s.num > 16 ? ' dense' : ''}${on ? ' spiral' : ''}" viewBox="0 0 ${SIZE} ${SIZE}"><g id="mBeats">${pulses}${clicksHtml(s, levels)}</g>${hitsHtml(s, labels.poly)}${spiral}<g id="mTempo" role="button" tabindex="0" aria-label="${esc(labels.zone)}"><circle class="tz" cx="${C}" cy="${C}" r="${on ? R0_TOUCH - 1 : 106}"/>${around}<text class="big" x="${C}" y="${on ? 206 : 211}"><tspan class="un">${unitGlyph(s)}</tspan><tspan id="mTempoVal">${s.tempo}</tspan></text></g></svg>`;
 }

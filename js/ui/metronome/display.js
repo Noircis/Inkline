@@ -21,7 +21,7 @@ import { esc } from '../../util.js';
 import { noteOf, paintGrouping, stripHtml } from './grouping.js';
 import { paintTempo } from './settings.js';
 import { CHEVRON_UP, STOP } from '../icons.js';
-import { M, flashEl, mini, sheet } from './store.js';
+import { M, flashEl, mini, sheet, views } from './store.js';
 
 /**
  * Content of the mini-bar: the beats across the whole width, then the tempo
@@ -69,7 +69,7 @@ export function paintLights(p) {
   const silent = !!p && p.silent;
   for (const [box, sel] of [
     [sheet.querySelector('#mBeats'), '[data-mbar], .mlight'],
-    [sheet.querySelector('.gwheel'), '.sg'],
+    ...[sheet, ...views].map((x) => [x.querySelector('.gwheel'), '.sg']),
     [mini.querySelector('#mmBeats'), '.mm-dot'],
   ]) {
     if (!box) continue;

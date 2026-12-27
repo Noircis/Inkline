@@ -11,7 +11,9 @@
  *
  * A duration is optional: without one, the session shows a quiet stopwatch.
  * The metronome of an item is saved from the metronome itself, during a
- * session ("Save for this item"); here it can only be removed.
+ * session ("Save for this item"); here it can only be removed. A grouping
+ * (2.46) is its metronome settings: adding one opens the metronome on its
+ * page, and what is set there is kept in the item as it changes.
  */
 
 import { t } from '../../i18n.js';
@@ -22,11 +24,13 @@ import { registerScreen, backToList } from '../nav.js';
 import { hideAllPalettes } from '../blocks.js';
 import { confirmTap } from '../common.js';
 import { header } from '../drill-kit.js';
+import { editGrouping } from '../metronome/index.js';
 import { meterLabel, sanitizeMetro, unitGlyph } from '../../metronome.js';
 import {
   newItem,
   moveItem,
   duplicateProgram,
+  groupingPart,
   DURATIONS,
   ITEMS_MAX,
   ITEM_TEXT_MAX,
@@ -188,6 +192,7 @@ function openAdd() {
     <button type="button" class="opt-row" data-a="text"><span>${esc(t('practice.addText'))}<small>${esc(t('practice.addTextHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
     <button type="button" class="opt-row" data-a="pickNote"><span>${esc(t('practice.addNote'))}<small>${esc(t('practice.addNoteHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
     <button type="button" class="opt-row" data-a="pickBlock"><span>${esc(t('practice.addBlock'))}<small>${esc(t('practice.addBlockHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
+    <button type="button" class="opt-row" data-a="grouping"><span>${esc(t('practice.addGrouping'))}<small>${esc(t('practice.addGroupingHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
   </div>
   <p class="psheet-hint">${esc(t('practice.addExerciseHint'))}</p>`;
   /** What the note list is for. */
@@ -220,6 +225,8 @@ function openAdd() {
             `<button type="button" class="opt-row" data-a="block" data-note="${esc(n.id)}" data-id="${esc(b.id)}"><span>${esc(blockName(b))}</span><span class="opt-chev" aria-hidden="true">+</span></button>`,
         )
         .join('')}</div>`;
+    } else if (d.a === 'grouping') {
+      sheet.close(() => setGrouping(null));
     } else if (d.a === 'block') {
       if (add({ kind: 'block', note: d.note, block: d.id })) sheet.close();
     }
@@ -240,6 +247,24 @@ function add(fields) {
   return true;
 }
 
+/**
+ * Sets a grouping in the metronome, kept in its item as it changes.
+ * @param {?module:practice~PracticeItem} it `null`: a new one, at the end of the program.
+ */
+function setGrouping(it) {
+  const p = prog;
+  editGrouping(
+    it && it.metro,
+    p.name || t('practice.unnamed'),
+    (metro) => {
+      if (it) it.metro = groupingPart(metro);
+      else p.items.push((it = newItem({ kind: 'grouping', metro })));
+      saveProgram(p);
+    },
+    () => state.view.name === 'program' && refresh(),
+  );
+}
+
 // ---------- One item ----------
 
 /**
@@ -258,7 +283,7 @@ function openItem(id) {
     )
     .join('');
   const metro = it.metro
-    ? `<div class="pmetro"><span>${esc(metroSummary(it.metro))}</span><button type="button" class="btn ghost" data-a="metroOff">${esc(t('practice.metroOff'))}</button></div>`
+    ? `<div class="pmetro"><span>${esc(metroSummary(it.metro))}</span>${it.kind === 'grouping' ? `<button type="button" class="btn" data-a="grouping">${esc(t('practice.groupingSet'))}</button>` : `<button type="button" class="btn ghost" data-a="metroOff">${esc(t('practice.metroOff'))}</button>`}</div>`
     : `<p class="psheet-hint">${esc(t('practice.metroHint'))}</p>`;
   const text =
     it.kind === 'text'
@@ -284,6 +309,8 @@ function openItem(id) {
       sheet.el
         .querySelectorAll('[data-a="minutes"]')
         .forEach((b) => b.setAttribute('aria-pressed', String(b === el)));
+    } else if (d.a === 'grouping') {
+      return sheet.close(() => setGrouping(it));
     } else if (d.a === 'metroOff') {
       delete it.metro;
       el.closest('.pmetro').outerHTML = `<p class="psheet-hint">${esc(t('practice.metroHint'))}</p>`;

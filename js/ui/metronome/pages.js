@@ -8,10 +8,21 @@
 import * as engine from '../../metro-engine.js';
 import * as lists from './lists.js';
 import { t } from '../../i18n.js';
-import { SWING_MIN, dialSvg, polyRatio, swingApplies, tempoMarking, unitGlyph } from '../../metronome.js';
+import {
+  LEVEL_MAX,
+  SWING_MIN,
+  dialSvg,
+  groupHeads,
+  grouped,
+  heardLevels,
+  polyRatio,
+  swingApplies,
+  tempoMarking,
+  unitGlyph,
+} from '../../metronome.js';
 import { esc } from '../../util.js';
 import { CHEVRON_DOWN, CHEVRON_RIGHT, PLAY, SAVED, STOP, TUNE } from '../icons.js';
-import { phraseHtml, phraseText, valueGlyph } from './grouping.js';
+import { phraseHtml, phraseText, scoreHtml, showsWritten, valueGlyph, viewChoice } from './grouping.js';
 import { M, SUB_KEYS, TOOLS, isWide } from './store.js';
 import { targetHtml } from './targets.js';
 
@@ -95,7 +106,7 @@ function toolsHtml() {
   const html = tools
     .map(
       (k) =>
-        `<div class="mctx"><button type="button" class="mctx-row" data-work="${k}"><span class="mctx-lbl">${esc(t('metro.page.' + k))} <small${k === 'grouping' ? ' id="mPhraseText"' : ''}>${esc(detail[k]())}</small></span><span class="mitem-val">${esc(rowValue(k))}</span>${k === 'grouping' ? valueGlyph(M.s.grouping.value) : ''}${CHEVRON_RIGHT}</button>${k === 'ramp' ? '<span class="mramp-bar" aria-hidden="true"><span id="mRampFill"></span></span>' : k === 'grouping' ? phraseHtml() : ''}</div>`,
+        `<div class="mctx"><button type="button" class="mctx-row" data-work="${k}"><span class="mctx-lbl">${esc(t('metro.page.' + k))} <small${k === 'grouping' ? ' id="mPhraseText" class="gphrase"' : ''}>${esc(detail[k]())}</small></span><span class="mitem-val">${esc(rowValue(k))}</span>${k === 'grouping' ? valueGlyph(M.s.grouping.value) : ''}${CHEVRON_RIGHT}</button>${k === 'ramp' ? '<span class="mramp-bar" aria-hidden="true"><span id="mRampFill"></span></span>' : k === 'grouping' ? phraseHtml() : ''}</div>`,
     )
     .join('');
   return html ? `<div class="mtoolrow${tools.length > 1 ? ' many' : ''}">${html}</div>` : '';
@@ -112,16 +123,61 @@ function headHtml() {
 }
 
 /**
+ * The beats as lights only.
+ * @returns {string}
+ */
+export function lightsHtml() {
+  const heads = grouped(M.s.den) ? groupHeads(M.s.groups) : [];
+  const html = heardLevels(M.s)
+    .map(
+      (v, i) =>
+        `<span class="mlight${v ? '' : ' off'}${i && heads.includes(i) ? ' head' : ''}" style="--lv:${v / LEVEL_MAX}"><span class="fill"></span></span>`,
+    )
+    .join('');
+  return `<div class="mlights" id="mBeats" aria-hidden="true">${html}</div>`;
+}
+
+/**
+ * The tempo without the dial: a drag changes it, a tap is a tap in time.
+ * @returns {string}
+ */
+export function tempoHtml() {
+  return `<div class="mtempo" id="mTempo" role="button" tabindex="0" aria-label="${esc(t('metro.tempoZone'))}"><span class="mglyph">${unitGlyph(M.s)}</span><span id="mTempoVal">${M.s.tempo}</span></div>`;
+}
+
+/**
+ * While a grouping of a program is edited: every change is kept there (2.46).
+ * @returns {string}
+ */
+export function keptHtml() {
+  if (!M.keeper) return '';
+  return `<p class="mkeep" role="status">&#10003; ${esc(t('metro.keptIn', { name: M.keeper }))}</p>`;
+}
+
+/**
+ * The dial; or, for a grouping shown written, the beats, the tempo and the
+ * rhythm (2.46).
+ * @returns {string}
+ */
+function dialHtml() {
+  if (M.s.grouping.on && showsWritten())
+    return `<div class="mwritten">${lightsHtml()}${tempoHtml()}${scoreHtml()}</div>`;
+  return `<div class="mdial">${dialSvg(M.s, {
+    pulse: (n, l) => t('metro.pulseN', { n, l }),
+    zone: t('metro.tempoZone'),
+    poly: `${t('metro.polyLights')} ${M.s.poly.on ? polyRatio(M.s) : ''}`,
+  })}</div>`;
+}
+
+/**
  * The dial, and what is going on: settings loaded, note, list, practice tools.
  * @returns {string}
  */
 function stageHtml() {
   return `<div class="metro-stage">
-<div class="mdial">${dialSvg(M.s, {
-    pulse: (n, l) => t('metro.pulseN', { n, l }),
-    zone: t('metro.tempoZone'),
-    poly: `${t('metro.polyLights')} ${M.s.poly.on ? polyRatio(M.s) : ''}`,
-  })}</div>
+${M.s.grouping.on ? viewChoice() : ''}
+${dialHtml()}
+${keptHtml()}
 ${M.banner ? `<div class="mbanner" role="status"><span>${esc(M.banner.text)}</span><button type="button" class="btn ghost" data-m="undo">${esc(t('metro.undo'))}</button></div>` : ''}
 ${targetHtml()}
 ${lists.lineHtml()}

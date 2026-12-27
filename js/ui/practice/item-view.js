@@ -2,8 +2,8 @@
  * @module ui/practice/item-view
  * @description
  * Read-only view of a practice item during a session (2.16): a free text in
- * large print, a note (its blocks, one under the other), one block, or an
- * exercise. Staves and charts are drawn as SVG, to the width of the screen,
+ * large print, a note (its blocks, one under the other), one block, an
+ * exercise, or a grouping of the metronome (2.46, drawn by the metronome itself). Staves and charts are drawn as SVG, to the width of the screen,
  * each with its ▶ button.
  *
  * Nothing is editable here: a session is for playing, the note screen for
@@ -62,6 +62,10 @@ export function itemHtml(it) {
   if (it.kind === 'text') {
     shown = [];
     return `<p class="pv-free">${esc(it.text)}</p>`;
+  }
+  if (it.kind === 'grouping') {
+    shown = [];
+    return '<div class="pv-grouping" id="sGrouping"></div>';
   }
   const blocks = blocksOf(it);
   if (!blocks) {

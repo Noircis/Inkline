@@ -203,11 +203,14 @@
 }
 
 /* Short message at the bottom ("Added to…") */
+.psheet-back {
+  z-index: 60; /* over the metronome, which opens it too */
+}
 .ptoast {
   position: fixed;
   left: 50%;
   bottom: calc(16px + var(--metro-h, 0px) + env(safe-area-inset-bottom, 0px));
-  z-index: 40;
+  z-index: 65; /* over the metronome */
   display: flex;
   align-items: center;
   gap: 8px;
@@ -312,6 +315,22 @@
   display: block;
   width: 100%;
   height: auto;
+}
+/* A grouping: the spiral, or the rhythm */
+.pv-grouping .gwheel {
+  width: min(100%, 320px);
+  height: auto;
+  margin: 12px auto 0;
+}
+.pv-grouping .gscore {
+  max-height: 46vh;
+  margin-top: 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.pv-grouping .gphrase {
+  text-align: center;
 }
 .pv-missing {
   margin: 20px 2px;

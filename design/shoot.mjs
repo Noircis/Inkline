@@ -78,6 +78,30 @@ const FIVE = { on: true, value: 'e', n: 5, heard: [true, true, true, false, fals
 const GROUPING = { tempo: 100, grouping: FIVE };
 const POLY = { tempo: 100, poly: { on: true, n: 3, bars: 1 } };
 
+/** The program of the sample with a grouping first. */
+const programGrouping = async (page, written = false) => {
+  await page.evaluate(
+    async ([id, metro, w]) => {
+      const { state } = await import('/js/ui/state.js');
+      const { newItem } = await import('/js/practice.js');
+      const { saveProgram } = await import('/js/ui/practice/shared.js');
+      const { metroNow } = await import('/js/ui/metronome/index.js');
+      metroNow().settings.written = w;
+      const p = state.programs[id];
+      p.items = [newItem({ kind: 'grouping', metro }), ...p.items.filter((x) => x.kind !== 'grouping')];
+      saveProgram(state.programs[id]);
+    },
+    [IDS.program, GROUPING, written],
+  );
+  await go(page, 'program', IDS.program);
+};
+const sessionGrouping = async (page, written) => {
+  await programGrouping(page, written);
+  await page.click('#pStart');
+  await page.click('[data-s=toggle]');
+  await page.waitForTimeout(900);
+};
+
 /** name → how to open it. `full`: the whole page, on top of the first screenful. */
 const SCREENS = {
   home: { open: () => {}, full: true },
@@ -193,6 +217,25 @@ const SCREENS = {
   },
   'metronome-grouping-7-8': { open: (p) => metroWith(p, { ...SEVEN, grouping: FIVE }, { play: true }) },
   'metronome-grouping-work': { open: (p) => metroWith(p, { ...WORK, grouping: FIVE }, { play: true }) },
+  'metronome-grouping-written': {
+    open: (p) => metroWith(p, { ...GROUPING, written: true }, { play: true }),
+  },
+  'metronome-grouping-written-triplets': {
+    open: (p) =>
+      metroWith(p, { tempo: 100, written: true, grouping: { ...FIVE, value: 'et' } }, { play: true }),
+  },
+  'metronome-grouping-written-7-8': {
+    open: (p) => metroWith(p, { ...SEVEN, written: true, grouping: { ...FIVE, value: 's' } }, { play: true }),
+  },
+  'metronome-grouping-written-page': {
+    open: async (p) => {
+      await metroWith(p, { ...GROUPING, written: true }, { sub: '[data-page=work]' });
+      await p.click('[data-wtab=grouping]');
+    },
+  },
+  'session-grouping': { open: (p) => sessionGrouping(p, false) },
+  'session-grouping-written': { open: (p) => sessionGrouping(p, true) },
+  'program-grouping': { open: (p) => programGrouping(p) },
   'metronome-grouping-page': {
     open: async (p) => {
       await metroWith(p, GROUPING, { sub: '[data-page=work]' });

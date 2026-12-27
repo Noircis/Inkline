@@ -12,7 +12,7 @@ import { closeOverlay, openOverlay } from '../nav.js';
 import { paintLights, renderMini } from './display.js';
 import { mainHtml } from './pages.js';
 import { PAGE_BODIES, pageHtml, presetsHtml } from './panels.js';
-import { M, WIDE, isWide, notify, sheet } from './store.js';
+import { M, WIDE, hooks, isWide, notify, sheet } from './store.js';
 import { loadTargetSettings } from './targets.js';
 
 /**
@@ -40,6 +40,7 @@ function hideSheet() {
   sheet.hidden = true;
   sheet.innerHTML = '';
   document.documentElement.classList.remove('metro-open');
+  hooks.onClose();
   renderMini();
 }
 

@@ -105,6 +105,7 @@ js/
     plan.js           clicks of a bar, polyrhythm, silences, tempo ramp, cycles, chunks
     settings.js       defaults, validation, consistent changes, presets, settings from a block
     spiral.js         the spiral of the grouping inside the dial, as SVG
+    written.js        the grouping written as a rhythm line
   metro-clock.js      metronome timing: beats of a looping cycle, seamless swaps
   metro-lists.js      metronome lists: steps (preset + duration), pause, end, plan for the engine
   metro-engine.js     metronome audio: pre-rendered looping cycle, or bars rendered ahead (plays with the screen locked, lock-screen player, lists)
@@ -155,7 +156,7 @@ js/
       pages.js        HTML of the main page
       panels.js       HTML of the sub-pages: time signature, subdivision, sound, practice tools, options, presets
       targets.js      settings kept in a note or a practice item, settings from a block
-      grouping.js     grouping: values as notes, bars of the phrase, lights, notes of the mini-bar
+      grouping.js     grouping: values as notes, bars of the phrase, spiral or rhythm, lights, notes of the mini-bar
       display.js      mini-bar, beat lights, ramp, vibration, flash, wake lock
       events.js       taps, drags, form changes
       lists.js        metronome lists: Lists tab, list editor, line of the list playing

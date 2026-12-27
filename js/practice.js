@@ -5,8 +5,9 @@
  * DOM, tested under Node.
  *
  * - A **program** is a list of things to practise, in the order the user
- *   chose: a free text ("Scales in 12 keys"), a note, one block of a note, or
- *   an exercise (a copy of a generated rhythm line). An item may have a
+ *   chose: a free text ("Scales in 12 keys"), a note, one block of a note, an
+ *   exercise (a copy of a generated rhythm line), or a grouping of the
+ *   metronome (2.46, all its settings). An item may have a
  *   duration (a countdown during the session; none by default) and its own
  *   metronome settings.
  * - A **session** is a program played once: for each item visited, the time
@@ -19,7 +20,7 @@
 
 import { uid, isId, cut, oneLine } from './util.js';
 import { sanitizeBlock } from './sanitize.js';
-import { sanitizeMetro, presetPart, TEMPO_MIN, TEMPO_MAX } from './metronome.js';
+import { sanitizeMetro, presetPart, withGrouping, TEMPO_MIN, TEMPO_MAX } from './metronome.js';
 
 /** Longest program name. */
 export const PROGRAM_NAME_MAX = 60;
@@ -36,13 +37,13 @@ export const KEEP_SECONDS = 30;
 /** Most sessions kept (the oldest go first). */
 export const SESSIONS_MAX = 5000;
 /** Item kinds. */
-export const ITEM_KINDS = Object.freeze(['text', 'note', 'block', 'exercise']);
+export const ITEM_KINDS = Object.freeze(['text', 'note', 'block', 'exercise', 'grouping']);
 
 /**
  * Something to practise.
  * @typedef {Object} PracticeItem
  * @property {string} id
- * @property {'text'|'note'|'block'|'exercise'} kind
+ * @property {'text'|'note'|'block'|'exercise'|'grouping'} kind
  * @property {string} [text] Free text (`text` kind).
  * @property {string} [note] Note id (`note` and `block` kinds).
  * @property {string} [block] Block id in that note (`block` kind).
@@ -52,7 +53,8 @@ export const ITEM_KINDS = Object.freeze(['text', 'note', 'block', 'exercise']);
  * @property {string} [title] Title of an exercise ("Exercise 482 · 7/8", "Chart 4821 · 8 bars").
  * @property {number} [minutes] Duration: a countdown during the session. Absent: none.
  * @property {Object} [metro] Metronome settings of the item (preset part of
- *   {@link module:metronome~MetroSettings|MetroSettings}).
+ *   {@link module:metronome~MetroSettings|MetroSettings}). Always there for a
+ *   `grouping`: they are what to practise.
  */
 
 /**
@@ -121,8 +123,18 @@ function sanitizeItem(r) {
     it.title = oneLine(r.title, PROGRAM_NAME_MAX);
   }
   if (Number.isInteger(r.minutes) && r.minutes >= 1 && r.minutes <= MINUTES_MAX) it.minutes = r.minutes;
-  if (r.metro && typeof r.metro === 'object') it.metro = presetPart(sanitizeMetro(r.metro));
+  if (r.kind === 'grouping') it.metro = groupingPart(r.metro);
+  else if (r.metro && typeof r.metro === 'object') it.metro = presetPart(sanitizeMetro(r.metro));
   return it;
+}
+
+/**
+ * Metronome settings of a `grouping` item: the grouping is always on.
+ * @param {*} metro
+ * @returns {Object} Preset part.
+ */
+export function groupingPart(metro) {
+  return presetPart(withGrouping(sanitizeMetro(metro), { on: true }));
 }
 
 /**

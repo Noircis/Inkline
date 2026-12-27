@@ -35,7 +35,7 @@ test('settings page: value, size, notes, bars; kept after a reload', async ({ pa
   await page.check('[data-k="grouping.value"][value="et"]');
   await page.check('[data-k="grouping.n"][value="5"]');
   await expect(page.locator('[data-gnote]')).toHaveCount(5);
-  await expect(page.locator('#mWheelBar')).toHaveText('1/5');
+  await expect(page.locator('.gbar')).toHaveText('1/5');
 
   // The first notes, then any of them; the last one that sounds stays.
   await page.check('[data-k="groupCount"][value="3"]');
@@ -50,15 +50,15 @@ test('settings page: value, size, notes, bars; kept after a reload', async ({ pa
   // From 1 to 64 bars.
   await expect(page.locator('[data-k="grouping.bars"]')).toHaveCount(0);
   await page.check('[data-k="groupFixed"]');
-  await expect(page.locator('#mWheelBar')).toHaveText('1/8');
+  await expect(page.locator('.gbar')).toHaveText('1/8');
   await page.click('[data-gbars="1"]');
-  await expect(page.locator('#mWheelBar')).toHaveText('1/9');
+  await expect(page.locator('.gbar')).toHaveText('1/9');
   await page.check('[data-k="groupBarsQuick"][value="64"]');
   await page.click('[data-gbars="1"]');
-  await expect(page.locator('#mWheelBar')).toHaveText('1/64');
+  await expect(page.locator('.gbar')).toHaveText('1/64');
   await page.selectOption('[data-k="grouping.bars"]', '1');
   await page.click('[data-gbars="-1"]');
-  await expect(page.locator('#mWheelBar')).toHaveText('1/1');
+  await expect(page.locator('.gbar')).toHaveText('1/1');
   await page.selectOption('[data-k="grouping.bars"]', '12');
 
   // Swing is for eighths.
@@ -185,7 +185,7 @@ test('a change of the group starts the phrase again, another tempo does not', as
   await expect(bar).not.toHaveText(/^mesure [12] sur/);
   await goGrouping(page);
   await page.check('[data-k="grouping.n"][value="7"]');
-  await expect(page.locator('#mWheelBar')).toHaveText(/^[12]\/32/, { timeout: 3000 });
+  await expect(page.locator('.gbar')).toHaveText(/^[12]\/32/, { timeout: 3000 });
 });
 
 test('mini-bar, beats silent, one second voice at a time, presets, note', async ({ page }) => {
@@ -284,3 +284,127 @@ for (const [w, h] of [
     );
     expect(small).toEqual([]);
   });
+
+test('the spiral moves on with every beat, not only on the first', async ({ page }) => {
+  await openWith(page, { tempo: 60, grouping: FIVE });
+  await page.click('.metro-play');
+  const first = () => page.evaluate(() => {
+    const beat = [...document.querySelectorAll('#mBeats .sg')].findIndex((x) => x.classList.contains('on'));
+    const ks = [...document.querySelectorAll('#mSpiral [data-gk]')].map((x) => Number(x.dataset.gk));
+    return `${beat}:${Math.min(...ks)}`;
+  }); // prettier-ignore
+  for (const want of ['1:2', '2:4', '3:6', '0:8']) await expect.poll(first, { timeout: 6000 }).toBe(want);
+});
+
+test('written as a rhythm: the phrase, the note played, its line in view, kept as a way to look', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openWith(page, { tempo: 300, grouping: { ...FIVE, bars: 16 } });
+  await page.click('[data-gview="rhythm"]');
+  await expect(page.locator('.dial')).toHaveCount(0);
+  await expect(page.locator('.gscore svg')).toBeVisible();
+  // The first notes of the groups: 128 eighths, one group every five.
+  await expect(page.locator('.gacc')).toHaveCount(26);
+  await page.locator('#mTempo').press('Enter');
+  await page.click('[data-step="1"]');
+  await expect(page.locator('#mTempoVal')).toHaveText('301');
+  await page.click('.metro-play');
+  await expect(page.locator('.gscore .it.play')).toHaveCount(1, { timeout: 3000 });
+  await expect(page.locator('#mPhraseText')).toHaveText(/^mesure 1[0-3] sur 16/, { timeout: 15000 });
+  await page.waitForTimeout(500); // the smooth scroll
+  const inView = await page.evaluate(() => {
+    const box = document.querySelector('.gscore').getBoundingClientRect();
+    const it = document.querySelector('.gscore .it.play').getBoundingClientRect();
+    return it.top >= box.top && it.bottom <= box.bottom && document.querySelector('.gscore').scrollTop > 0;
+  });
+  expect(inView).toBe(true);
+  await page.click('.metro-play');
+  await expect(page.locator('.gscore .it.play')).toHaveCount(0);
+
+  // The page of settings shows it too; in 7/8, triplets go back to the spiral.
+  await goGrouping(page);
+  await expect(page.locator('.gsee .gscore svg')).toBeVisible();
+  await page.check('[data-k="grouping.value"][value="et"]');
+  await expect(page.locator('.gsee .gscore svg')).toBeVisible();
+  await page.goBack();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await page.click('[data-metro-open]');
+  await expect(page.locator('.gscore svg')).toBeVisible();
+  await page.click('.mtile[data-page="meter"]');
+  await page.locator('[data-k="shortcut"]').nth(9).check();
+  await page.goBack();
+  await expect(page.locator('#mSpiral')).toHaveCount(1);
+  await expect(page.locator('[data-gview="rhythm"]')).toBeDisabled();
+  expect(errors).toEqual([]);
+});
+
+test('practice: a grouping in a program, set in the metronome, found again as it was', async ({ page }) => {
+  const errors = collectErrors(page);
+  await openApp(page);
+  await page.click('#trainBtn');
+  await page.click('#newProgram');
+  await page.fill('#pName', 'Sax');
+  await page.click('#pAdd');
+  await page.click('[data-a="grouping"]');
+  await expect(page.locator('.mkeep')).toContainText('Sax');
+  await page.check('[data-k="grouping.n"][value="5"]');
+  await page.check('[data-k="groupCount"][value="3"]');
+  await page.click('[data-step="1"]');
+  await page.goBack();
+  await page.goBack();
+  await expect(page.locator('.pitem-name')).toHaveText('Grouping 3/5 · Croches');
+  await expect(page.locator('.pitem small')).toHaveText('Grouping · ♩ 121 · 4/4');
+
+  // The metronome is used for something else, then the session brings it back.
+  await page.click('[data-metro-open]');
+  await goGrouping(page);
+  await page.check('[data-k="grouping.n"][value="7"]');
+  await page.click('[data-step="1"]');
+  // The same page adds to a program: a second item.
+  await page.click('[data-m="toProgram"]');
+  await expect(page.locator('[data-a="newNote"]')).toHaveCount(0);
+  await page.click('[data-a="program"]');
+  await expect(page.locator('.ptoast')).toBeVisible();
+  await page.uncheck('[data-k="groupingOn"]');
+  await page.goBack();
+  await page.goBack();
+  await expect(page.locator('#metroSheet')).toBeHidden();
+  await page.waitForTimeout(400);
+  await page.reload();
+  await page.click('#trainBtn');
+  await page.click('.prog-open');
+  await expect(page.locator('.pitem-name')).toHaveText(['Grouping 3/5 · Croches', 'Grouping 3/7 · Croches']);
+  await page.click('#pStart');
+  await expect(page.locator('#sGrouping .gwheel')).toBeVisible();
+  await expect(page.locator('#sMetro')).toContainText('121');
+  await page.click('[data-s="toggle"]');
+  await expect(page.locator('#sGrouping .gsp .on')).toHaveCount(1, { timeout: 3000 });
+  await page.click('#sGrouping [data-gview="rhythm"]');
+  await expect(page.locator('#sGrouping .gscore .it.play')).toHaveCount(1, { timeout: 3000 });
+  // Another tempo during the session does not touch the item.
+  await page.click('[data-s="plus"]');
+  await page.click('#sNext');
+  await expect(page.locator('#sGrouping .gphrase')).toHaveText(/sur 7$/);
+  await expect(page.locator('#sMetro')).toContainText('122');
+  await page.click('#sPrev');
+  await expect(page.locator('#sGrouping .gphrase')).toHaveText(/sur 5$/);
+  await expect(page.locator('#sMetro')).toContainText('121');
+  // Its settings cannot be removed from it, only replaced.
+  await page.click('[data-metro-open]');
+  await expect(page.locator('.mnote-ok')).toBeVisible();
+  await expect(page.locator('[data-m="targetForget"]')).toHaveCount(0);
+  await page.goBack();
+  await page.click('[data-s="toggle"]');
+  await page.click('#sClose');
+
+  // Changed from its line in the program.
+  await page.locator('[data-item]').first().click();
+  await page.click('[data-a="grouping"]');
+  await page.check('[data-k="grouping.value"][value="s"]');
+  await page.goBack();
+  await page.goBack();
+  await expect(page.locator('.pitem-name').first()).toHaveText('Grouping 3/5 · Doubles croches');
+  expect(errors).toEqual([]);
+});

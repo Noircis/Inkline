@@ -13,6 +13,7 @@ import {
   dialSvg,
   firstNotes,
   groupingBars,
+  groupingBlock,
   groupingCycle,
   groupingMarks,
   groupingNoteAt,
@@ -29,7 +30,11 @@ import {
   wheelSvg,
   withGrouping,
   withPoly,
+  writtenAt,
 } from '../js/metronome.js';
+import { qlen } from '../js/model.js';
+import { METERS, placementItems, slotsOf } from '../js/placements.js';
+import { newItem, sanitizeProgram } from '../js/practice.js';
 import { listPlan, newStep, sanitizeList } from '../js/metro-lists.js';
 
 /** Length of each value in quarter notes, written apart from the code. */
@@ -237,8 +242,97 @@ test('dial: the spiral in place of the tempos around, three turns, notes to ligh
   assert.doesNotMatch(svg, /id="mUp"|class="cv"|data-click/);
   assert.match(dialSvg(withGrouping(s, { on: false }), labels), /id="mUp"/);
   const bar2 = spiralSvg(s, 1);
-  assert.deepEqual([...bar2.matchAll(/data-gk="(\d+)"/g)].map((m) => Number(m[1])), [8, 9, 10, 11, 12, 13, 14, 15]); // prettier-ignore
+  assert.deepEqual([...bar2.matchAll(/data-gk="(\d+)"/g)].map((m) => Number(m[1])).reverse(), [8, 9, 10, 11, 12, 13, 14, 15]); // prettier-ignore
   assert.equal(bar2.match(/class="gn t2/g).length, 8);
   assert.doesNotMatch(bar2 + svg + wheelSvg(s), /NaN|undefined/);
   assert.match(wheelSvg(withGrouping(s, { on: false, bars: 8 })), /1\/8</);
+});
+
+test('spiral: it starts at the beat played, a whole bar ahead, no note cut', () => {
+  const s = S({ value: 'e', n: 5, heard: firstNotes(5, 3) });
+  const lit = (bar, at) => [...spiralSvg(s, bar, at).matchAll(/data-gk="(\d+)"/g)].map((m) => +m[1]).sort((a, b) => a - b); // prettier-ignore
+  assert.deepEqual(lit(1, 0.75), [14, 15, 16, 17, 18, 19, 20, 21]);
+  // At the end of the phrase, what comes is its start.
+  assert.deepEqual(lit(4, 0.5), [0, 1, 2, 3, 36, 37, 38, 39]);
+  for (const value of GROUP_VALUES)
+    for (const [num, den] of [[4, 4], [7, 8], [5, 16], [2, 2]]) // prettier-ignore
+      for (const bars of [0, 1, 3])
+        for (let bar = 0; bar < 4; bar++)
+          for (let beat = 0; beat < num; beat++) {
+            const x = S({ value, n: 3, bars }, { num, den, swing: 62 });
+            const svg = spiralSvg(x, bar, beat / num);
+            assert.doesNotMatch(svg, /NaN|undefined|t3|t-1/);
+            // Every note under way during the beat can be lit.
+            for (const f of [0, 0.4, 0.99]) {
+              const k = groupingNoteAt(x, bar, (beat + f) / num);
+              assert.ok(svg.includes(`data-gk="${k}"`), `${value} ${num}/${den} ${bars} ${bar}.${beat}`);
+            }
+          }
+});
+
+const text = (items) => items.map((it) => (it.r ? 'r' : '') + it.d + (it.dot ? '.' : '') + (it.tup ? 't' : '')).join(' '); // prettier-ignore
+
+test('written: the rules of the practice screen "Placements", bar by bar', () => {
+  const step = { e: 0.5, s: 0.25, et: 1 / 3 };
+  const sub = { e: '8', s: '16', et: '3' };
+  for (const m of METERS)
+    for (const value of m.kind === 'simple' ? ['e', 's', 'et'] : ['e'])
+      for (const n of GROUP_SIZES) {
+        const [num, den] = m.time.split('/').map(Number);
+        const groups = den === 8 ? m.groups : undefined;
+        const s = S({ value, n, heard: firstNotes(n, 2) }, { num, den, groups });
+        const slots = slotsOf(m, sub[value]);
+        assert.equal(slots * step[value], (num * 4) / den);
+        const want = [];
+        for (let bar = 0; bar < groupingBars(s); bar++) {
+          const on = Array.from({ length: slots }, (_, i) => i).filter((i) => (bar * slots + i) % n < 2);
+          want.push(...placementItems(on, m, sub[value]));
+        }
+        assert.deepEqual(groupingBlock(s).block.items, want, `${m.key} ${value} ${n}`);
+      }
+});
+
+test('written: every value and time signature fills its bars; the item played is the right one', () => {
+  for (const den of [2, 4, 8, 16])
+    for (let num = 1; num <= 13; num++)
+      for (const value of GROUP_VALUES)
+        for (const swing of [50, 67]) {
+          const s = S({ value, n: 5, heard: [true, false, true, false, false] }, { num, den, swing });
+          const w = groupingBlock(s);
+          const label = `${num}/${den} ${value}`;
+          if (!w) {
+            assert.ok(value.endsWith('t') && den >= 8, label);
+            continue;
+          }
+          const bars = groupingBars(s);
+          near(w.block.items.reduce((sum, it) => sum + qlen(it), 0), (bars * num * 4) / den, label); // prettier-ignore
+          const notes = [];
+          for (let bar = 0; bar < bars; bar++)
+            for (const n of groupingNotes(s, bar))
+              if (n.level && !n.held) {
+                const i = writtenAt(s, w.places, bar, n.a + 1e-7);
+                assert.ok(!w.block.items[i].r, label);
+                assert.equal(w.places[i].first, n.first, label);
+                notes.push(i);
+              }
+          assert.equal(new Set(notes).size, w.block.items.filter((it) => !it.r).length, label);
+        }
+});
+
+test('written: triplets of sixteenths, sixteenths in 7/8, triplets that cross the beats', () => {
+  const st = groupingBlock(S({ value: 'st', n: 5, heard: firstNotes(5, 1) })).block.items;
+  assert.equal(text(st.slice(0, 3)), '8 r8t 16t'); // the 1st and the 6th of six
+  assert.match(text(groupingBlock(S({ value: 's', n: 5, heard: firstNotes(5, 3) }, { num: 7, den: 8 })).block.items), /^16 16 8 /); // prettier-ignore
+  assert.equal(groupingBlock(S({ value: 'et', n: 5 }, { num: 7, den: 8 })), null);
+});
+
+test('practice item: all the settings, always a grouping', () => {
+  const s = S({ value: 'e', n: 5, bars: 12 }, { tempo: 132, num: 3 });
+  const it = newItem({ kind: 'grouping', metro: presetPart(s) });
+  assert.deepEqual(it.metro, presetPart(s));
+  const p = sanitizeProgram({ id: 'p1', name: 'P', items: [it, { id: 'i2', kind: 'grouping' }] });
+  assert.deepEqual(p.items[0], it);
+  assert.equal(p.items[1].metro.grouping.on, true);
+  assert.equal('written' in it.metro, false); // a way to look at it, not a setting
+  assert.equal(sanitizeMetro({ written: 1 }).written, false);
 });

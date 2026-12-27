@@ -8,6 +8,7 @@ import { HEADS_MAX } from '../../js/noteheads.js';
 import { normalizeStaff } from '../../js/measure-fit.js';
 import { FOLDER_COLORS } from '../../js/folders.js';
 import { cut } from '../../js/util.js';
+import { groupingPart } from '../../js/practice.js';
 
 /**
  * Seeded generator of numbers in [0, 1) (mulberry32).
@@ -412,7 +413,7 @@ export function folder(r) {
 export function program(r) {
   const created = r.int(1, 2e9);
   const item = () => {
-    const kind = r.pick(['text', 'note', 'block', 'exercise']);
+    const kind = r.pick(['text', 'note', 'block', 'exercise', 'grouping']);
     const it = { id: id(r), kind };
     if (kind === 'text') it.text = 'Long notes';
     if (kind === 'note' || kind === 'block') it.note = id(r);
@@ -422,6 +423,7 @@ export function program(r) {
       else it.grid = grid(r);
       it.title = 'Exercise';
     }
+    if (kind === 'grouping') it.metro = groupingPart({ tempo: r.int(40, 200) });
     if (r.chance(0.5)) it.minutes = r.int(1, 30);
     return it;
   };

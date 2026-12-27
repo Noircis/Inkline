@@ -56,14 +56,15 @@
 import * as engine from '../../metro-engine.js';
 import * as lists from './lists.js';
 import { t } from '../../i18n.js';
-import { applyPreset, meterLabel, sameAsStored } from '../../metronome.js';
+import { applyPreset, meterLabel, presetPart, sameAsStored, withGrouping } from '../../metronome.js';
 import { setMeta } from '../../storage.js';
-import { kick, renderMini, syncWake } from './display.js';
+import { kick, paintLights, renderMini, syncWake } from './display.js';
 import { onChange, onClick, onInput, onPointerDown, onSubmit, tap, toggleBar, togglePlay } from './events.js';
 import { pageHtml } from './panels.js';
-import { save, setTempo } from './settings.js';
+import { groupingViewHtml } from './grouping.js';
+import { save, setTempo, update } from './settings.js';
 import { openPage, openSheet, render } from './sheet.js';
-import { M, hooks, listeners, mini, sheet } from './store.js';
+import { M, hooks, listeners, mini, sheet, views } from './store.js';
 import { targetHtml } from './targets.js';
 
 export { registerMetroTarget } from './targets.js';
@@ -157,6 +158,68 @@ export function nudgeMetro(d) {
 /** Opens the sheet on its main page. */
 export function openMetro() {
   openSheet(false);
+}
+
+/**
+ * Edits a grouping kept elsewhere (an item of a program, 2.46): its settings
+ * are loaded, the sheet opens on its page, and every change is given back at
+ * once, until the sheet is closed. Without settings, starts from the current
+ * ones.
+ * @param {?Object} part Settings (preset part).
+ * @param {string} name Where they are kept, as shown.
+ * @param {function(Object)} keep Stores the settings (preset part).
+ * @param {function()} done The sheet was closed.
+ */
+export function editGrouping(part, name, keep, done) {
+  applyMetro(part || presetPart(withGrouping(M.s, { on: true })));
+  M.keeper = name;
+  let last = '';
+  const store = () => {
+    // Switched off meanwhile, it stays as it was: the item is a grouping.
+    if (!M.s.grouping.on) return;
+    const now = presetPart(M.s);
+    if (JSON.stringify(now) === last) return;
+    last = JSON.stringify(now);
+    keep(now);
+  };
+  const unlisten = onMetroChange(store);
+  hooks.onClose = () => {
+    hooks.onClose = () => {};
+    M.keeper = '';
+    unlisten();
+    done();
+  };
+  openSheet(false);
+  M.tool = 'grouping';
+  openPage('grouping');
+}
+
+/**
+ * Shows the current grouping in an element of another screen (practice
+ * session, 2.46), lit like the metronome itself. To call again when the
+ * settings change ({@link onMetroChange}).
+ * @param {HTMLElement} el
+ */
+export function showGrouping(el) {
+  if (!views.has(el)) {
+    views.clear(); // one screen at a time
+    views.add(el);
+    el.addEventListener('click', (e) => {
+      const b = /** @type {HTMLElement} */ (/** @type {HTMLElement} */ (e.target).closest('[data-gview]'));
+      if (b) update({ written: b.dataset.gview === 'rhythm' });
+    });
+  }
+  const s = M.s;
+  const key = JSON.stringify([s.grouping, s.num, s.den, s.groups, s.swing, s.levels, s.jazz, s.written]);
+  if (el.dataset.shown === key) return;
+  el.dataset.shown = key;
+  el.innerHTML = groupingViewHtml();
+  paintLights(engine.position());
+}
+
+/** The screen that showed the grouping is left. */
+export function hideGrouping() {
+  views.clear();
 }
 
 /**

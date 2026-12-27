@@ -10,7 +10,7 @@ import { sanitizeMetro, METRO_DEFAULTS } from '../../metronome.js';
 
 /**
  * State of the interface, shared by the modules of the folder.
- * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, tool: string, editing: ?string, sel: ?{field: ('levels'|'subLevels'|'poly'), i: number}, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number, lastClick: number, lastNote: number}}
+ * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, tool: string, editing: ?string, sel: ?{field: ('levels'|'subLevels'|'poly'), i: number}, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number, lastClick: number, lastNote: number, keeper: string}}
  */
 export const M = {
   s: sanitizeMetro(getMeta().metro || METRO_DEFAULTS),
@@ -53,7 +53,16 @@ export const M = {
   lastClick: 0,
   /** Last note of the grouping lit. */
   lastNote: -1,
+  /** Program that keeps every change made here (its name), while one of its groupings is edited (2.46). */
+  keeper: '',
 };
+
+/**
+ * Elements of other screens that show the grouping (practice session, 2.46):
+ * they are lit like the sheet.
+ * @type {Set.<HTMLElement>}
+ */
+export const views = new Set();
 
 /**
  * Functions of higher modules, set by the index: lower modules call them
@@ -66,6 +75,8 @@ export const hooks = {
   openSheet: (_fromHeader) => {},
   /** HTML of the "save in the note" line. @returns {string} */
   targetHtml: () => '',
+  /** The sheet was closed. */
+  onClose: () => {},
 };
 
 export const sheet = document.createElement('section');
