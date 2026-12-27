@@ -34,7 +34,7 @@ import { instrumentOf, STEP_MIN, STEP_MAX } from './model.js';
 import { resolvePitches, midiOf } from './pitch.js';
 import { isChord, copyHeads } from './noteheads.js';
 import { transposeChord } from './chords.js';
-import { mod } from './util.js';
+import { mod, clamp } from './util.js';
 
 /**
  * Key signature shift (in fifths) for an interval of `semis` semitones:
@@ -56,6 +56,34 @@ export function fifthsOf(semis) {
  */
 function headRefs(it) {
   return [it, ...(isChord(it) ? it.x : [])];
+}
+
+/**
+ * Positions where the notes of a chord can be written without a double accidental: each one stays
+ * where it is if possible, otherwise goes to a neighbor (F𝄪 → G). Two notes with different sounds
+ * never share a position (B♯ C♯ → A A♯, written A B♭).
+ * @param {string} clef
+ * @param {Array.<{s: number}>} heads
+ * @param {number[]} written Written pitch of each head (MIDI).
+ * @returns {number[]} One position per head; unchanged when there is no solution.
+ */
+function spellChord(clef, heads, written) {
+  const spots = heads.map((h, k) =>
+    [h.s, h.s + 1, h.s - 1].filter(
+      (x) => Math.abs(written[k] - midiOf(clef, x, 0)) <= 1 && x >= STEP_MIN && x <= STEP_MAX,
+    ),
+  );
+  const place = (done) => {
+    const k = done.length;
+    if (k === heads.length) return done;
+    for (const x of spots[k]) {
+      if (done.some((s, j) => s === x && written[j] !== written[k])) continue;
+      const all = place([...done, x]);
+      if (all) return all;
+    }
+    return null;
+  };
+  return place([]) || heads.map((h, k) => spots[k][0] ?? h.s);
 }
 
 /**
@@ -118,8 +146,14 @@ export function changeInstrument(b, to, opt = {}) {
       target[i] = target[i].map((m) => m + 12 * d);
       octaves++;
     };
-    while (Math.max(...heads.map((h) => h.s)) > STEP_MAX) fold(-1);
-    while (Math.min(...heads.map((h) => h.s)) < STEP_MIN) fold(1);
+    // Positions they will have once written: a double accidental goes to the next degree.
+    const spots = () =>
+      heads.map((h, k) => {
+        const alter = target[i][k] + dest.semis - midiOf(b.clef, h.s, 0);
+        return Math.abs(alter) > 1 ? h.s + Math.sign(alter) : h.s;
+      });
+    while (Math.max(...spots()) > STEP_MAX) fold(-1);
+    while (Math.min(...spots()) < STEP_MIN) fold(1);
   });
 
   // Accidentals: in writing order, one is written only if the note
@@ -132,16 +166,12 @@ export function changeInstrument(b, to, opt = {}) {
       copyHeads(prev, it); // tied note: same pitches, same writing
       return;
     }
-    headRefs(it).forEach((h, k) => {
+    const heads = headRefs(it);
+    const written = target[i].map((m) => m + dest.semis);
+    spellChord(b.clef, heads, written).forEach((x, k) => (heads[k].s = x));
+    heads.forEach((h, k) => {
       if (resolvePitches(b)[i][k] === target[i][k]) return;
-      const written = target[i][k] + dest.semis;
-      let alter = written - midiOf(b.clef, h.s, 0);
-      if (Math.abs(alter) > 1) {
-        // Double accidental: take the neighboring degree (F𝄪 → G).
-        h.s += Math.sign(alter);
-        alter = written - midiOf(b.clef, h.s, 0);
-      }
-      h.a = Math.max(-1, Math.min(1, alter));
+      h.a = clamp(written[k] - midiOf(b.clef, h.s, 0), -1, 1);
       // A useless natural (the note sounds right without it) is removed.
       const a = h.a;
       delete h.a;

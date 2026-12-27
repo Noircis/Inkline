@@ -204,8 +204,9 @@ export function chainEnd(items, i) {
  */
 function baseProps(it, first) {
   // eslint-disable-next-line no-unused-vars
-  const { d, dot, tie, auto, bar, a, c, rs, end, ...rest } = it;
+  const { d, dot, tie, auto, bar, a, c, rs, end, x, ...rest } = it;
   const out = { ...rest };
+  if (x) out.x = x.map((h) => ({ ...h })); // each piece has its own notes
   if (first) {
     if (a != null) out.a = a;
     if (c) out.c = c;

@@ -198,8 +198,8 @@ export function resolvePitches(b) {
     return midiOf(b.clef, s, carry[s] ?? keyAcc(b.clef, s, b.ks)) - shift;
   };
   b.items.forEach((it, i) => {
-    // A start repeat opens a new measure: reset everything.
-    if (it.rs && pos > 0) {
+    // A start repeat or an ending opens a new measure: reset everything.
+    if ((it.rs || it.end) && pos > 0) {
       pos = 0;
       carry = {};
     }
