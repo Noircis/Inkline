@@ -4,6 +4,21 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.40.8] - 2026-12-27
+
+### Fixed
+
+- **Treble clef on its line**: it was drawn one line too high. Its curl now turns around the G line.
+- **Bass clef and key signature**: the first sharp or flat touched the dots of the clef.
+- **Chord symbols, triplet numbers and ending brackets** are no longer drawn over very high or very low notes: the staff takes the height its notes, stems and beams really need.
+- **Notes close together**: a flag, a ledger line, a whole note or a chord with a shifted note no longer touches its neighbour, even with tight spacing.
+- From measure 100, the measure number touched the clef.
+
+### Technical
+
+- New module `stems`: stems, beams and triplet marks, computed once for the layout and the drawing.
+- Axioms A25 to A27. `tests/e2e/ink.js` measures the ink of every sign in the browser and finds the ones that touch.
+
 ## [2.40.7] - 2026-12-27
 
 ### Fixed

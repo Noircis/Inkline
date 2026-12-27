@@ -132,12 +132,13 @@ export function accidentalDx(col, leftShift) {
  * head shifted left of the stem, on the right for a head shifted right.
  * @param {module:model~StaffItem} it
  * @param {boolean} rh Rhythm line (no pitch, nothing extra).
+ * @param {boolean} [up] Stem up, when a beam decides it.
  * @returns {{left: number, right: number}}
  */
-export function headRoom(it, rh) {
+export function headRoom(it, rh, up = stemUpFor(headsOf(it))) {
   if (rh || it.r) return { left: 0, right: 0 };
   const heads = headsOf(it);
-  const placed = placeHeads(heads, stemUpFor(heads));
+  const placed = placeHeads(heads, up);
   const cols = Math.max(-1, ...placed.map((h) => h.col));
   const leftShift = placed.some((h) => h.dx < 0);
   return {

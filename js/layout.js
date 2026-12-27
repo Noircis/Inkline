@@ -46,7 +46,7 @@
  *
  * ## Vertical reference
  *
- * Each line (system) takes a band of fixed height `SH`, split into one band
+ * Each line (system) takes a band of height `SH`, the same for every line, split into one band
  * per staff; the y coordinates inside it are given by
  * {@link module:layout.geom|geom}.
  */
@@ -54,7 +54,8 @@
 import { EPS, snap } from './util.js';
 import { mlen, qlen, STEP_MIN, STEP_MAX, STEP_FIT } from './model.js';
 import { headRoom, headsOf } from './noteheads.js';
-import { partsOf } from './parts.js';
+import { partsOf, partView } from './parts.js';
+import { HALF_SPACE, staffRoom, stemDirections, stepY } from './stems.js';
 import { scoreMeasures, partEnd, endingSpans } from './score.js';
 
 /**
@@ -94,14 +95,19 @@ export function formatOf(meta) {
   };
 }
 
-/** Narrowest base width of an item once spaced (a head and a little air). */
+/**
+ * Narrowest base width of an item once spaced: a head and a little air; more before an accidental
+ * or ledger lines, which come close to the stem; more again for its own ledger lines.
+ */
 const MIN_BASE = 14;
-
-/** Half a staff space, in pixels: the vertical gap between two consecutive positions `s`. */
-export const HALF_SPACE = 5;
+const MIN_BEFORE = 18;
+const MIN_LEDGER = 22;
 
 /** Base width (px) per note value, before justification. */
 const BASE_WIDTH = { w: 46, h: 34, q: 27, 8: 23, 16: 21 };
+
+/** Width (px) of an item up to the end of its flag, stem up: the next accidental comes right after. */
+const FLAG_END = 26;
 
 /** Extra width (px) reserved after the measure depending on the barline type. */
 const BAR_EXTRA = { double: 4, final: 6, rep: 14 };
@@ -155,7 +161,8 @@ const RHYTHM_H = 92;
  * @typedef {Object} PartLayout
  * @property {boolean} rh Rhythm line (a single staff line, no pitches).
  * @property {ItemPos[]} pos One position per item, same index as the staff's `items`.
- * @property {number} padTop Room added at the top of the staff's band for very high notes (2.8.2).
+ * @property {number} padTop Room added at the top of the staff's band for very high notes (2.8.2) and
+ *   for what would touch the chord symbols (2.40.8).
  * @property {number} off Top of the staff's band, from the top of the line (system).
  * @property {number} H Height of the staff's band.
  */
@@ -204,25 +211,44 @@ const RHYTHM_H = 92;
  * @property {number} on Start, in quarter notes from the start of the measure.
  * @property {number} w Natural width (px), gap included.
  * @property {number} left Room left of the heads (accidentals), the widest of the column.
+ * @property {number} right Room from there to the next column, the widest of the column.
+ * @property {boolean} reach Something reaches left of a plain head: accidental, ledger line, whole note.
  * @property {number} gap Gap opened before the column (insertion cursor or add zone), 0 if none.
  * @property {Array.<{k: number, i: number, end: number}>} items Items of the column: staff, index,
  *   and when the item ends (quarter notes from the start of the measure).
  */
 
 /**
- * Natural width (px) of an item.
+ * Has the item ledger lines?
+ * @param {module:model~StaffItem} it
+ * @returns {boolean}
+ */
+const hasLedger = (it) => headsOf(it).some((h) => h.s <= -2 || h.s >= 10);
+
+/**
+ * Natural width (px) of an item, on the left (accidentals, shifted head) and from there on.
  * @param {module:model~StaffItem} it
  * @param {boolean} rh Rhythm line (no accidentals).
  * @param {number} spacing Factor on the base width (see {@link LayoutFormat}).
+ * @param {{up: boolean, beamed: boolean}} stem
+ * @returns {{left: number, right: number}}
+ */
+function itemWidth(it, rh, spacing, { up, beamed }) {
+  const room = headRoom(it, rh, up);
+  let right = Math.max(!rh && hasLedger(it) ? MIN_LEDGER : MIN_BASE, BASE_WIDTH[it.d] * spacing) + room.right;
+  if (it.dot) right += 8;
+  // The flag of an upward stem, on its right.
+  if (up && !beamed && (it.d === '8' || it.d === '16')) right = Math.max(right, FLAG_END + room.right);
+  if (it.c) right = Math.max(right, chordWidth(it.c)); // the chord symbol must not run into the next one
+  return { left: room.left, right };
+}
+
+/**
+ * Room (px) a chord symbol takes, from the left of its text to the next one.
+ * @param {string} c
  * @returns {number}
  */
-function itemWidth(it, rh, spacing) {
-  const room = headRoom(it, rh);
-  let w = Math.max(MIN_BASE, BASE_WIDTH[it.d] * spacing) + room.left + room.right;
-  if (it.dot) w += 7;
-  if (it.c) w = Math.max(w, it.c.length * 8 + 10); // the chord symbol must not run into the next one
-  return w;
-}
+const chordWidth = (c) => c.length * 8 + 10;
 
 /**
  * X where the music starts: the 1st line carries the clef, key signature AND
@@ -266,6 +292,7 @@ function measureWidth(mc) {
  * where the insertion cursor is (`gapAt`), and where its next note will go
  * when another staff already has notes there (`tail`, see {@link appendTarget}).
  *
+ * @param {module:model~StaffBlock} b
  * @param {Array.<module:score~ScoreMeasure>} measures
  * @param {Array.<module:model~StaffPart>} parts
  * @param {number} ka Staff being edited.
@@ -274,13 +301,14 @@ function measureWidth(mc) {
  * @param {number} spacing Factor on the base widths.
  * @returns {Array.<ScoreColumns>}
  */
-function buildColumns(measures, parts, ka, gapAt, tail, spacing) {
+function buildColumns(b, measures, parts, ka, gapAt, tail, spacing) {
+  const stems = parts.map((_, k) => stemDirections(partView(b, k)));
   return measures.map((sm, mi) => {
     /** @type {Map.<number, Column>} */
     const byOn = new Map();
     const colAt = (on) => {
       const key = Math.round(on * 96);
-      if (!byOn.has(key)) byOn.set(key, { on, w: 0, left: 0, gap: 0, items: [] });
+      if (!byOn.has(key)) byOn.set(key, { on, w: 0, left: 0, right: 0, reach: false, gap: 0, items: [] });
       return byOn.get(key);
     };
     sm.parts.forEach((pm, k) => {
@@ -290,14 +318,19 @@ function buildColumns(measures, parts, ka, gapAt, tail, spacing) {
         const it = parts[k].items[i];
         const col = colAt(pm.on[j]);
         col.items.push({ k, i, end: snap(pm.on[j] + qlen(it)) });
-        col.w = Math.max(col.w, itemWidth(it, rh, spacing));
-        col.left = Math.max(col.left, headRoom(it, rh).left);
+        const w = itemWidth(it, rh, spacing, stems[k][i]);
+        col.left = Math.max(col.left, w.left);
+        col.right = Math.max(col.right, w.right);
+        if (w.left || it.d === 'w' || (!rh && hasLedger(it))) col.reach = true;
         if (k === ka && i === gapAt) col.gap = INSERT_GAP;
       });
     });
     if (tail && tail.m === mi) colAt(tail.on).gap = INSERT_GAP;
     const cols = [...byOn.values()].sort((p, q) => p.on - q.on);
-    cols.forEach((c) => (c.w += c.gap));
+    cols.forEach((c, j) => {
+      if (cols[j + 1]?.reach) c.right = Math.max(c.right, MIN_BEFORE);
+    });
+    cols.forEach((c) => (c.w = c.left + c.right + c.gap));
     return { sm, cols };
   });
 }
@@ -458,27 +491,24 @@ function placeSystems(systems, parts, W, ended, justify, tail, perLine) {
 }
 
 /**
- * Vertical bands of the staves: each staff's band grows upward for very high
- * notes (above E6 in treble clef).
- * @param {Array.<module:model~StaffPart>} parts
+ * Vertical bands of the staves. Each one grows upward for very high notes (above E6 in treble
+ * clef), and both ways for whatever would otherwise touch its chord symbols, the staff below or the
+ * ending brackets of the next line ({@link module:stems.staffRoom|staffRoom}, 2.40.8).
+ * @param {module:model~StaffBlock} b
+ * @param {Array.<ItemPos[]>} pos
  * @param {number} [top=0] Room above the first staff (ending brackets, 2.37).
  * @returns {Array.<{rh: boolean, padTop: number, off: number, H: number}>}
  */
-function bands(parts, top = 0) {
+function bands(b, pos, top = 0) {
   let off = top;
-  return parts.map((p) => {
+  return partsOf(b).map((p, k) => {
     const rh = p.clef === 'rhythm';
-    let hi = STEP_FIT;
-    if (!rh)
-      p.items.forEach((it) =>
-        headsOf(it).forEach((h) => {
-          if (h.s > hi) hi = h.s;
-        }),
-      );
-    const padTop = (hi - STEP_FIT) * HALF_SPACE;
-    const H = (rh ? RHYTHM_H : STAFF_H) + padTop;
-    const band = { rh, padTop, off, H };
-    off += H;
+    const plain = rh ? RHYTHM_H : STAFF_H;
+    const room = staffRoom(partView(b, k), pos[k], bandGeom(rh, 0, 0), plain, chordWidth);
+    const hi = rh ? 0 : Math.max(0, ...p.items.flatMap((it) => headsOf(it).map((h) => h.s)));
+    const padTop = Math.max(room.above, (hi - STEP_FIT) * HALF_SPACE);
+    const band = { rh, padTop, off, H: plain + padTop + room.below };
+    off += band.H;
     return band;
   });
 }
@@ -543,7 +573,7 @@ export function layout(b, W, active = false, insertAt = null, part = 0, fmt = DE
   const measures = scoreMeasures(b);
   const ended = measures.length > 0 && measures[measures.length - 1].type === 'final';
   const tail = active ? appendTarget(measures, ka, ML) : null;
-  const columns = buildColumns(measures, parts, ka, gapAt, tail, spacing);
+  const columns = buildColumns(b, measures, parts, ka, gapAt, tail, spacing);
 
   const ksw = Math.max(...parts.map(keySigWidth));
   const left = parts.length > 1 ? BRACE_W : 0;
@@ -579,7 +609,7 @@ export function layout(b, W, active = false, insertAt = null, part = 0, fmt = DE
   }
 
   const spans = endingSpans(measures);
-  const bandList = bands(parts, spans.length ? VOLTA_H : 0);
+  const bandList = bands(b, pos, spans.length ? VOLTA_H : 0);
   const lastBand = bandList[bandList.length - 1];
   const SH = lastBand.off + lastBand.H;
   /** @type {Array.<PartLayout>} */
@@ -631,12 +661,22 @@ export function layout(b, W, active = false, insertAt = null, part = 0, fmt = DE
  */
 export function geom(L, si, k = L.part) {
   const band = L.parts[k] || L.parts[0];
-  const top = si * L.SH + band.off;
-  if (band.rh) {
-    const ly = top + 56;
+  return bandGeom(band.rh, si * L.SH + band.off, band.padTop);
+}
+
+/**
+ * Reference y coordinates of a staff in its band.
+ * @param {boolean} rh Rhythm line.
+ * @param {number} top Top of the band.
+ * @param {number} padTop Room added there.
+ * @returns {SystemGeom}
+ */
+function bandGeom(rh, top, padTop) {
+  if (rh) {
+    const ly = top + 56 + padTop;
     return { top, chordY: top + 20, staffTop: ly, staffBottom: ly, mid: ly, line: ly };
   }
-  const st = top + 46 + band.padTop;
+  const st = top + 46 + padTop;
   return { top, chordY: top + 20, staffTop: st, staffBottom: st + 40, mid: st + 20 };
 }
 
@@ -715,13 +755,13 @@ export function hitAt(L, x, y) {
 /**
  * Y of a position `s` (notehead) on the staff with geometry `g`.
  * On a rhythm line, every note is on the line.
- * @param {Layout} L
+ * @param {Layout} _L
  * @param {SystemGeom} g
  * @param {number} s
  * @returns {number}
  */
-export function yOfStep(L, g, s) {
-  return g.line != null ? g.line : g.staffBottom - s * HALF_SPACE;
+export function yOfStep(_L, g, s) {
+  return stepY(g, s);
 }
 
 /**

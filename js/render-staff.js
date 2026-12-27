@@ -29,23 +29,17 @@
  * - Clefs use the Unicode glyphs of the "Musical Symbols" block (U+1D11E
  *   treble clef, U+1D122 bass clef) with the Noto Music font.
  *
- * ## Stem direction
- *
- * Single note: stem up if the head is below the 3rd line (`s < 4`),
- * otherwise down; a chord looks at the middle of its outer notes
- * ({@link module:noteheads.stemUpFor|stemUpFor}). Beamed group: one
- * direction for the whole group, from the average position. Rhythm line:
- * always up.
+ * Stems, beams and triplet marks: {@link module:stems|stems}.
  */
 
 import { t } from './i18n.js';
 import { esc, mod } from './util.js';
-import { layout, geom, yOfStep, HALF_SPACE, KEY_ACC_W } from './layout.js';
-import { beamGroups, tupletGroups } from './rhythm.js';
+import { layout, geom, yOfStep, KEY_ACC_W } from './layout.js';
+import { HALF_SPACE, staffInk } from './stems.js';
 import { instrumentOf } from './model.js';
 import { chordParts } from './chords.js';
 import { partsOf, partView } from './parts.js';
-import { headsOf, placeHeads, stemUpFor, accidentalDx } from './noteheads.js';
+import { headsOf, placeHeads, accidentalDx } from './noteheads.js';
 
 /**
  * Chord symbol as SVG, as in the chart and iReal Pro (2.8.5): root, quality
@@ -61,12 +55,6 @@ function chordSvgText(c) {
   const bass = p.bass ? `<tspan${p.quality ? ' dy="5"' : ''}>${esc(p.bass)}</tspan>` : '';
   return esc(p.root) + q + bass;
 }
-
-/** Standard stem length (px), a little more than an octave. */
-const STEM = 34;
-
-/** Horizontal offset (px) of the stem from the center of the head. */
-const STEM_DX = 5.6;
 
 /**
  * Draws a rest.
@@ -119,7 +107,7 @@ const KEY_POS = {
 };
 
 /** X of the first key signature accidental (right after the clef). */
-const KEY_X = 36;
+const KEY_X = 38;
 
 /**
  * Draws a line's key signature.
@@ -133,9 +121,10 @@ function keySigSvg(b, L, g) {
   if (!ks || b.clef === 'rhythm') return '';
   const shift = b.clef === 'bass' ? -2 : 0;
   const list = (ks > 0 ? KEY_POS.sharp : KEY_POS.flat).slice(0, Math.abs(ks));
-  return list
-    .map((s, k) => accSvg(ks > 0 ? 1 : -1, L.left + KEY_X + k * KEY_ACC_W, yOfStep(L, g, s + shift)))
-    .join('');
+  const signs = list.map((s, k) =>
+    accSvg(ks > 0 ? 1 : -1, L.left + KEY_X + k * KEY_ACC_W, yOfStep(L, g, s + shift)),
+  );
+  return `<g class="ksig">${signs.join('')}</g>`;
 }
 
 /**
@@ -238,17 +227,8 @@ const BEAM_THICKNESS = 4.6;
 /** Vertical gap between the main and secondary beam (sixteenths). */
 const BEAM_GAP = 7.4;
 
-/** Maximum slope of a beam (to stay readable). */
-const MAX_BEAM_SLOPE = 0.22;
-
-/** Minimum length of a stem under a beam (px). */
-const MIN_BEAMED_STEM = 27;
-
 /**
  * Data shared by the drawing functions of **one staff** of the block.
- *
- * The `stemUp`, `beamOf` and `tops` tables are filled as the layers go:
- * beams first, then items; ties and triplets read them afterwards.
  *
  * @typedef {Object} RenderContext
  * @property {module:model~StaffBlock} b The staff, seen as a block ({@link module:parts.partView|partView}).
@@ -262,10 +242,7 @@ const MIN_BEAMED_STEM = 27;
  * @property {?number} selEnd Last highlighted item.
  * @property {?number} selHead Position of the picked note in the selected chord.
  * @property {?number} play Item being played on this staff.
- * @property {Object.<number, {sx: number, y1: number, y2: number}>} beamStem Stem imposed by the beam.
- * @property {Object.<number, boolean>} stemUp Stem direction of each note (`true` = up).
- * @property {Object.<number, number>} beamOf Beam group of each note.
- * @property {Object.<number, number>} tops Highest point of each item (to place triplets).
+ * @property {module:stems~StaffInk} ink Stems, beams and triplet marks.
  */
 
 /**
@@ -284,18 +261,6 @@ const gOf = (ctx, sys) => geom(ctx.L, sys, ctx.k);
  */
 function isVisible(ctx, i) {
   return !!ctx.P.pos[i] && ctx.P.pos[i].sys < ctx.sysCount;
-}
-
-/**
- * Lowest and highest positions of an item (both 4 on a rhythm line).
- * @param {RenderContext} ctx
- * @param {module:model~StaffItem} it
- * @returns {{lo: number, hi: number}}
- */
-function span(ctx, it) {
-  if (ctx.P.rh) return { lo: 4, hi: 4 };
-  const heads = headsOf(it);
-  return { lo: heads[0].s, hi: heads[heads.length - 1].s };
 }
 
 /**
@@ -324,8 +289,8 @@ function drawStaffLines(ctx) {
       }
       out +=
         b.clef === 'bass'
-          ? `<text class="clef" x="${x0 + 4}" y="${g.staffTop + 35}" font-size="38">\u{1D122}</text>`
-          : `<text class="clef" x="${x0 + 3}" y="${g.staffTop + 30}" font-size="38">\u{1D11E}</text>`;
+          ? `<text class="clef" x="${x0 + 2}" y="${g.staffTop + 34.5}" font-size="38">\u{1D122}</text>`
+          : `<text class="clef" x="${x0 + 3}" y="${g.staffBottom}" font-size="38">\u{1D11E}</text>`;
       out += keySigSvg(b, L, g);
     }
     if (sys === 0) {
@@ -339,7 +304,7 @@ function drawStaffLines(ctx) {
       if (tag)
         out += `<text class="t trtag" x="${tx}" y="${g.staffTop - 7}" font-size="13" text-anchor="middle">${esc(tag)}</text>`;
     } else if (system.ms.length && ctx.k === 0) {
-      out += `<text class="mnum" x="${x0 + 2}" y="${P.rh ? g.line - 16 : g.staffTop - 8}">${system.firstMeasure}</text>`;
+      out += `<text class="mnum" x="${x0 + 2}" y="${P.rh ? g.line - 16 : g.staffTop - 13}">${system.firstMeasure}</text>`;
     }
   }
   return out;
@@ -416,90 +381,27 @@ function drawVoltas(L, sysCount) {
 }
 
 /**
- * Beam groups, further split by line: a beam does not cross a line break.
- * @param {RenderContext} ctx
- * @returns {number[][]}
- */
-function beamGroupsBySystem(ctx) {
-  const { P } = ctx;
-  const groups = [];
-  beamGroups(ctx.items, ctx.b.time, ctx.b.groups).forEach((group) => {
-    let cur = [];
-    group.forEach((i) => {
-      if (cur.length && P.pos[i].sys !== P.pos[cur[0]].sys) {
-        if (cur.length >= 2) groups.push(cur);
-        cur = [];
-      }
-      cur.push(i);
-    });
-    if (cur.length >= 2) groups.push(cur);
-  });
-  return groups;
-}
-
-/**
- * Layer 5: beams. Also fills `beamStem`, `stemUp` and `beamOf`, because the
- * beam imposes the direction and length of its group's stems.
- *
- * Computing a group's beam:
- * 1. common stem direction, from the average position of the heads (the
- *    middle of its outer notes, for a chord);
- * 2. natural slope from the tip of the 1st stem to that of the last,
- *    bounded to ±{@link MAX_BEAM_SLOPE}; a chord counts from its note
- *    nearest to the beam;
- * 3. shift of the whole beam so that no stem is shorter than
- *    {@link MIN_BEAMED_STEM} px, and the beam reaches at least the 3rd line;
- * 4. secondary beam for sixteenths: continuous between neighboring
- *    sixteenths, otherwise a half beam toward the inside of the group.
+ * Layer 5: beams ({@link module:stems.staffInk|staffInk} gives their place). The secondary beam of
+ * sixteenths is continuous between neighboring sixteenths, otherwise a half beam toward the inside
+ * of the group.
  *
  * @param {RenderContext} ctx
  * @returns {string}
  */
 function drawBeams(ctx) {
-  const { L, P, items } = ctx;
+  const { items } = ctx;
   let out = '';
-  beamGroupsBySystem(ctx).forEach((group, groupIndex) => {
-    const sys = P.pos[group[0]].sys;
+  ctx.ink.beams.forEach(({ sys, up, points, y, slope }) => {
     if (sys >= ctx.sysCount) return;
-    const g = gOf(ctx, sys);
-    const spans = group.map((i) => span(ctx, items[i]));
-    const avgStep = spans.reduce((acc, sp) => acc + (sp.lo + sp.hi) / 2, 0) / group.length;
-    const up = P.rh || avgStep < 4;
-    const points = group.map((i, k) => ({
-      i,
-      y: yOfStep(L, g, up ? spans[k].hi : spans[k].lo), // note nearest to the beam
-      base: yOfStep(L, g, up ? spans[k].lo : spans[k].hi), // note where the stem starts
-      sx: P.pos[i].x + (up ? STEM_DX : -STEM_DX),
-    }));
-    const first = points[0];
-    const last = points[points.length - 1];
-
-    const end0 = up ? first.y - (STEM - 2) : first.y + (STEM - 2);
-    const end1 = up ? last.y - (STEM - 2) : last.y + (STEM - 2);
-    let slope = last.sx > first.sx ? (end1 - end0) / (last.sx - first.sx) : 0;
-    slope = Math.max(-MAX_BEAM_SLOPE, Math.min(MAX_BEAM_SLOPE, slope));
-    const naturalY = (x) => end0 + slope * (x - first.sx);
-
-    let shift = 0;
-    points.forEach((p) => {
-      const missing = up ? naturalY(p.sx) - (p.y - MIN_BEAMED_STEM) : p.y + MIN_BEAMED_STEM - naturalY(p.sx);
-      if (missing > shift) shift = missing;
-      // Like a single stem: the beam reaches at least the 3rd line
-      // (very high or very low notes, 2.8.2).
-      if (!P.rh) {
-        const toMid = up ? naturalY(p.sx) - g.mid : g.mid - naturalY(p.sx);
-        if (toMid > shift) shift = toMid;
-      }
-    });
-    const beamY = (x) => naturalY(x) + (up ? -shift : shift);
-
     const dir = up ? 1 : -1;
+    const yAt = (x) => y + slope * (x - points[0].sx);
     const beamPolygon = (x1, x2, offset) => {
-      const a = beamY(x1) + offset * dir;
-      const c = beamY(x2) + offset * dir;
+      const a = yAt(x1) + offset * dir;
+      const c = yAt(x2) + offset * dir;
       return `<polygon class="f" points="${x1},${a} ${x2},${c} ${x2},${c + BEAM_THICKNESS * dir} ${x1},${a + BEAM_THICKNESS * dir}"/>`;
     };
-    out += beamPolygon(first.sx - (up ? 0.8 : 0), last.sx + (up ? 0 : 0.8), 0);
+    const last = points[points.length - 1];
+    out += beamPolygon(points[0].sx - (up ? 0.8 : 0), last.sx + (up ? 0 : 0.8), 0);
 
     for (let k = 0; k < points.length; k++) {
       if (items[points[k].i].d !== '16') continue;
@@ -513,12 +415,6 @@ function drawBeams(ctx) {
       }
       k = j;
     }
-
-    points.forEach((p) => {
-      ctx.beamStem[p.i] = { sx: p.sx, y1: p.base + (up ? -1 : 1), y2: beamY(p.sx) };
-      ctx.stemUp[p.i] = up;
-      ctx.beamOf[p.i] = groupIndex;
-    });
   });
   return out;
 }
@@ -544,41 +440,27 @@ function ledgerLines(ctx, g, x, step) {
 }
 
 /**
- * Stem (and flags) of an unbeamed note or chord. It starts at the note
- * farthest from its tip and reaches at least the middle line (engraving
- * rule).
- * @param {RenderContext} ctx
+ * Stem of a note or chord, with its flags if it is not beamed.
  * @param {module:model~StaffItem} it
- * @param {module:layout~SystemGeom} g
- * @param {number} x Center of the heads.
- * @param {boolean} up
- * @param {number} yBase Y of the note where the stem starts.
- * @param {number} yTip Y of the note nearest to the stem's tip.
- * @returns {{svg: string, top: number|null}} `top`: top end of the stem if it goes up.
+ * @param {module:stems~ItemInk} ink
+ * @returns {string}
  */
-function freeStem(ctx, it, g, x, up, yBase, yTip) {
-  const rh = ctx.P.rh;
-  const sx = x + (up ? STEM_DX : -STEM_DX);
-  let ey = up ? yTip - STEM : yTip + STEM;
-  if (!rh) {
-    if (up && ey > g.mid) ey = g.mid;
-    if (!up && ey < g.mid) ey = g.mid;
-  }
-  let svg = `<line class="s" stroke-width="1.3" x1="${sx}" x2="${sx}" y1="${yBase + (up ? -1 : 1)}" y2="${ey}"/>`;
-  const flagCount = it.d === '8' ? 1 : it.d === '16' ? 2 : 0;
+function stemSvg(it, { stem, up, beam }) {
+  if (!stem) return '';
+  const { sx, y1, y2 } = stem;
+  let svg = `<line class="s" stroke-width="1.3" x1="${sx}" x2="${sx}" y1="${y1}" y2="${y2}"/>`;
+  const flagCount = beam != null ? 0 : it.d === '8' ? 1 : it.d === '16' ? 2 : 0;
+  const v = up ? 1 : -1;
   for (let k = 0; k < flagCount; k++) {
-    const o = k * 7;
-    svg += up
-      ? `<path class="s" stroke-width="2" stroke-linecap="round" d="M${sx} ${ey + o} C${sx} ${ey + o + 7} ${sx + 9} ${ey + o + 11} ${sx + 7} ${ey + o + 22}"/>`
-      : `<path class="s" stroke-width="2" stroke-linecap="round" d="M${sx} ${ey - o} C${sx} ${ey - o - 7} ${sx + 9} ${ey - o - 11} ${sx + 7} ${ey - o - 22}"/>`;
+    const y = y2 + v * k * 7;
+    svg += `<path class="s" stroke-width="2" stroke-linecap="round" d="M${sx} ${y} C${sx} ${y + v * 7} ${sx + 9} ${y + v * 11} ${sx + 7} ${y + v * 22}"/>`;
   }
-  return { svg, top: up ? ey : null };
+  return svg;
 }
 
 /**
  * Drawing of a note or a chord: ledger lines, heads (a head a second away
  * goes to the other side of the stem), accidentals in columns, dots, stem.
- * Fills in `stemUp[i]` and `tops[i]`.
  * @param {RenderContext} ctx
  * @param {module:model~StaffItem} it
  * @param {number} i
@@ -589,8 +471,7 @@ function freeStem(ctx, it, g, x, up, yBase, yTip) {
 function drawNote(ctx, it, i, g, x) {
   const rh = ctx.P.rh;
   const heads = rh ? [{ s: 4 }] : headsOf(it);
-  const up = ctx.beamStem[i] ? ctx.stemUp[i] : rh || stemUpFor(heads);
-  ctx.stemUp[i] = up;
+  const { up } = ctx.ink.items[i];
   const placed = rh ? [{ s: 4, dx: 0, col: -1 }] : placeHeads(heads, up);
   const leftShift = placed.some((h) => h.dx < 0);
   const yOf = (s) => yOfStep(ctx.L, g, s);
@@ -616,21 +497,7 @@ function drawNote(ctx, it, i, g, x) {
     }
   });
 
-  const yLow = yOf(placed[0].s);
-  const yHigh = yOf(placed[placed.length - 1].s);
-  let top = yHigh - 6;
-  if (!whole) {
-    if (ctx.beamStem[i]) {
-      const st = ctx.beamStem[i];
-      out += `<line class="s" stroke-width="1.3" x1="${st.sx}" x2="${st.sx}" y1="${st.y1}" y2="${st.y2}"/>`;
-      if (up) top = Math.min(top, st.y2);
-    } else {
-      const stem = freeStem(ctx, it, g, x, up, up ? yLow : yHigh, up ? yHigh : yLow);
-      out += stem.svg;
-      if (stem.top != null) top = Math.min(top, stem.top);
-    }
-  }
-  ctx.tops[i] = top;
+  out += stemSvg(it, ctx.ink.items[i]);
   return out;
 }
 
@@ -658,7 +525,6 @@ function drawItems(ctx) {
     if (it.r) {
       s += restSvg(it.d, p.x, g, P.rh);
       if (it.dot) s += `<circle class="f" cx="${p.x + 10}" cy="${g.mid - 5}" r="1.9"/>`;
-      ctx.tops[i] = P.rh ? g.line - 16 : g.staffTop;
     } else {
       s += drawNote(ctx, it, i, g, p.x);
     }
@@ -689,7 +555,7 @@ function drawTies(ctx) {
     const q = P.pos[i + 1];
     const steps = P.rh ? [4] : headsOf(it).map((h) => h.s);
     steps.forEach((s, h) => {
-      const dir = steps.length > 1 ? (h < steps.length / 2 ? 1 : -1) : P.rh || ctx.stemUp[i] ? 1 : -1;
+      const dir = steps.length > 1 ? (h < steps.length / 2 ? 1 : -1) : P.rh || ctx.ink.items[i].up ? 1 : -1;
       const y = yOfStep(L, gOf(ctx, p.sys), s);
       if (!next || next.r || !q) {
         out += tieSvg(p.x + 7, p.x + 22, y, dir);
@@ -713,25 +579,11 @@ function drawTies(ctx) {
  * @returns {string}
  */
 function drawTuplets(ctx) {
-  const { P } = ctx;
   let out = '';
-  tupletGroups(ctx.items, ctx.b.time).forEach((tg) => {
-    const shown = tg.idx.filter((i) => isVisible(ctx, i));
-    if (!shown.length) return;
-    const sys = P.pos[shown[0]].sys;
-    const onLine = shown.filter((i) => P.pos[i].sys === sys); // only the 1st line of the group carries the number
-    const g = gOf(ctx, sys);
-    const x0 = P.pos[onLine[0]].x - 8;
-    const x1 = P.pos[onLine[onLine.length - 1]].x + 8;
-    const minTop = Math.min(...onLine.map((i) => ctx.tops[i] ?? g.staffTop), P.rh ? g.line - 30 : g.staffTop);
-    const y = Math.max(g.top + 26, minTop - 8);
+  ctx.ink.tuplets.forEach(({ sys, x0, x1, y, bracket }) => {
+    if (sys >= ctx.sysCount) return;
     const xm = (x0 + x1) / 2;
-    const singleBeam =
-      onLine.length >= 2 &&
-      onLine.every(
-        (i) => ctx.beamOf[i] !== undefined && ctx.beamOf[i] === ctx.beamOf[onLine[0]] && ctx.stemUp[i],
-      );
-    if (!singleBeam) {
+    if (bracket) {
       out += `<path class="s" stroke-width="1.1" d="M${x0} ${y + 5} V${y} H${xm - 7} M${xm + 7} ${y} H${x1} V${y + 5}"/>`;
     }
     out += `<text class="tup" x="${xm}" y="${y + 4}" text-anchor="middle">3</text>`;
@@ -771,10 +623,7 @@ function drawAppendZone(L, W, sysCount, on) {
 /**
  * Renders a full staff block as SVG: every staff.
  *
- * For each staff, layers are computed in dependency order (beams before
- * notes, which get their stems from them; notes before ties and triplets,
- * which need stem directions and high points), then everything is assembled
- * in the painting order described in the module header.
+ * Everything is assembled in the painting order described in the module header.
  *
  * @param {module:model~StaffBlock} b
  * @param {number} W Width in px.
@@ -805,10 +654,7 @@ export function staffSvg(b, W, opt = {}) {
       selEnd: mine ? (opt.selEnd ?? null) : null,
       selHead: mine ? (opt.selHead ?? null) : null,
       play: play[k] ?? null,
-      beamStem: {},
-      stemUp: {},
-      beamOf: {},
-      tops: {},
+      ink: staffInk(partView(b, k), L.parts[k].pos, (sys) => geom(L, sys, k)),
     };
     layers.staff += drawStaffLines(ctx);
     layers.beams += drawBeams(ctx);

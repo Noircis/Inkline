@@ -45,11 +45,14 @@ it here.
 
 ## Drawing and touch (`drawing.test.js`, `../e2e/axioms.spec.js`)
 
-| Id  | Axiom                                                                                                                                                        | Checked by  |
-| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------- |
-| A11 | One geometry: a tap where a note is drawn finds that note, its staff and its pitch, and changes nothing. In Write mode, the zones that add a note hold none. | random, e2e |
-| A12 | Any staff or chart can be drawn, as well-formed SVG or HTML, where the text of the user stays text.                                                          | random      |
-| A13 | At every zoom, from 50 to 140 %, nothing goes past the width and taps stay right.                                                                            | random, e2e |
+| Id  | Axiom                                                                                                                                                                                                                                           | Checked by                             |
+| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
+| A11 | One geometry: a tap where a note is drawn finds that note, its staff and its pitch, and changes nothing. In Write mode, the zones that add a note hold none.                                                                                    | random, e2e                            |
+| A12 | Any staff or chart can be drawn, as well-formed SVG or HTML, where the text of the user stays text.                                                                                                                                             | random                                 |
+| A13 | At every zoom, from 50 to 140 %, nothing goes past the width and taps stay right.                                                                                                                                                               | random, e2e                            |
+| A25 | The clefs and the key signature are on their lines: the curl of the treble clef turns around the G line, the dots of the bass clef are on either side of the F line, each accidental is on its note.                                            | ink measured in the browser, every key |
+| A26 | No sign is drawn over another one: clef, key and time signatures, notes, accidentals, flags, chord symbols, triplets, endings, barlines. Excepted: a tie over a barline or an accidental, and a measure wider than the line, which is squeezed. | random, ink measured in the browser    |
+| A27 | The band of a staff holds everything its notes draw: stems, beams, accidentals.                                                                                                                                                                 | random                                 |
 
 ## Imports (`imports.test.js`, `../sheets.test.js`)
 
@@ -75,7 +78,7 @@ it here.
   the browser.
 - The microphone and pitch detection on real voices.
 - PNG and PDF files as opened by other apps: only the SVG they are made from is checked.
-- The order of blocks, the drawing of beams and ties, and everything a matter of taste: no rule says when they are
+- The order of blocks, the shape of beams and ties, and everything a matter of taste: no rule says when they are
   right.
 - A18 follows values, not their type: the properties it trusts (`TRUSTED` in `project.test.js`) hold as long as
   `sanitize.js` bounds them, which A1 and A2 check.

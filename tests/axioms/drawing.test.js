@@ -6,7 +6,8 @@ import { forAll, staff, grid, okStaff, wellFormed, NASTY } from './gen.js';
 import { layout, geom, yOfStep, stepFromY, hitAt, SPACINGS, PER_LINE } from '../../js/layout.js';
 import { staffSvg } from '../../js/render-staff.js';
 import { gridSvg, gridHtml } from '../../js/grid.js';
-import { partsOf } from '../../js/parts.js';
+import { partsOf, partView } from '../../js/parts.js';
+import { staffInk } from '../../js/stems.js';
 import { headsOf } from '../../js/noteheads.js';
 import { esc } from '../../js/util.js';
 import { scoreMeasures } from '../../js/score.js';
@@ -173,4 +174,45 @@ test('A12: the text of the user stays text', () => {
     texts(`<svg>${gridSvg(chart, 360).svg}</svg>`);
     texts(`<p title="${esc(x)}">${esc(x)}</p>`);
   }
+});
+
+test('A25: the accidentals of a key signature are on the lines of their notes, in both clefs', () => {
+  const LETTERS = 'CDEFGAB';
+  for (const [clef, bottom] of [
+    ['treble', 2], // E
+    ['bass', 4], // G
+  ])
+    for (let ks = -7; ks <= 7; ks++) {
+      const b = { type: 'staff', clef, ks, time: '4/4', items: [{ d: 'q', s: 4 }] };
+      const { svg, L } = staffSvg(b, 366);
+      const g = geom(L, 0);
+      const group = svg.match(/<g class="ksig">(.*?)<\/g>/)?.[1] || '';
+      // First stroke of a sign: from 9 above the note for a sharp, 13 for a flat.
+      const ys = [...group.matchAll(/d="M[\d.]+ ([\d.]+)V/g)].map((m) => +m[1] + (ks > 0 ? 9 : 13));
+      const names = ys.map((y) => LETTERS[(bottom + stepFromY(g, y) + 7) % 7]).join('');
+      const want = ks > 0 ? 'FCGDAEB'.slice(0, ks) : 'BEADGCF'.slice(0, -ks);
+      assert.equal(names, want, `${clef}, ${ks}`);
+      ys.forEach((y) => assert.ok(y >= g.staffTop - 5 && y <= g.staffBottom + 5, 'far from the staff'));
+    }
+});
+
+test('A27: whatever the notes, the staff keeps the room of its stems, beams and accidentals', () => {
+  forAll(
+    'A27',
+    scene,
+    (sc) => {
+      const L = layoutOf(sc);
+      partsOf(sc.b).forEach((p, k) => {
+        const g = geom(L, 0, k);
+        const pos = L.parts[k].pos;
+        const { items } = staffInk(partView(sc.b, k), pos, () => g);
+        items.forEach((it, i) => {
+          assert.ok(it.top >= g.top, `note ${i} of staff ${k} goes ${g.top - it.top} above its band`);
+          assert.ok(it.bottom <= g.top + L.parts[k].H, `note ${i} of staff ${k} goes below its band`);
+          if (p.items[i].c) assert.ok(it.top > g.chordY, `note ${i} is under its chord symbol`);
+        });
+      });
+    },
+    { valid: okScene },
+  );
 });
