@@ -385,6 +385,92 @@ PAGES['x-mini-4-4'] = mini(lights(4, 1, [0]), `${Q} 120`, '4/4');
 PAGES['x-mini-7-8'] = mini(lights(7, 2, [0, 2, 4]), `${E8} 208`, '7/8 · 2+2+3');
 PAGES['x-mini-liste'] = mini(lights(12, 7, [0, 3, 6, 9]), `${E8} 180`, '12/8 · étape 2/4 · montée');
 
+// ---------- Round 2: C again, the tempo drag made visible ----------
+//   c1: a ruler under the big number. c2: a dial, the number slides in its middle, one row of
+//   controls. c3: the dial and the ruler.
+
+/** Beats and polyrhythm of each state, as data (the dial draws them its own way). */
+const DIAL = {
+  arret: [FOUR, {}],
+  lecture: [FOUR, { on: 1 }],
+  glisse: [FOUR, { on: 1 }],
+  compose: [SEVEN, { on: 2 }],
+  seize: [Array(4).fill([4, 2, 3, 2]), { on: 9 }],
+  poly: [FOUR, { on: 1, poly: 3, hit: 1 }],
+  travail: [FOUR, { on: 2, sil: true }],
+  note: [[[0, 4, 0, 4]], {}],
+  liste: [FOUR, { on: 0 }],
+};
+STATES.glisse = { ...STATES.lecture, n: 126, drag: true };
+
+const pt = (r, a) => `${(180 + r * Math.sin(a)).toFixed(1)} ${(180 - r * Math.cos(a)).toFixed(1)}`;
+/** A piece of ring between two radii and two angles (radians, 0 = top, clockwise). */
+const arc = (r0, r1, a0, a1) => {
+  const big = a1 - a0 > Math.PI ? 1 : 0;
+  return `M${pt(r1, a0)}A${r1} ${r1} 0 ${big} 1 ${pt(r1, a1)}L${pt(r0, a1)}A${r0} ${r0} 0 ${big} 0 ${pt(r0, a0)}Z`;
+};
+
+/** The dial: a beat = a piece of the ring, filled from the inside by its level; the tempo inside. */
+function dial(s, key, slide) {
+  const [groups, { on = -1, sil = false, poly = 0, hit = -1 }] = DIAL[key];
+  const levels = groups.flat();
+  const heads = new Set();
+  groups.reduce((k, g) => (heads.add(k), k + g.length), 0);
+  const [R0, R1] = [124, 176];
+  const step = (2 * Math.PI) / levels.length;
+  const beat = (lv, i) => {
+    // The gap is wider between two groups.
+    const g = (k) => (groups.length > 1 && heads.has(k % levels.length) ? 0.04 : 0.014);
+    const a0 = (i - 0.5) * step + g(i);
+    const a1 = (i + 0.5) * step - g(i + 1);
+    const cls = `sg${lv ? '' : ' off'}${i === on ? (sil ? ' sil' : ' on') : ''}`;
+    const [x, y] = pt(R0 + 15, i * step).split(' ');
+    return `<g class="${cls}"><path class="sb" d="${arc(R0, R1, a0, a1)}"/>${lv ? `<path class="sf" d="${arc(R0, R0 + ((R1 - R0) * lv) / 4, a0, a1)}"/>` : ''}<text x="${x}" y="${Number(y) + 5}">${i + 1}</text></g>`;
+  };
+  const hits = Array.from({ length: poly }, (_, i) => {
+    const w = (2 * Math.PI) / poly;
+    return `<path class="ph${i === hit ? ' on' : ''}" d="${arc(110, 117, i * w - 0.12, i * w + 0.12)}"/>`;
+  }).join('');
+  const n = s.n;
+  const inner = slide
+    ? `<text class="nb" x="180" y="117">${n + 1}</text><text class="nb" x="180" y="263">${n - 1}</text><path class="cv" d="M170 86l10-9 10 9M170 279l10 9 10-9"/>`
+    : `<text class="mk" x="180" y="${poly ? 128 : 122}">${s.mark}</text>`;
+  return `<svg class="dial${s.drag ? ' drag' : ''}" viewBox="0 0 360 360" aria-hidden="true">${levels.map(beat).join('')}${hits}${inner}<text class="big${slide ? ' sm' : ''}" x="180" y="${slide ? 212 : 220}">${slide ? `<tspan class="un">${s.u.replace(/<[^>]+>/g, '')}</tspan>` : ''}${n}</text>${slide ? '' : `<text class="un" x="180" y="260">${s.u.replace(/<[^>]+>/g, '')}</text>`}</svg>`;
+}
+
+/** The ruler: 8 px per BPM, slid under a fixed needle; a tap on it goes there. */
+function ruler(s) {
+  const ticks = Array.from({ length: 81 }, (_, i) => {
+    const v = s.n - 40 + i;
+    if (v < 20 || v > 400) return '';
+    const x = (i - 40) * 8;
+    const h = v % 10 === 0 ? 22 : v % 5 === 0 ? 16 : 10;
+    return `<i style="left:calc(50% + ${x}px);height:${h}px"></i>${v % 10 === 0 ? `<b style="left:calc(50% + ${x}px)">${v}</b>` : ''}`;
+  }).join('');
+  return `<div class="rl${s.drag ? ' drag' : ''}"><button class="stp lg">−</button><div class="rule" role="slider" aria-label="Tempo">${ticks}<u></u></div><button class="stp lg">+</button></div>`;
+}
+
+const dock1 = (s) =>
+  `<div class="dock">${ruler(s)}<div class="dk one"><button class="tap">TAP</button>${go(s)}</div></div>`;
+const dock2 = (s) =>
+  `<div class="dock pl"><button class="tap">TAP</button><button class="stp lg">−</button><button class="go rd" aria-label="${s.run ? 'Arrêter' : 'Démarrer'}">${s.run ? I.stop : I.play}</button><button class="stp lg">+</button><button class="tap pre">${I.book}<small>Presets</small></button></div>`;
+const big = (s) =>
+  `<div class="stage${s.drag ? ' drag' : ''}"><div class="tn"><span class="unit">${s.u}</span><span class="num">${s.n}</span></div><div class="mark">${s.mark}</div></div>`;
+const head2 = `<header class="hd">${ib(I.down, 'Réduire')}<h1>Métronome</h1>${ib(I.tune, 'Options')}</header>`;
+
+const DOCKS = { c1: dock1, c2: dock2, c3: dock1 };
+const page2 = (v, key) => {
+  const s = STATES[key];
+  const top = v === 'c1' ? s.b + big(s) : `<div class="ring">${dial(s, key, v === 'c2')}</div>`;
+  return `<div class="app c wide ${v}">${v === 'c2' ? head2 : headC}<div class="left">${top}${cards(s)}${tilesC(s)}</div>${sideC(s)}${DOCKS[v](s)}</div>`;
+};
+const sheet2 = (v, s, title, body) => sheetC(s, title, body).replace(dockC(s), () => DOCKS[v](s));
+
+for (const v of ['c1', 'c2', 'c3']) {
+  for (const k of Object.keys(DIAL)) PAGES[`${v}-${k}`] = page2(v, k);
+  PAGES[`${v}-mesure`] = sheet2(v, seven, 'Mesure', mesure7());
+}
+
 const WIDE = /-(arret|travail|compose)$|^x-mini-4-4$/;
 for (const [name, body] of Object.entries(PAGES))
   writeFileSync(

@@ -145,6 +145,43 @@ button{border:0;background:none;padding:0;color:inherit;font:inherit}
 .mm .stop{width:56px;height:48px;border-radius:var(--r);background:var(--ink);color:var(--bg);display:inline-flex;align-items:center;justify-content:center}
 .lts{display:flex;gap:3px;height:8px;max-width:720px;margin:0 auto}
 .lts i{flex:1;background:var(--rule)}.lts i.h{background:var(--line)}.lts i.on{background:var(--accent)}
+/* Round 2: ruler and dial */
+.rl{display:flex;align-items:center;gap:8px}
+.rl .stp{height:56px;width:48px}
+.rule{flex:1;min-width:0;height:56px;position:relative;overflow:hidden;border-radius:var(--r);background:var(--surface);border:1px solid var(--rule)}
+.rule::after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,var(--surface),transparent 14%,transparent 86%,var(--surface))}
+.drag .rule::after{display:none}
+.rule i{position:absolute;top:0;width:1.5px;margin-left:-.75px;background:var(--line)}
+.rule b{position:absolute;bottom:4px;width:40px;margin-left:-20px;text-align:center;font-size:var(--t-s);font-weight:600;color:var(--muted);font-variant-numeric:tabular-nums}
+.rule u{position:absolute;left:50%;top:0;height:30px;width:4px;margin-left:-2px;border-radius:var(--r-s);background:var(--accent)}
+.rl.drag .rule{border-color:var(--accent);background:var(--accent-soft)}
+.stage.drag .num{color:var(--accent)}
+.ring{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 12px}
+.dial{width:100%;height:100%;max-width:400px;max-height:400px;display:block}
+.dial text{text-anchor:middle;font-family:var(--f-body);fill:var(--muted)}
+.sg text{font-size:15px;font-weight:700;fill:var(--bg)}
+.sb{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.sf{fill:var(--ink)}
+.sg.off .sb{stroke-dasharray:4 3}.sg.off text{fill:var(--muted)}
+.sg.on .sb{stroke:var(--accent);stroke-width:4}.sg.on .sf{fill:var(--accent)}
+.sg.sil .sb{stroke:var(--muted);stroke-width:4}.sg.sil .sf{fill:var(--muted)}
+.ph{fill:var(--ink)}.ph.on{fill:var(--accent)}
+.dial .big{font:700 100px var(--f-display);font-variant-numeric:tabular-nums;fill:var(--ink)}
+.dial .mk{font-size:16px}.dial .un{font-family:var(--f-music);font-size:30px}
+.dial .nb{font:600 32px var(--f-display);opacity:.7}
+.cv{fill:none;stroke:var(--muted);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.drag .big{fill:var(--accent)}.drag .cv{stroke:var(--accent)}
+.dock.pl{flex-direction:row;align-items:center;justify-content:space-between}
+.pl .tap{min-width:64px;width:64px;min-height:56px}
+.pl .pre{border-color:transparent;background:none;letter-spacing:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:600}
+.pl .stp{width:56px;height:56px}
+.pl .rd{flex:0 0 80px;height:80px;border-radius:50%}
+.c .dk.one .tap{flex:0 0 96px;min-height:60px}
+.dial .big.sm{font-size:86px}
+.dial tspan.un{fill:var(--muted);font-weight:400}
+.pl .pre{padding:0}.pl .pre small{font-size:var(--t-xs)}
+@media (max-width:380px){.pl .stp{width:48px}.pl .tap{width:56px;min-width:56px}}
+.pl .rd .i{width:32px;height:32px}
 /* Tablet and PC: what you play on the left, the settings on the right */
 @media (min-width:700px){
 .app.wide{max-width:1040px;max-height:860px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:24px;padding:0 16px}
@@ -158,6 +195,7 @@ button{border:0;background:none;padding:0;color:inherit;font:inherit}
 .wide .side .tiles{padding:0 0 12px}
 .wide .left .tiles{display:none}
 .wide .num{font-size:96px}
+.wide .ring{flex:0 1 400px}
 .c.wide .stage{flex:0 1 320px}
 .c.wide .stage .num{font-size:150px}
 }

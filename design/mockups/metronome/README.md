@@ -2,7 +2,99 @@
 
 Étapes 1 à 3. Aucun code de l'appli n'a changé. Référence : 2.41.0.
 
-Sommaire : [directions](#trois-directions) · [images](#images) · [diagnostic](#diagnostic) · [tableau des options](#toutes-les-options) · [recherche](#recherche)
+Sommaire : [tour 2](#tour-2--c-affinée-le-tempo-se-glisse) · [tour 1, directions](#trois-directions) · [images](#images) · [diagnostic](#diagnostic) · [tableau des options](#toutes-les-options) · [recherche](#recherche)
+
+## Tour 2 : C affinée, le tempo se glisse
+
+Trois agencements de C. Dans les trois, glisser le nombre vers le haut ou le bas marche comme aujourd'hui.
+
+|           | C1 · La règle                                        | C2 · Le cadran                                                               | C3 · Le cadran et la règle                                         |
+| --------- | ---------------------------------------------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Glisser   | Une règle graduée, sous le pouce, de gauche à droite | Le nombre au centre, de haut en bas ; les voisins et les flèches le montrent | Les deux                                                           |
+| Temps     | En ligne, en haut                                    | En cercle autour du tempo                                                    | En cercle autour du tempo                                          |
+| Commandes | − règle +, puis TAP et Démarrer                      | Une seule rangée, Démarrer rond au centre                                    | Comme C1                                                           |
+| Gagne     | Le plus grand nombre                                 | Le plus épuré                                                                | Le doigt ne cache jamais le nombre, la mesure se lit comme un tour |
+| Coûte     | Les temps et le tempo sont éloignés                  | Le doigt cache le nombre quand on glisse                                     | Un nombre plus petit que C1 (100 px contre 132)                    |
+
+**Recommandation : C3.** Le tempo se glisse en bas, au pouce, et on voit le nombre changer au-dessus.
+
+- **Sans glisser** : − et + restent, avec l'appui long. Toucher une graduation de la règle y va directement (C1 et C3), ce qui remplace −5 et +5. En C2, il ne reste que − et +.
+- **Le cercle** : un temps = une part, remplie selon son volume. Un écart plus large sépare les groupes. Les coups du polyrythme se placent à l'intérieur, là où ils tombent vraiment.
+- **Limite du cercle** : la feuille Mesure repasse aux barres en ligne, faute de place. Au-delà de 16 temps, les parts deviennent trop fines pour le doigt (environ 30 px à 32 temps) : il faudra régler ces temps dans la feuille Mesure.
+
+### À l'arrêt
+
+<a href="c1-arret-light.png"><img src="c1-arret-light.png" width="32%" alt="C1, À l'arrêt"></a>
+<a href="c2-arret-light.png"><img src="c2-arret-light.png" width="32%" alt="C2, À l'arrêt"></a>
+<a href="c3-arret-light.png"><img src="c3-arret-light.png" width="32%" alt="C3, À l'arrêt"></a>
+
+### Pendant le glissé
+
+<a href="c1-glisse-light.png"><img src="c1-glisse-light.png" width="32%" alt="C1, Pendant le glissé"></a>
+<a href="c2-glisse-light.png"><img src="c2-glisse-light.png" width="32%" alt="C2, Pendant le glissé"></a>
+<a href="c3-glisse-light.png"><img src="c3-glisse-light.png" width="32%" alt="C3, Pendant le glissé"></a>
+
+### 7/8 en 2+2+3
+
+<a href="c1-compose-light.png"><img src="c1-compose-light.png" width="32%" alt="C1, 7/8 en 2+2+3"></a>
+<a href="c2-compose-light.png"><img src="c2-compose-light.png" width="32%" alt="C2, 7/8 en 2+2+3"></a>
+<a href="c3-compose-light.png"><img src="c3-compose-light.png" width="32%" alt="C3, 7/8 en 2+2+3"></a>
+
+### Montée et silences actifs
+
+<a href="c1-travail-light.png"><img src="c1-travail-light.png" width="32%" alt="C1, Montée et silences actifs"></a>
+<a href="c2-travail-light.png"><img src="c2-travail-light.png" width="32%" alt="C2, Montée et silences actifs"></a>
+<a href="c3-travail-light.png"><img src="c3-travail-light.png" width="32%" alt="C3, Montée et silences actifs"></a>
+
+### Ouvert depuis une note
+
+<a href="c1-note-light.png"><img src="c1-note-light.png" width="32%" alt="C1, Ouvert depuis une note"></a>
+<a href="c2-note-light.png"><img src="c2-note-light.png" width="32%" alt="C2, Ouvert depuis une note"></a>
+<a href="c3-note-light.png"><img src="c3-note-light.png" width="32%" alt="C3, Ouvert depuis une note"></a>
+
+### Une liste joue
+
+<a href="c1-liste-light.png"><img src="c1-liste-light.png" width="32%" alt="C1, Une liste joue"></a>
+<a href="c2-liste-light.png"><img src="c2-liste-light.png" width="32%" alt="C2, Une liste joue"></a>
+<a href="c3-liste-light.png"><img src="c3-liste-light.png" width="32%" alt="C3, Une liste joue"></a>
+
+### Réglage de la mesure
+
+<a href="c1-mesure-light.png"><img src="c1-mesure-light.png" width="32%" alt="C1, Réglage de la mesure"></a>
+<a href="c2-mesure-light.png"><img src="c2-mesure-light.png" width="32%" alt="C2, Réglage de la mesure"></a>
+<a href="c3-mesure-light.png"><img src="c3-mesure-light.png" width="32%" alt="C3, Réglage de la mesure"></a>
+
+### Polyrythme 3:4
+
+<a href="c1-poly-light.png"><img src="c1-poly-light.png" width="32%" alt="C1, Polyrythme 3:4"></a>
+<a href="c2-poly-light.png"><img src="c2-poly-light.png" width="32%" alt="C2, Polyrythme 3:4"></a>
+<a href="c3-poly-light.png"><img src="c3-poly-light.png" width="32%" alt="C3, Polyrythme 3:4"></a>
+
+### 16/8
+
+<a href="c1-seize-light.png"><img src="c1-seize-light.png" width="32%" alt="C1, 16/8"></a>
+<a href="c2-seize-light.png"><img src="c2-seize-light.png" width="32%" alt="C2, 16/8"></a>
+<a href="c3-seize-light.png"><img src="c3-seize-light.png" width="32%" alt="C3, 16/8"></a>
+
+### Sombre, en lecture
+
+<a href="c1-lecture-dark.png"><img src="c1-lecture-dark.png" width="32%" alt="C1, Sombre, en lecture"></a>
+<a href="c2-lecture-dark.png"><img src="c2-lecture-dark.png" width="32%" alt="C2, Sombre, en lecture"></a>
+<a href="c3-lecture-dark.png"><img src="c3-lecture-dark.png" width="32%" alt="C3, Sombre, en lecture"></a>
+
+### Tablette
+
+<a href="c1-travail-light-tablet.png"><img src="c1-travail-light-tablet.png" width="32%" alt="C1, Tablette"></a>
+<a href="c2-travail-light-tablet.png"><img src="c2-travail-light-tablet.png" width="32%" alt="C2, Tablette"></a>
+<a href="c3-travail-light-tablet.png"><img src="c3-travail-light-tablet.png" width="32%" alt="C3, Tablette"></a>
+
+### PC
+
+<a href="c1-compose-light-pc.png"><img src="c1-compose-light-pc.png" width="32%" alt="C1, PC"></a>
+<a href="c2-compose-light-pc.png"><img src="c2-compose-light-pc.png" width="32%" alt="C2, PC"></a>
+<a href="c3-compose-light-pc.png"><img src="c3-compose-light-pc.png" width="32%" alt="C3, PC"></a>
+
+Les feuilles Presets, Travail, Subdivision, Son et Options, et la mini-barre, restent celles du tour 1.
 
 ## Trois directions
 
