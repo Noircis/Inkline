@@ -2,7 +2,7 @@
 .ear-chips {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 8px;
 }
 .ear-chip {
@@ -12,18 +12,18 @@
   gap: 1px;
   min-height: 48px;
   padding: 4px 2px;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--t-m);
 }
 .ear-chip small {
   font-family: var(--f-body);
   font-weight: 500;
-  font-size: 11px;
+  font-size: var(--t-xs);
   color: var(--muted);
 }
 .ear-chip[aria-pressed='true'] {
@@ -36,9 +36,9 @@
 }
 .ear-more summary {
   cursor: pointer;
-  padding: 6px 2px;
+  padding: 12px 4px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-m);
 }
 .ear-seg {
   grid-auto-flow: column;
@@ -48,6 +48,11 @@
 }
 .ear-reset {
   margin-top: 14px;
+}
+.ear-score svg {
+  width: 14px;
+  height: 14px;
+  vertical-align: -2px;
 }
 .ear-score {
   font-weight: 700;
@@ -70,13 +75,13 @@
 }
 .ear-ans {
   min-height: 56px;
-  border: 1px solid var(--rule);
-  border-radius: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--surface);
   color: var(--ink);
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--t-l);
 }
 .ear-ans.right {
   border-color: var(--fc-green);
@@ -92,7 +97,7 @@
   min-height: 1.5em;
   margin: 14px 2px 8px;
   font-weight: 700;
-  font-size: 16px;
+  font-size: var(--t-m);
 }
 .ear-verdict.ok {
   color: var(--fc-green);
@@ -110,7 +115,7 @@
 .ear-total {
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 28px;
+  font-size: var(--t-title);
   margin: 12px 2px 16px;
 }
 .ear-row .ear-rate {
@@ -135,7 +140,7 @@
 .dict-level b {
   display: inline-block;
   min-width: 1.4em;
-  color: var(--accent);
+  color: var(--muted);
 }
 .dict-best {
   font-weight: 700;
@@ -152,7 +157,7 @@
 .dg-transport {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  gap: 8px;
   margin-bottom: 12px;
 }
 .dg-transport .btn {
@@ -190,12 +195,12 @@
   align-items: center;
   justify-content: center;
   border: 1px dashed var(--rule);
-  border-radius: 6px;
+  border-radius: var(--r);
   background: transparent;
   color: var(--ink);
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--t-m);
   padding: 2px;
   overflow: hidden;
 }
@@ -217,7 +222,7 @@
 .dg-fix {
   display: block;
   color: var(--fc-green);
-  font-size: 13px;
+  font-size: var(--t-s);
 }
 .dg-pad {
   display: grid;
@@ -249,7 +254,7 @@
 }
 .cad-key {
   width: 100%;
-  min-height: 42px;
+  min-height: var(--tap);
   margin-bottom: 8px;
 }
 .cad-card .dg-transport .stepper {
@@ -267,7 +272,7 @@
 .cad-name {
   margin: 4px 2px 0;
   font-weight: 700;
-  font-size: 17px;
+  font-size: var(--t-l);
 }
 
 /* Fixed bass (2.32): bass name, chord, tuner, arpeggio slots. */
@@ -280,7 +285,7 @@
 .bass-name {
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 24px;
+  font-size: var(--t-title);
   margin: 8px 2px 4px;
 }
 .bass-prompt {
@@ -293,7 +298,7 @@
 .bass-tuner {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin: 4px 2px 12px;
 }
 .bass-scale {
@@ -301,7 +306,7 @@
   flex: 1;
   height: 28px;
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: var(--surface);
   overflow: hidden;
 }
@@ -343,7 +348,7 @@
   bottom: 3px;
   width: 6px;
   margin-left: -3px;
-  border-radius: 3px;
+  border-radius: var(--r-s);
   background: var(--danger);
   transition: left 0.05s linear;
 }
@@ -360,16 +365,16 @@
 .bass-rows {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   margin-bottom: 12px;
 }
 .bass-row {
   display: grid;
   grid-template-columns: 18px 76px 1fr;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 4px 6px;
-  border-radius: 12px;
+  border-radius: var(--r-l);
 }
 .bass-row.cur {
   background: var(--accent-soft);
@@ -387,7 +392,7 @@
 }
 .bass-sym {
   font-family: var(--f-display);
-  font-size: 18px;
+  font-size: var(--t-l);
   white-space: nowrap;
 }
 .bass-masked {
@@ -397,20 +402,20 @@
 .bass-slots {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
+  gap: 4px;
 }
 .bass-slot {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: var(--tap);
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--r);
   background: var(--surface);
   color: var(--muted);
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--t-m);
 }
 .bass-slot.cur {
   border-color: var(--accent);
@@ -428,7 +433,7 @@
 }
 .bass-mic {
   margin: 4px 2px;
-  font-size: 14px;
+  font-size: var(--t-m);
   color: var(--muted);
 }
 .bass-mic.live {

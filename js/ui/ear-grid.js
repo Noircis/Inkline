@@ -24,6 +24,7 @@ import * as audio from '../audio.js';
 import { registerScreen, goChild, backToList } from './nav.js';
 import { hideAllPalettes } from './blocks.js';
 import { header } from './drill-kit.js';
+import { BULB, LOOP } from './icons.js';
 import { chordHtml } from '../chords.js';
 import { applyChordKey } from '../chord-keys.js';
 import { mountChordKeyboard } from './chord-keyboard.js';
@@ -232,7 +233,7 @@ function render() {
   const keyName = run.d.key.replace('b', '♭');
   const after = run.result
     ? `<div class="ear-after"><button type="button" class="btn" id="dictAdd">+ ${esc(t('practice.add'))}</button><button type="button" class="btn primary" id="dictNext">${esc(t(run.n < SERIES_LENGTH ? 'ear.next' : 'ear.finish'))}</button></div>`
-    : `<div class="ear-after"><button type="button" class="btn ghost" id="dictHint">💡 ${esc(t('dict.hint'))}</button><button type="button" class="btn primary" id="dictCheck">${esc(t('dict.check'))}</button></div>`;
+    : `<div class="ear-after"><button type="button" class="btn ghost" id="dictHint">${BULB} ${esc(t('dict.hint'))}</button><button type="button" class="btn primary" id="dictCheck">${esc(t('dict.check'))}</button></div>`;
   const verdict = run.result
     ? `<p class="ear-verdict ${run.result.flat().every(Boolean) ? 'ok' : 'ko'}">${esc(
         t('dict.chordsRight', {
@@ -246,7 +247,7 @@ function render() {
     <p class="dg-key">${esc(t('dict.inKey', { key: keyName }))} <button type="button" class="btn small" id="dictTonic">&#9654; ${esc(t('dict.tonic'))}</button></p>
     <div class="dg-transport">
       <button type="button" class="btn primary" id="dictAll">&#9654; ${esc(t('dict.all'))}</button>
-      <button type="button" class="btn" id="dictLoop" aria-pressed="${run.loop}">🔁 ${esc(t('dict.loop'))}</button>
+      <button type="button" class="btn" id="dictLoop" aria-pressed="${run.loop}">${LOOP} ${esc(t('dict.loop'))}</button>
       <button type="button" class="btn" id="dictBar">&#9654; ${esc(t('dict.bar'))}</button>
     </div>
     ${chartHtml()}

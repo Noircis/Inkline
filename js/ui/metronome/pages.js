@@ -228,24 +228,24 @@ function meterBody() {
       const label = meterLabel({ ...M.s, num: x.num, den: x.den, groups: x.groups });
       return `<option value="${k}"${k === cur ? ' selected' : ''}>${esc(label)}</option>`;
     }).join('');
-  let html = `<div class="mmeter"><select data-k="num" aria-label="${esc(t('metro.num'))}">${nums}</select><span class="mslash">/</span><select data-k="den" aria-label="${esc(t('metro.den'))}">${dens}</select><span class="grow"></span><select data-k="shortcut" aria-label="${esc(t('metro.shortcuts'))}">${shortcuts}</select></div>
+  const html = `<div class="mmeter"><select data-k="num" aria-label="${esc(t('metro.num'))}">${nums}</select><span class="mslash">/</span><select data-k="den" aria-label="${esc(t('metro.den'))}">${dens}</select><span class="grow"></span><select data-k="shortcut" aria-label="${esc(t('metro.shortcuts'))}">${shortcuts}</select></div>
 ${barsHtml({ cuts: true })}
-<p class="mhint">${esc(t(grouped(M.s.den) ? 'metro.levelHintGroups' : 'metro.levelHint'))}</p>
-<div class="metro-rows">`;
+<p class="mhint">${esc(t(grouped(M.s.den) ? 'metro.levelHintGroups' : 'metro.levelHint'))}</p>`;
+  let rows = '';
   if (grouped(M.s.den)) {
     const key = M.s.groups.join('+');
     const choices = groupChoices(M.s.num, M.s.den).map((g) => g.join('+'));
     if (!choices.includes(key)) choices.unshift(key);
-    html += `<label class="mrow"><span class="mlbl">${esc(t('metro.groups'))}</span><select data-k="groups">${choices
+    rows += `<label class="mrow"><span class="mlbl">${esc(t('metro.groups'))}</span><select data-k="groups">${choices
       .map((c) => `<option value="${c}"${c === key ? ' selected' : ''}>${c}</option>`)
       .join('')}</select></label>`;
   }
   if (canCountGroups(M.s)) {
     const radio = (u) =>
       `<label class="mcheck"><input type="radio" name="mUnit" data-k="unit" value="${u}"${M.s.unit === u ? ' checked' : ''}> <span class="mglyph">${unitGlyph({ ...M.s, unit: u })}</span> ${esc(t(u === 'group' ? 'metro.unitGroup' : 'metro.unitPulse'))}</label>`;
-    html += `<div class="mrow"><span class="mlbl">${esc(t('metro.tempoCounts'))}</span><div class="mrow-sub">${radio('pulse')}${radio('group')}</div></div>`;
+    rows += `<div class="mrow"><span class="mlbl">${esc(t('metro.tempoCounts'))}</span><div class="mrow-sub">${radio('pulse')}${radio('group')}</div></div>`;
   }
-  return html + '</div>';
+  return rows ? html + `<div class="metro-rows">${rows}</div>` : html;
 }
 
 /**

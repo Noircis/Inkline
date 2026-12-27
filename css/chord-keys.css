@@ -5,38 +5,38 @@
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 10px;
-  background: var(--bg);
+  gap: 0;
+  padding: 2px;
+  border-radius: var(--r);
+  background: var(--fill);
 }
 .ck-tabs button {
   min-height: 32px;
   border: 0;
-  border-radius: 8px;
+  border-radius: calc(var(--r) - 2px);
   background: none;
   color: var(--muted);
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--t-m);
 }
 .ck-tabs button[aria-selected='true'] {
   background: var(--surface);
-  color: var(--ink);
-  box-shadow: 0 1px 3px rgb(0 0 0 / 0.12);
+  color: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent);
 }
 
 /* Preview of the current measure (or chord) */
 .ck-field {
   display: flex;
   align-items: baseline;
-  gap: 14px;
+  gap: 12px;
   min-height: 42px;
   padding: 6px 12px;
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--r-l);
   background: var(--bg);
   font-family: var(--f-display);
-  font-size: 22px;
+  font-size: var(--t-l);
   font-weight: 600;
   overflow-x: auto;
   white-space: nowrap;
@@ -78,7 +78,7 @@
 .ck-keys {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 4px;
   margin-top: 6px;
 }
 .ck-row {
@@ -91,10 +91,10 @@
   min-height: 42px;
   padding: 0 2px;
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: var(--bg);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--t-m);
   font-weight: 600;
   white-space: nowrap;
   touch-action: manipulation;
@@ -106,30 +106,30 @@
 }
 .ck-roots .ck-k {
   font-family: var(--f-display);
-  font-size: 18px;
+  font-size: var(--t-l);
 }
 .ck-roots .ck-acc {
-  font-size: 20px;
-  color: var(--accent);
+  font-size: var(--g-m);
+  color: var(--ink);
 }
 .ck-k.ck-q {
-  font-size: 14px;
+  font-size: var(--t-m);
 }
 .ck-k[aria-pressed='true'],
 .ck-more.on {
-  background: var(--accent);
+  background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--surface);
+  color: var(--accent);
 }
 .ck-k .mus {
   font-family: var(--f-music);
-  font-size: 22px;
+  font-size: var(--g-m);
 }
 .ck-bottom .ck-next {
   grid-column: span 2;
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--surface);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
 }
 
 /* Note chord: the keyboard replaces the palette while typing. */
@@ -137,20 +137,20 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: var(--t-s);
   color: var(--muted);
 }
 .ck-head button {
   border: 0;
   background: none;
-  color: var(--accent);
+  color: var(--ink);
   font-weight: 600;
   min-height: 32px;
 }
 #chordBar {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 #chordBar[hidden] {
   display: none;

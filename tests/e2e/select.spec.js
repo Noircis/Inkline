@@ -88,7 +88,7 @@ test('staff: dragging extends the selection, "Loop" replays the passage', async 
   const id = await activeId(page);
   // From measure 3 to 2 (reverse direction): selection 2 to 3.
   await longPress(page, await measurePoint(page, 2), await measurePoint(page, 1));
-  await expect(page.locator('.msel-bar [data-msel=go]')).toHaveText('🔁 Boucle');
+  await expect(page.locator('.msel-bar [data-msel=go]')).toHaveText('Boucle');
   await spySteps(page);
   await page.click('.msel-bar [data-msel=go]');
   // Count-in + 2 passes of 1.6 s: the loop is still running.
@@ -133,7 +133,7 @@ test('chart: long press without opening input, loop over 3 measures', async ({ p
     return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
   };
   await longPress(page, await center(1), await center(3));
-  await expect(page.locator('.msel-bar [data-msel=go]')).toHaveText('🔁 Boucle');
+  await expect(page.locator('.msel-bar [data-msel=go]')).toHaveText('Boucle');
   // The cell was not selected for input.
   expect(await page.evaluate(async () => (await import('/js/ui/state.js')).state.sel)).toBe(null);
   await spySteps(page);
@@ -151,6 +151,7 @@ test('practice: long press on a measure of a series', async ({ page }) => {
   await page.locator('[data-drill=drill0] svg').waitFor();
   const p = await page.evaluate(async () => {
     const el = document.querySelector('[data-drill=drill0]');
+    el.scrollIntoView({ block: 'center' });
     const { layout, geom } = await import('/js/layout.js');
     const { seriesBlock } = await import('/js/placements.js');
     const b = seriesBlock([[0], [1], [2], [3], [4], [5], [6], [7]], { tempo: 80, swing: false }, 'x');
@@ -189,7 +190,7 @@ test('by finger: long press then drag selects without scrolling the page', async
   expect(
     await page.evaluate(async () => (await import('/js/ui/measure-select.js')).measureSelection()),
   ).toEqual({ a: 0, b: 2 });
-  await expect(page.locator('.msel-bar [data-msel=go]')).toHaveText('🔁 Boucle');
+  await expect(page.locator('.msel-bar [data-msel=go]')).toHaveText('Boucle');
   // A quick drag (no long press) still scrolls the page.
   const x = await page.locator('.msel-bar [data-msel=close]').boundingBox();
   await touch('touchStart', { x: x.x + 10, y: x.y + 10 });

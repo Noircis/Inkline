@@ -33,7 +33,7 @@ test('English browser: home, note, palettes and chart in English', async ({ page
     await expect(page.locator('.pitch-tip')).toHaveText('B5');
   });
   await tapStaff(page, { t: 'append', s: 2 });
-  await expect(page.locator('#palInfo')).toContainText('blue area');
+  await expect(page.locator('#palInfo')).toContainText('colored area');
   expect(errors).toEqual([]);
 });
 

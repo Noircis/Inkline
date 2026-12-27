@@ -12,7 +12,7 @@
   background: transparent;
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 26px;
+  font-size: var(--t-title);
   line-height: 1.15;
   padding: 4px 0 10px;
   outline: none;
@@ -23,12 +23,12 @@
 .blocks {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
 }
 .block {
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--r-l);
   padding: 10px 12px;
   min-width: 0;
 }
@@ -52,7 +52,7 @@
   background: transparent;
   resize: none;
   outline: none;
-  font-size: 16px;
+  font-size: var(--t-m);
   line-height: 1.5;
   padding: 4px 2px;
   display: block;
@@ -66,13 +66,11 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   margin-bottom: 4px;
 }
 .shead .kind {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
   color: var(--muted);
   font-weight: 600;
   margin-right: 2px;
@@ -81,10 +79,10 @@
 .shead input {
   border: 1px solid var(--rule);
   background: var(--bg);
-  border-radius: 6px;
+  border-radius: var(--r);
   padding: 4px 6px;
   min-height: 32px;
-  font-size: 14px;
+  font-size: var(--t-s);
 }
 .shead input[type='number'] {
   width: 62px;
@@ -92,20 +90,20 @@
 .shead .tempo {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  font-size: 14px;
+  gap: 4px;
+  font-size: var(--t-s);
 }
 .shead .tempo .mus {
   font-family: var(--f-music);
-  font-size: 18px;
+  font-size: var(--g-s);
 }
 .chip {
-  border: 1px solid var(--rule);
-  background: var(--bg);
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  border-radius: var(--r);
   padding: 4px 10px;
   min-height: 32px;
-  font-size: 13px;
+  font-size: var(--t-s);
 }
 .chip[aria-pressed='true'] {
   background: var(--accent-soft);
@@ -132,19 +130,20 @@
 .playbtn {
   margin-left: auto;
   border: 0;
-  background: var(--accent);
-  color: var(--surface);
-  border-radius: 999px;
+  background: var(--ink);
+  color: var(--bg);
+  border-radius: var(--r);
   min-height: 34px;
   padding: 0 14px;
   font-weight: 600;
-  font-size: 14px;
+  font-size: var(--t-m);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .playbtn.on {
-  background: var(--ink);
+  background: var(--accent);
+  color: var(--surface);
 }
 .staff-wrap {
   position: relative;
@@ -162,7 +161,7 @@
 }
 .tools {
   display: none;
-  gap: 6px;
+  gap: 8px;
   justify-content: flex-end;
   margin-top: 6px;
 }
@@ -172,11 +171,11 @@
 .tools button {
   border: 1px solid var(--rule);
   background: var(--bg);
-  border-radius: 6px;
+  border-radius: var(--r);
   min-height: 32px;
   min-width: 38px;
   padding: 0 10px;
-  font-size: 13px;
+  font-size: var(--t-s);
 }
 .tools .confirm {
   background: var(--danger);

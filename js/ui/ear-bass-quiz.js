@@ -12,6 +12,7 @@ import { esc } from '../util.js';
 import * as audio from '../audio.js';
 import { backToList } from './nav.js';
 import { header } from './drill-kit.js';
+import { FLAME } from './icons.js';
 import { recordAnswer } from '../ear.js';
 import {
   ROOT_NAMES,
@@ -46,7 +47,7 @@ const NEXT_DELAY = 1000;
 let run = null;
 
 /** Score in the header: right answers, and the streak from 2 on. */
-const scoreText = () => `${run.right} ✓${run.streak > 1 ? ` · 🔥 ${run.streak}` : ''}`;
+const scoreText = () => `${run.right} ✓${run.streak > 1 ? ` · ${FLAME} ${run.streak}` : ''}`;
 
 /** Next question, or the end. */
 function nextOne() {
@@ -127,7 +128,7 @@ function answer(given) {
   run.streak = ok ? run.streak + 1 : 0;
   run.mine = recordAnswer(run.mine, q.role, ok);
   keepAnswer(q.role, ok);
-  app.querySelector('#earScore').textContent = scoreText();
+  app.querySelector('#earScore').innerHTML = scoreText();
   const right = s.answer === 'chord' ? String(q.rootPc) : q.role;
   app.querySelectorAll('[data-ans]').forEach((b) => {
     const v = /** @type {HTMLElement} */ (b).dataset.ans;

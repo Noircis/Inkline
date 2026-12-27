@@ -4,7 +4,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   margin-top: 6px;
 }
 .card {
@@ -13,7 +13,7 @@
   text-align: left;
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--r-l);
   padding: 12px 14px;
   overflow: hidden;
 }
@@ -21,14 +21,14 @@
   margin: 0;
   font-family: var(--f-display);
   font-weight: 600;
-  font-size: 17px;
+  font-size: var(--t-l);
   text-wrap: balance;
 }
 .card .meta {
-  font-size: 12px;
+  font-size: var(--t-xs);
   color: var(--muted);
   display: flex;
-  gap: 10px;
+  gap: 8px;
   margin-top: 2px;
 }
 .card .snip {
@@ -45,13 +45,13 @@
 .empty {
   background: var(--surface);
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--r-l);
   padding: 16px;
   margin-top: 6px;
 }
 .empty h2 {
   font-family: var(--f-display);
-  font-size: 20px;
+  font-size: var(--t-l);
   margin: 0 0 4px;
 }
 .empty p {
@@ -66,9 +66,7 @@
   margin-top: 12px;
 }
 .eyebrow {
-  font-size: 11px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
   color: var(--muted);
   font-weight: 600;
 }

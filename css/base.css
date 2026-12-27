@@ -20,7 +20,9 @@
  *   chord-keys   chord keyboard (2.8.5)
  *   metronome    metronome sheet, mini-bar and flash (2.11)
  *
- * No color is hard-coded outside the tokens (base.css).
+ * No color, text size, corner or shadow is hard-coded outside the tokens (base.css); a unit test
+ * (axiom A28) checks it. The accent color only shows what is chosen or playing: the main
+ * button of a screen is in ink.
  */
 
 /* 1. Reset */
@@ -37,7 +39,6 @@
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
-  font-size: 14px;
 }
 img {
   max-width: 100%;
@@ -48,16 +49,17 @@ img {
 
 /* 2. Theme tokens. Layout: a narrow column of blocks, palette fixed at the bottom while editing. */
 :root {
-  --bg: #f2f4f8;
+  --bg: #eef0f1;
   --surface: #ffffff;
-  --ink: #151a25;
-  --muted: #5b6477;
-  --line: #8d96a9;
-  --rule: #dce1ea;
-  --accent: #2b47c9;
-  --accent-soft: #e3e8fb;
+  --fill: #e3e6e8;
+  --ink: #16191c;
+  --muted: #565e66;
+  --line: #8a929a;
+  --rule: #d3d8dc;
+  --accent: #a0296f;
+  --accent-soft: #f8e4ef;
   --sel: #d58300;
-  --danger: #c2362b;
+  --danger: #ad3024;
   --f-display: 'Bricolage Grotesque', 'Segoe UI', system-ui, sans-serif;
   --f-body: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   --f-music: 'Noto Music', 'Noto Sans Symbols 2', 'Segoe UI Symbol', serif;
@@ -72,19 +74,52 @@ img {
   --fc-blue: #2f6ee0;
   --fc-purple: #8a4fd6;
   --fc-gray: #7c8496;
+  /* Note sets of the symmetric scales (2.22), one color per set. */
+  --set0: #c2410c;
+  --set1: #0f766e;
+  --set2: #7c3aed;
+  --set3: #1d4ed8;
+}
+
+/*
+ * Foundations (2.41): the only sizes, radii and shadow of the interface.
+ * Left out on purpose: what belongs to the music (staves, charts, the big tempo number).
+ */
+:root {
+  /* Text */
+  --t-title: 30px; /* what the screen is about */
+  --t-l: 17px; /* titles of bars, sheets and cards */
+  --t-m: 15px; /* text and buttons */
+  --t-s: 13px; /* section titles, hints */
+  --t-xs: 12px; /* labels, details of a row */
+  /* Signs drawn as characters: notes, arrows, + and − */
+  --g-s: 18px;
+  --g-m: 22px;
+  --g-l: 26px;
+  /* Corners: small marks, controls, groups and sheets, switches */
+  --r-s: 4px;
+  --r: 8px;
+  --r-l: 12px;
+  --r-full: 999px;
+  /* What floats above the page */
+  --shadow: 0 2px 20px rgb(0 0 0 / 0.18);
+  /* Smallest height of what a finger aims at. The block headers and the input palettes are
+     still under it: they get it with their own redesign. */
+  --tap: 44px;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0f1218;
-    --surface: #171b24;
-    --ink: #e7eaf1;
-    --muted: #9aa3b5;
-    --line: #6e778a;
-    --rule: #2a303c;
-    --accent: #93a6ff;
-    --accent-soft: #222a48;
+    --bg: #101214;
+    --surface: #1a1d20;
+    --fill: #2a2e33;
+    --ink: #e9ecee;
+    --muted: #a0a8b0;
+    --line: #717981;
+    --rule: #32373c;
+    --accent: #f493c6;
+    --accent-soft: #46203a;
     --sel: #ffb52e;
-    --danger: #ff7466;
+    --danger: #ff8a7c;
     --fc-red: #ff6b6b;
     --fc-orange: #ff9a45;
     --fc-yellow: #f2c84b;
@@ -93,20 +128,25 @@ img {
     --fc-blue: #6f9dff;
     --fc-purple: #b88cff;
     --fc-gray: #a3abbc;
+    --set0: #fb923c;
+    --set1: #2dd4bf;
+    --set2: #a78bfa;
+    --set3: #60a5fa;
     color-scheme: dark;
   }
 }
 :root[data-theme='dark'] {
-  --bg: #0f1218;
-  --surface: #171b24;
-  --ink: #e7eaf1;
-  --muted: #9aa3b5;
-  --line: #6e778a;
-  --rule: #2a303c;
-  --accent: #93a6ff;
-  --accent-soft: #222a48;
+  --bg: #101214;
+  --surface: #1a1d20;
+  --fill: #2a2e33;
+  --ink: #e9ecee;
+  --muted: #a0a8b0;
+  --line: #717981;
+  --rule: #32373c;
+  --accent: #f493c6;
+  --accent-soft: #46203a;
   --sel: #ffb52e;
-  --danger: #ff7466;
+  --danger: #ff8a7c;
   --fc-red: #ff6b6b;
   --fc-orange: #ff9a45;
   --fc-yellow: #f2c84b;
@@ -115,6 +155,10 @@ img {
   --fc-blue: #6f9dff;
   --fc-purple: #b88cff;
   --fc-gray: #a3abbc;
+  --set0: #fb923c;
+  --set1: #2dd4bf;
+  --set2: #a78bfa;
+  --set3: #60a5fa;
   color-scheme: dark;
 }
 html,
@@ -124,7 +168,7 @@ body {
 body {
   color: var(--ink);
   font-family: var(--f-body);
-  font-size: 15px;
+  font-size: var(--t-m);
   line-height: 1.45;
   -webkit-tap-highlight-color: transparent;
 }
@@ -145,6 +189,13 @@ textarea {
 }
 button {
   cursor: pointer;
+}
+select {
+  min-height: var(--tap);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
 }
 :focus-visible {
   outline: 2px solid var(--accent);
@@ -175,29 +226,30 @@ button {
 .brand {
   font-family: var(--f-display);
   font-weight: 700;
-  font-size: 22px;
+  font-size: var(--t-l);
   letter-spacing: -0.01em;
   line-height: 1.1;
   margin: 0;
 }
 .status {
-  font-size: 12px;
+  font-size: var(--t-xs);
   color: var(--muted);
 }
 .btn {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 8px;
+  border-radius: var(--r);
   padding: 8px 12px;
-  min-height: 40px;
+  min-height: var(--tap);
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  font-weight: 500;
 }
 .btn.primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--surface);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
   font-weight: 600;
 }
 .btn.ghost {
@@ -225,10 +277,10 @@ button {
   gap: 10px;
   max-width: calc(100vw - 24px);
   padding: 8px 8px 8px 14px;
-  border-radius: 14px;
+  border-radius: var(--r-l);
   background: var(--ink);
   color: var(--bg);
-  box-shadow: 0 6px 20px rgb(0 0 0 / 0.25);
+  box-shadow: var(--shadow);
   font-weight: 600;
 }
 .update-bar span {
@@ -242,11 +294,11 @@ button {
   padding: 0 14px;
 }
 .update-x {
-  min-width: 36px;
-  min-height: 36px;
+  min-width: var(--tap);
+  min-height: var(--tap);
   border: 0;
   background: none;
   color: inherit;
-  font-size: 16px;
+  font-size: var(--g-s);
   cursor: pointer;
 }

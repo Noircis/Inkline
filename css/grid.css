@@ -80,7 +80,7 @@
 }
 .gm.add {
   border: 1.5px dashed var(--rule);
-  border-radius: 6px;
+  border-radius: var(--r);
   justify-content: center;
   color: var(--muted);
   font-size: 22px;
@@ -97,7 +97,7 @@
   background: var(--ink);
   color: var(--surface);
   padding: 0 4px;
-  border-radius: 3px;
+  border-radius: var(--r-s);
   line-height: 16px;
   z-index: 1;
 }
@@ -179,7 +179,7 @@
   margin: 6px 0 4px;
   padding: 10px;
   background: var(--bg);
-  border-radius: 8px;
+  border-radius: var(--r);
 }
 .ir-actions {
   display: flex;
@@ -187,14 +187,14 @@
   flex-wrap: wrap;
 }
 .ir-lbl {
-  font-size: 13px;
+  font-size: var(--t-s);
   color: var(--muted);
 }
 .block .irealbox textarea {
-  border: 1px solid var(--rule);
+  border: 1px solid var(--line);
   background: var(--surface);
-  border-radius: 6px;
-  font-size: 13px;
+  border-radius: var(--r);
+  font-size: var(--t-s);
   padding: 6px 8px;
   min-height: 3.2em;
   overflow: auto;
@@ -206,11 +206,11 @@ a.btn {
   color: inherit;
 }
 .g-row button {
-  font-size: 13px;
+  font-size: var(--t-s);
 }
 .g-row button.mus {
   font-family: var(--f-music);
-  font-size: 24px;
+  font-size: var(--g-l);
 }
 #gpal .pal-chord {
   display: flex;
@@ -222,22 +222,22 @@ a.btn {
 .pal-chord input {
   flex: 1;
   min-width: 0;
-  border: 1px solid var(--accent);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   padding: 8px 10px;
-  font-size: 16px;
+  font-size: var(--t-m);
   background: var(--bg);
 }
 .pal-chord button {
   border: 1px solid var(--rule);
   background: var(--bg);
-  border-radius: 8px;
+  border-radius: var(--r);
   padding: 0 12px;
 }
 .pal-chord button.ok {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--surface);
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
   font-weight: 600;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -295,7 +295,7 @@ a.btn {
   vertical-align: 0.45em;
 }
 .gc.asel {
-  border-radius: 4px;
+  border-radius: var(--r-s);
   box-shadow: 0 0 0 2px var(--accent);
   background: var(--accent-soft);
 }
@@ -330,15 +330,19 @@ a.btn {
 #gAn {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .an-auto {
   min-height: 40px;
-  border: 1px solid var(--accent);
-  border-radius: 10px;
-  background: var(--accent-soft);
-  color: var(--accent);
-  font-weight: 700;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 .an-auto:disabled {
   opacity: 0.4;
@@ -358,7 +362,7 @@ a.btn {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--t-s);
   color: var(--muted);
 }
 .an-line > .pal-row {
@@ -372,6 +376,6 @@ a.btn {
   min-height: 38px;
   padding: 0 12px;
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--r);
   background: var(--bg);
 }

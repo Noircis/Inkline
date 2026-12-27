@@ -21,7 +21,7 @@
   padding: 6px max(16px, env(safe-area-inset-left, 0px)) calc(24px + env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
 }
 .metro-head {
   display: flex;
@@ -32,10 +32,10 @@
 .metro-head h2 {
   margin: 0;
   font-family: var(--f-display);
-  font-size: 20px;
+  font-size: var(--t-l);
 }
 .metro-head .icon-btn {
-  font-size: 22px;
+  font-size: var(--g-m);
 }
 
 /* Level bars: one per pulse (also the lights); tap = on/off, slide = level */
@@ -44,13 +44,13 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-start;
-  gap: 10px 6px;
+  gap: 8px 4px;
   padding: 6px 0 0;
   touch-action: none;
   user-select: none;
 }
 .mbars.grouped {
-  gap: 10px 0;
+  gap: 8px 0;
 }
 .mcol {
   flex: 0 0 var(--cw, 36px);
@@ -65,7 +65,7 @@
   height: 64px;
   padding: 0;
   border: 1.5px solid var(--line);
-  border-radius: 6px;
+  border-radius: var(--r);
   background: var(--surface);
   overflow: hidden;
 }
@@ -110,7 +110,7 @@
 }
 .mnum {
   text-align: center;
-  font-size: 12px;
+  font-size: var(--t-xs);
   color: var(--muted);
 }
 .mcol.head .mnum {
@@ -119,13 +119,13 @@
 }
 .msubs {
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 .mbar.small {
   flex: 1;
   height: 28px;
   border-width: 1px;
-  border-radius: 4px;
+  border-radius: var(--r-s);
 }
 /* Between two pulses (/8, /16): tap to split or join groups */
 .mgap {
@@ -173,10 +173,10 @@
   width: 60px;
   height: 44px;
   border: 1.5px solid var(--line);
-  border-radius: 22px;
+  border-radius: var(--r);
   background: none;
   color: var(--ink);
-  font: 700 13px var(--f-body);
+  font: 700 var(--t-s) var(--f-body);
   letter-spacing: 0.08em;
   touch-action: manipulation;
   user-select: none;
@@ -186,7 +186,7 @@
   user-select: none;
   text-align: center;
   padding: 6px 0 4px;
-  border-radius: 14px;
+  border-radius: var(--r-l);
   cursor: ns-resize;
 }
 .metro-tempo.drag {
@@ -203,7 +203,7 @@
 }
 .mt-unit {
   font-family: var(--f-music);
-  font-size: 26px;
+  font-size: var(--g-l);
   color: var(--muted);
   vertical-align: 16px;
 }
@@ -217,19 +217,19 @@
 .mt-mark {
   color: var(--muted);
   font-style: italic;
-  font-size: 14px;
+  font-size: var(--t-m);
 }
 .metro-steps {
   justify-self: end;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .mstep {
   width: 44px;
-  height: 40px;
+  height: var(--tap);
   justify-content: center;
-  font-size: 20px;
+  font-size: var(--g-m);
   touch-action: manipulation;
   user-select: none;
 }
@@ -240,7 +240,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--r-l);
   background: var(--surface);
   overflow: hidden;
 }
@@ -250,7 +250,7 @@
 .mitem {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   width: 100%;
   min-height: 52px;
   padding: 6px 14px;
@@ -268,7 +268,7 @@
 .mitem-lbl small {
   display: block;
   font-weight: 400;
-  font-size: 12px;
+  font-size: var(--t-xs);
   color: var(--muted);
 }
 .mitem-val {
@@ -281,7 +281,7 @@
 }
 .mitem-go {
   color: var(--muted);
-  font-size: 20px;
+  font-size: var(--g-m);
 }
 .mchoices input[type='radio'],
 .mchoices input[type='checkbox']:not(.switch) {
@@ -301,13 +301,13 @@
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--r-l);
   background: var(--surface);
 }
 .mrow {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .mrow-sub {
   flex-direction: row;
@@ -317,7 +317,7 @@
   margin-top: -4px;
 }
 .mlbl {
-  font-size: 13px;
+  font-size: var(--t-s);
   font-weight: 600;
   color: var(--muted);
 }
@@ -327,26 +327,26 @@
 .mchips {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
 }
 .mchips .chip small {
   margin-left: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 .msub {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 .msub button {
   flex: 1;
   min-width: 0;
-  min-height: 42px;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
+  min-height: var(--tap);
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--bg);
   color: var(--ink);
-  font: 600 18px var(--f-body);
+  font: 600 var(--g-s) var(--f-body);
 }
 .msub-lbl {
   margin: 0 0 -4px;
@@ -361,18 +361,18 @@
   accent-color: var(--accent);
 }
 .metro-sheet select {
-  min-height: 40px;
+  min-height: var(--tap);
   font: inherit;
   color: var(--ink);
   background: var(--bg);
-  border: 1px solid var(--rule);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   padding: 0 8px;
 }
 .mmeter {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .mmeter select[data-k='num'],
 .mmeter select[data-k='den'] {
@@ -385,28 +385,28 @@
 }
 .mglyph {
   font-family: var(--f-music);
-  font-size: 18px;
+  font-size: var(--g-s);
 }
 .mcheck {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  min-height: 40px;
+  gap: 8px;
+  min-height: var(--tap);
 }
 .mhint {
   margin: -6px 0 0;
-  font-size: 13px;
+  font-size: var(--t-s);
   color: var(--muted);
 }
 .metro-play {
   position: sticky;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 6px 18px rgba(10, 15, 30, 0.25);
+  box-shadow: var(--shadow);
   align-self: center;
   min-width: 200px;
   min-height: 52px;
   justify-content: center;
-  font-size: 17px;
+  font-size: var(--t-l);
 }
 
 /* Presets */
@@ -417,12 +417,12 @@
 .mp-form input {
   flex: 1;
   min-width: 0;
-  min-height: 42px;
+  min-height: var(--tap);
   font: inherit;
   color: var(--ink);
   background: var(--surface);
-  border: 1px solid var(--rule);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   padding: 0 10px;
 }
 .mpresets {
@@ -430,7 +430,7 @@
   margin: 0;
   padding: 0;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--r-l);
   background: var(--surface);
 }
 .mpreset {
@@ -476,7 +476,7 @@
   z-index: 25;
   background: var(--surface);
   border-top: 1px solid var(--rule);
-  box-shadow: 0 -4px 14px rgba(10, 15, 30, 0.1);
+  box-shadow: var(--shadow);
   padding: 4px max(10px, env(safe-area-inset-left, 0px)) calc(4px + env(safe-area-inset-bottom, 0px));
 }
 .mm-in {
@@ -484,11 +484,11 @@
   margin: 0 auto;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
 }
 .mm-beats {
   display: flex;
-  gap: 5px;
+  gap: 4px;
   margin-right: 4px;
 }
 .mm-dot {
@@ -527,7 +527,7 @@
 }
 .mm-meter {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--t-s);
 }
 
 /* Full-screen flash on audible beats */
@@ -575,7 +575,7 @@
   gap: 12px;
 }
 .mrow-inline .mlbl {
-  font-size: 14px;
+  font-size: var(--t-m);
   color: var(--ink);
   font-weight: 600;
 }
@@ -590,19 +590,19 @@
 .mramp {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   margin-top: -6px;
-  font-size: 14px;
+  font-size: var(--t-m);
   color: var(--muted);
 }
 .mramp .mglyph,
 .mrow-inline .mglyph {
-  font-size: 16px;
+  font-size: var(--g-s);
 }
 .mramp-bar {
   flex: 1;
   height: 6px;
-  border-radius: 3px;
+  border-radius: var(--r-s);
   background: var(--rule);
   overflow: hidden;
 }
@@ -620,11 +620,11 @@
   flex-wrap: wrap;
   justify-content: center;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-top: -4px;
 }
 .mpoly-ratio {
-  font-size: 12px;
+  font-size: var(--t-xs);
   font-weight: 600;
   color: var(--muted);
   margin-right: 4px;
@@ -632,7 +632,7 @@
 .mpoly-dot {
   width: 14px;
   height: 8px;
-  border-radius: 4px;
+  border-radius: var(--r-s);
   border: 1.5px solid var(--line);
   background: color-mix(in srgb, var(--ink) calc(var(--lv, 0) * 100%), var(--surface));
 }
@@ -661,18 +661,18 @@
   align-items: center;
   gap: 8px;
   padding: 4px 4px 4px 12px;
-  border-radius: 10px;
+  border-radius: var(--r-l);
   background: var(--accent-soft);
-  color: var(--accent);
-  font-size: 14px;
+  color: var(--ink);
+  font-size: var(--t-m);
   font-weight: 600;
 }
 .mbanner span {
   flex: 1;
 }
 .mbanner .btn {
-  color: var(--accent);
-  min-height: 32px;
+  color: var(--ink);
+  min-height: var(--tap);
 }
 
 /* Save to the note (2.15) */
@@ -680,8 +680,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-size: 14px;
+  gap: 8px;
+  font-size: var(--t-m);
 }
 .mnote .btn:not(.icon-btn) {
   flex: 1;
@@ -698,24 +698,24 @@
   margin-bottom: 14px;
 }
 .mtabs button {
-  min-height: 40px;
+  min-height: var(--tap);
   justify-content: center;
 }
 .ml-title {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
 }
 .ml-title h3 {
   margin: 0;
-  font-size: 18px;
+  font-size: var(--t-l);
 }
 .ml-steps {
   list-style: none;
   margin: 12px 0;
   padding: 0;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--r-l);
   background: var(--surface);
 }
 .ml-step {
@@ -736,7 +736,7 @@
 .ml-step-bot select {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 36px;
+  min-height: var(--tap);
 }
 .ml-step-bot .icon-btn {
   flex: none;
@@ -752,7 +752,7 @@
 }
 .ml-meta {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--t-s);
 }
 .ml-pick {
   margin-top: 8px;
@@ -762,7 +762,7 @@
   margin: 10px 0 4px;
   padding: 6px 8px 8px;
   border: 1px solid var(--accent);
-  border-radius: 12px;
+  border-radius: var(--r-l);
   background: var(--accent-soft);
 }
 .ml-line-row {
@@ -788,7 +788,7 @@
 .ml-progress {
   height: 4px;
   margin-top: 6px;
-  border-radius: 2px;
+  border-radius: var(--r-s);
   background: var(--rule);
   overflow: hidden;
 }

@@ -16,6 +16,7 @@
 import { t } from '../i18n.js';
 import { esc } from '../util.js';
 import { state } from './state.js';
+import { PIN_ICON } from './icons.js';
 import { onView, openNote } from './nav.js';
 import { matchNote, sortNotes } from '../search.js';
 import { notebookNotes } from '../sheets.js';
@@ -46,7 +47,7 @@ function itemsHtml() {
   return notes
     .map(
       (n) =>
-        `<button type="button" class="side-item" data-side-note="${esc(n.id)}"${n.id === cur ? ' aria-current="page"' : ''}>${n.pinned ? '<span class="side-pin" aria-hidden="true">📌</span>' : ''}<span class="side-title">${esc(n.title || t('list.untitled'))}</span></button>`,
+        `<button type="button" class="side-item" data-side-note="${esc(n.id)}"${n.id === cur ? ' aria-current="page"' : ''}>${n.pinned ? `<span class="side-pin" aria-hidden="true">${PIN_ICON}</span>` : ''}<span class="side-title">${esc(n.title || t('list.untitled'))}</span></button>`,
     )
     .join('');
 }

@@ -18,6 +18,7 @@
 import { t } from '../i18n.js';
 import { esc } from '../util.js';
 import { state, curNote, touch } from './state.js';
+import { SPARK } from './icons.js';
 import { getMeta } from '../storage.js';
 import { pushSnapshot } from '../history.js';
 import { keyLabel, gridLinks } from '../grid.js';
@@ -186,7 +187,7 @@ export function renderPanel(b) {
     .map((k) => `<option value="${k}"${k === ak ? ' selected' : ''}>${esc(k ? keyLabel(k) : '–')}</option>`)
     .join('');
   const any = b.measures.some((x) => x.ch.some(isChord));
-  panel.innerHTML = `<button type="button" class="an-auto" data-an="auto"${any ? '' : ' disabled'}>✨ ${esc(t('analysis.propose'))}</button>
+  panel.innerHTML = `<button type="button" class="an-auto" data-an="auto"${any ? '' : ' disabled'}>${SPARK} ${esc(t('analysis.propose'))}</button>
 <div class="pal-row g-row an-row">${acc}${deg}</div>
 <div class="pal-row g-row an-row">${of}${btn('sub', 'subV', !!a && !!a.sub)}</div>
 <div class="an-line"><span>${esc(t('analysis.toNext'))}</span><div class="pal-row g-row an-row">${ln}</div></div>

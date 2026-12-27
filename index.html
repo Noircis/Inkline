@@ -7,8 +7,8 @@
       name="viewport"
       content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content"
     />
-    <meta name="theme-color" content="#F2F4F8" media="(prefers-color-scheme: light)" />
-    <meta name="theme-color" content="#0F1218" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#EEF0F1" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#101214" media="(prefers-color-scheme: dark)" />
     <!--
   Content Security Policy: what the page is allowed to load and run.
   - script-src 'self': only the app's .js files. A script injected into the
@@ -178,7 +178,7 @@
             type="button"
             data-act="dot"
             aria-label="Note pointée"
-            style="font-size: 26px; font-weight: 700"
+            style="font-size: var(--g-l); font-weight: 700"
           >
             &middot;
           </button>
@@ -264,7 +264,7 @@
             type="button"
             data-act="chord"
             aria-label="Accord chiffré"
-            style="font-weight: 600; font-size: 13px"
+            style="font-weight: 600; font-size: var(--t-s)"
           >
             Acc.
           </button>
@@ -440,7 +440,7 @@
               type="button"
               data-g="undo"
               aria-label="Annuler"
-              style="font-size: 20px"
+              style="font-size: var(--g-m)"
             >
               &#8630;
             </button>

@@ -24,6 +24,7 @@ import * as audio from '../audio.js';
 import { registerScreen, goChild, backToList } from './nav.js';
 import { hideAllPalettes } from './blocks.js';
 import { header } from './drill-kit.js';
+import { FLAME } from './icons.js';
 import { confirmTap } from './common.js';
 import {
   SIMPLE,
@@ -349,7 +350,7 @@ function nextOne() {
 }
 
 /** Score in the header: right answers, and the streak from 2 on. */
-const scoreText = () => `${run.right} ✓${run.streak > 1 ? ` · 🔥 ${run.streak}` : ''}`;
+const scoreText = () => `${run.right} ✓${run.streak > 1 ? ` · ${FLAME} ${run.streak}` : ''}`;
 
 /**
  * HTML of a question.
@@ -413,7 +414,7 @@ function answer(given) {
     if (v === String(right)) b.classList.add('right');
     else if (v === given) b.classList.add('wrong');
   });
-  app.querySelector('#earScore').textContent = scoreText();
+  app.querySelector('#earScore').innerHTML = scoreText();
   const verdict = app.querySelector('#earVerdict');
   verdict.className = 'ear-verdict ' + (ok ? 'ok' : 'ko');
   verdict.textContent = t(ok ? 'ear.right' : 'ear.wrong', { name: m.full(right) });

@@ -102,7 +102,7 @@ svg .tup {
   z-index: 20;
   background: var(--surface);
   border-top: 1px solid var(--rule);
-  box-shadow: 0 -6px 20px rgba(10, 15, 30, 0.12);
+  box-shadow: var(--shadow);
   padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px));
   padding-left: max(10px, env(safe-area-inset-left, 0px));
   padding-right: max(10px, env(safe-area-inset-right, 0px));
@@ -112,14 +112,14 @@ svg .tup {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
   padding-top: 8px;
 }
 .pal-info {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: var(--t-s);
   color: var(--muted);
   min-height: 32px;
 }
@@ -131,18 +131,18 @@ svg .tup {
   border: 1px solid var(--rule);
   background: var(--bg);
   color: var(--ink);
-  border-radius: 8px;
+  border-radius: var(--r);
   min-width: 40px;
   min-height: 32px;
-  font-size: 18px;
+  font-size: var(--g-s);
   padding: 0;
 }
 .pal-info button {
   border: 0;
-  background: var(--accent-soft);
-  color: var(--accent);
+  background: var(--fill);
+  color: var(--ink);
   font-weight: 600;
-  border-radius: 999px;
+  border-radius: var(--r);
   padding: 0 14px;
   min-height: 32px;
 }
@@ -150,14 +150,14 @@ svg .tup {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
-  gap: 5px;
+  gap: 4px;
 }
 .pal-row button {
   min-height: 46px;
   border: 1px solid var(--rule);
   background: var(--bg);
-  border-radius: 8px;
-  font-size: 15px;
+  border-radius: var(--r);
+  font-size: var(--t-m);
   padding: 0;
   display: flex;
   align-items: center;
@@ -166,49 +166,49 @@ svg .tup {
 }
 .pal-row button.mus {
   font-family: var(--f-music);
-  font-size: 26px;
+  font-size: var(--g-l);
   line-height: 1;
 }
 .pal-row button.restmode {
   color: var(--accent);
 }
 .pal-row button.restmode[aria-pressed='true'] {
-  color: var(--surface);
+  color: var(--accent);
 }
 .pal-row button.accb {
-  font-size: 22px;
+  font-size: var(--g-m);
 }
 /* Chord mode "+♪" (2.17). */
 .pal-row button.stackb {
   font-family: var(--f-music);
-  font-size: 20px;
+  font-size: var(--g-m);
   white-space: nowrap;
 }
 .pal-row button.tupb {
   font-family: var(--f-body);
   font-style: italic;
   font-weight: 700;
-  font-size: 18px;
+  font-size: var(--g-s);
 }
 .pal-row button.tieb svg {
   display: block;
 }
 .pal-row button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--surface);
+  color: var(--accent);
 }
 .pal-bars {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
+  gap: 4px;
 }
 .pal-bars button {
   min-height: 52px;
   border: 1px solid var(--rule);
   background: var(--bg);
-  border-radius: 8px;
-  font-size: 11px;
+  border-radius: var(--r);
+  font-size: var(--t-xs);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -220,23 +220,23 @@ svg .tup {
 }
 .pal-bars button .mus {
   font-family: var(--f-music);
-  font-size: 24px;
+  font-size: var(--g-l);
   line-height: 1;
 }
 .pal-bars .vlt-ico {
   font-weight: 700;
-  font-size: 15px;
+  font-size: var(--g-s);
   line-height: 24px;
   padding: 0 6px;
   border-top: 1.5px solid currentColor;
   border-left: 1.5px solid currentColor;
 }
 .pal-bars button[aria-pressed='true'] {
-  background: var(--accent);
+  background: var(--accent-soft);
   border-color: var(--accent);
-  color: var(--surface);
+  color: var(--accent);
 }
 .pal-chord {
   display: flex;
-  gap: 6px;
+  gap: 4px;
 }

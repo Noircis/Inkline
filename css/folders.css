@@ -63,8 +63,8 @@
   width: 100%;
   min-height: 44px;
   padding: 8px 40px 8px 38px;
-  border: 1px solid var(--rule);
-  border-radius: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--surface);
   color: var(--ink);
   -webkit-appearance: none;
@@ -79,19 +79,19 @@
 .search-clear {
   position: absolute;
   right: 4px;
-  width: 36px;
-  height: 36px;
+  width: var(--tap);
+  height: var(--tap);
   border: 0;
   border-radius: 50%;
   background: transparent;
   color: var(--muted);
-  font-size: 22px;
+  font-size: var(--g-m);
   line-height: 1;
 }
 /* Folder bar: scrolls horizontally, runs to the edges of the screen. */
 .chips {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   overflow-x: auto;
   scrollbar-width: none;
   margin: 10px -16px 0;
@@ -109,15 +109,15 @@
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 36px;
+  gap: 8px;
+  min-height: var(--tap);
   max-width: 70vw;
   padding: 6px 12px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--surface);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--t-m);
   font-weight: 500;
   white-space: nowrap;
 }
@@ -126,26 +126,26 @@
   text-overflow: ellipsis;
 }
 .chips .chip-n {
-  font-size: 12px;
+  font-size: var(--t-xs);
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 .chips .chip[aria-pressed='true'] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--bg);
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 600;
 }
 .chips .chip[aria-pressed='true'] .chip-n {
   color: inherit;
   opacity: 0.7;
 }
-.chips .chip[aria-pressed='true'] .fdot {
-  box-shadow: 0 0 0 2px var(--bg);
-}
 .chips .chip-add {
-  color: var(--accent);
+  color: var(--ink);
   border-style: dashed;
   font-weight: 600;
+  min-width: var(--tap);
+  justify-content: center;
 }
 /* Row above the list: context, Edit, sort */
 .listbar {
@@ -159,7 +159,7 @@
   flex: 1;
 }
 .listbar-lbl {
-  font-size: 13px;
+  font-size: var(--t-s);
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -167,16 +167,16 @@
   min-width: 0;
 }
 .btn.small {
-  min-height: 32px;
+  min-height: var(--tap);
   padding: 4px 8px;
-  font-size: 13px;
-  color: var(--accent);
+  font-size: var(--t-s);
+  color: var(--ink);
 }
 .sort select {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-s);
   font-weight: 600;
   padding: 6px 2px;
   max-width: 48vw;
@@ -187,19 +187,19 @@
   text-align: center;
   color: var(--muted);
   border: 1px dashed var(--rule);
-  border-radius: 10px;
+  border-radius: var(--r-l);
 }
 .empty-mini p {
   margin: 0 0 10px;
 }
 .empty-mini .hint {
-  font-size: 13px;
+  font-size: var(--t-s);
 }
 /* Folder labels and pin in the list */
 .ftag {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   min-width: 0;
   max-width: 50%;
   overflow: hidden;
@@ -218,7 +218,7 @@
   display: inline-flex;
   vertical-align: -2px;
   margin-right: 5px;
-  color: var(--sel);
+  color: var(--accent);
 }
 .pin svg {
   width: 14px;
@@ -228,18 +228,18 @@
 .note-folder {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin: 0 0 6px;
   padding: 2px 4px 2px 10px;
   border: 1px solid var(--rule);
-  border-radius: 999px;
+  border-radius: var(--r);
   background: var(--surface);
 }
 .note-folder select {
   border: 0;
   background: transparent;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-s);
   font-weight: 600;
   padding: 5px 2px;
   max-width: 60vw;
@@ -248,8 +248,9 @@
   color: var(--muted);
 }
 .pin-btn[aria-pressed='true'] {
-  color: var(--sel);
-  border-color: var(--sel);
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-soft);
 }
 /* Settings: folder rows */
 .opt-row .opt-folder {
@@ -276,31 +277,29 @@
   width: 100%;
   max-width: 720px;
   background: var(--surface);
-  border-radius: 16px 16px 0 0;
+  border-radius: var(--r-l) var(--r-l) 0 0;
   padding: 18px 16px calc(16px + env(safe-area-inset-bottom, 0px));
-  box-shadow: 0 -6px 24px rgb(0 0 0 / 0.18);
+  box-shadow: var(--shadow);
   animation: sheet-up 0.2s ease-out;
 }
 .sheet h2 {
   margin: 0 0 12px;
   font-family: var(--f-display);
-  font-size: 19px;
+  font-size: var(--t-l);
 }
 .fs-lbl {
   display: block;
   margin: 10px 0 6px;
-  font-size: 12px;
+  font-size: var(--t-s);
   font-weight: 600;
   color: var(--muted);
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
 }
 .sheet input[type='text'] {
   width: 100%;
   min-height: 44px;
   padding: 8px 12px;
-  border: 1px solid var(--rule);
-  border-radius: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--bg);
   color: var(--ink);
 }
@@ -334,7 +333,7 @@
 .fs-msg {
   margin: 8px 0 0;
   min-height: 1em;
-  font-size: 13px;
+  font-size: var(--t-s);
   color: var(--danger);
 }
 @keyframes sheet-up {
@@ -360,10 +359,10 @@
   margin-top: 6px;
 }
 .cat-chips .chip {
-  min-height: 32px;
+  min-height: var(--tap);
   padding: 4px 11px;
-  font-size: 13px;
-  background: var(--bg);
+  font-size: var(--t-s);
+  background: var(--surface);
 }
 .cat-sec {
   margin-top: 12px;
@@ -373,7 +372,7 @@
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 36px;
+  min-height: var(--tap);
   padding: 0 2px;
   border: 0;
   background: none;
@@ -391,14 +390,12 @@
   transform: rotate(90deg);
 }
 .cat-title {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: var(--t-s);
+  font-weight: 600;
   color: var(--muted);
 }
 .cat-count {
-  font-size: 12px;
+  font-size: var(--t-xs);
   color: var(--muted);
 }
 .cat-body[hidden] {
@@ -408,9 +405,10 @@
 button.note-folder {
   padding: 6px 12px 6px 10px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-s);
   font-weight: 600;
   max-width: 100%;
+  min-height: var(--tap);
 }
 .nf-name {
   overflow: hidden;
@@ -423,7 +421,7 @@ button.note-folder {
 }
 .nf-chev {
   color: var(--muted);
-  font-size: 11px;
+  font-size: var(--t-xs);
 }
 /* Categories panel */
 .cat-list {
@@ -432,7 +430,7 @@ button.note-folder {
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .cat-row {
   display: flex;
@@ -446,19 +444,19 @@ button.note-folder {
 .cat-n {
   min-width: 22px;
   text-align: center;
-  font-size: 12px;
+  font-size: var(--t-xs);
   color: var(--muted);
 }
 .cat-add {
   display: flex;
-  gap: 6px;
+  gap: 8px;
 }
 .sheet .cat-add input {
   flex: 1;
   min-width: 0;
 }
 .sheet .hint {
-  font-size: 12px;
+  font-size: var(--t-xs);
   color: var(--muted);
   margin: 8px 0 0;
 }
@@ -479,14 +477,14 @@ button.note-folder {
 .ar-folder {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-height: 44px;
   padding: 0 10px;
   border: 1px solid transparent;
-  border-radius: 10px;
+  border-radius: var(--r);
   background: none;
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--t-m);
   text-align: left;
 }
 .ar-folder[aria-checked='true'] {
@@ -497,33 +495,33 @@ button.note-folder {
 .ar-cats {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
   padding: 6px 4px 10px 32px;
 }
 .ar-cats .chip {
-  min-height: 34px;
+  min-height: var(--tap);
   padding: 4px 12px;
-  border: 1px solid var(--rule);
-  border-radius: 999px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
   background: var(--surface);
   color: var(--ink);
-  font-size: 13px;
+  font-size: var(--t-s);
 }
 .ar-cats .chip[aria-pressed='true'] {
   border-color: var(--accent);
-  background: var(--accent);
-  color: var(--surface);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 .ar-new {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-basis: 100%;
 }
 .sheet .ar-new input {
   flex: 1;
   min-width: 0;
-  min-height: 34px;
-  font-size: 13px;
+  min-height: var(--tap);
+  font-size: var(--t-s);
 }
 .cat-row button:disabled {
   opacity: 0.25;
@@ -536,10 +534,10 @@ button.note-folder {
 .sh-notice {
   margin: 4px 0 12px;
   padding: 10px 12px;
-  border-radius: 8px;
+  border-radius: var(--r);
   background: var(--accent-soft);
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--t-m);
 }
 .sh-book {
   margin-bottom: 12px;
@@ -547,7 +545,8 @@ button.note-folder {
 .sh-book > summary {
   cursor: pointer;
   list-style: none;
-  margin: 10px 2px 6px;
+  margin: 4px 4px 0;
+  padding: 14px 0 12px;
 }
 .sh-book > summary::-webkit-details-marker {
   display: none;
@@ -571,11 +570,11 @@ button.note-folder {
 }
 .sh-empty .muted {
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--t-m);
 }
 .sh-abc {
   font-family: ui-monospace, monospace;
-  font-size: 13px;
+  font-size: var(--t-s);
 }
 .sh-field {
   display: block;
@@ -583,7 +582,7 @@ button.note-folder {
 .sh-field > span {
   display: block;
   margin: 8px 2px 4px;
-  font-size: 13px;
+  font-size: var(--t-s);
   color: var(--muted);
 }
 
@@ -601,18 +600,21 @@ button.note-folder {
   flex: none;
   gap: 4px;
   font-variant-numeric: tabular-nums;
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
 }
 .zoom-bar {
   margin: 0 0 10px;
   padding: 6px 12px;
   border: 1px solid var(--rule);
-  border-radius: 10px;
+  border-radius: var(--r-l);
   background: var(--surface);
 }
 .zoom-slider {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 .zoom-slider input {
   flex: 1;

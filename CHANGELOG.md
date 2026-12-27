@@ -4,6 +4,29 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.41.0] - 2026-12-27
+
+First step of the interface redesign: the foundations. Every screen keeps its layout.
+
+### Changed
+
+- **New colors**, light and dark: neutral grays, and plum as the only accent. The accent now only shows what is chosen, live or playing; the main button of a screen is in ink.
+- **One set of text sizes** (30, 17, 15, 13 and 12 px) instead of 25, one set of corners instead of 15, and one shadow. The title of a note, of a program and of an item being practised is larger.
+- **One look for a choice**: buttons that switch on, segmented choices, menus and text fields are the same on every screen.
+- **Section titles** are no longer in capitals, and have the same space above them everywhere.
+- **Larger touch areas**: buttons, choices, menus and fields are at least 44 px high. Still smaller: the folder colors (38 px on a phone), the block headers and the input palettes, which come with their own redesign.
+- Program, history, tempo curve and session screens have the same side margins as the others.
+- The colored emoji of the buttons (loop, hint, recognize, write down, proposed analysis, right answers in a row, pinned note) are drawn like the other icons.
+
+### Fixed
+
+- Metronome, Time signature page: an empty frame was shown under the bars.
+- The menus of the cadence card and of the scales looked like those of the browser.
+
+### Technical
+
+- Tokens for text (`--t-*`), signs (`--g-*`), corners (`--r*`), `--shadow`, `--fill`, `--tap` in `css/base.css`. Axiom A28 checks that nothing is written outside them and that text can be read in both themes.
+
 ## [2.40.8] - 2026-12-27
 
 ### Fixed

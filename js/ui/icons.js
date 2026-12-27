@@ -35,3 +35,39 @@ export const PRACTICE =
  */
 export const SHEETS =
   '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" d="M6 2.8h9l4 4V21.2H6zM15 2.8v4h4M8.6 11h7.8M8.6 14h7.8M14.4 17.2V9.6"/><ellipse fill="currentColor" cx="12.6" cy="17.3" rx="2" ry="1.5" transform="rotate(-20 12.6 17.3)"/></svg>';
+
+/**
+ * A pictogram next to a word in a button (2.41): 18 px, outlined, 24-unit drawing.
+ * @param {string} d Path data.
+ * @returns {string}
+ */
+const outline = (d) =>
+  `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" d="${d}"/></svg>`;
+
+/** Loop: play again and again. */
+export const LOOP = outline(
+  'M17 2.5 20.5 6 17 9.5M3.5 11.5V9a3 3 0 0 1 3-3h14M7 21.5 3.5 18 7 14.5M20.5 12.5V15a3 3 0 0 1-3 3h-14',
+);
+
+/** Ear: recognize by ear. */
+export const EAR = outline(
+  'M6.5 9a5.5 5.5 0 0 1 11 0c0 4-3.6 4.6-3.6 8.2a3.4 3.4 0 0 1-6.2 1.9M9.7 9.3a2.4 2.4 0 0 1 4.7 0c0 1.7-1.9 2-1.9 3.7',
+);
+
+/** Pencil: write down. */
+export const PENCIL = outline(
+  'M4 20l1-4.4L16.2 4.4a2 2 0 0 1 2.9 0l.6.6a2 2 0 0 1 0 2.9L8.4 19 4 20zM14 6.6l3.5 3.5',
+);
+
+/** Light bulb: a hint. */
+export const BULB = outline('M9 17.5h6M10 21h4M9 17.5c0-2.4-3-3.8-3-7.7a6 6 0 0 1 12 0c0 3.9-3 5.3-3 7.7');
+
+/** Sparkle: something the app proposes. */
+export const SPARK = outline(
+  'M11 4l1.9 5.1L18 11l-5.1 1.9L11 18l-1.9-5.1L4 11l5.1-1.9zM18.5 16.5v4M16.5 18.5h4',
+);
+
+/** Flame: right answers in a row. */
+export const FLAME = outline(
+  'M12 21a6.5 6.5 0 0 0 6.5-6.5c0-4.5-4-5.7-4.5-11.5C10 5 8.5 8 9 11c-1.2-.4-1.8-1.3-2-2.5C6 10 5.5 12.5 5.5 14.5A6.5 6.5 0 0 0 12 21z',
+);

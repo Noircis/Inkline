@@ -34,6 +34,8 @@
  */
 
 import { t } from '../i18n.js';
+import { esc } from '../util.js';
+import { LOOP } from './icons.js';
 import * as audio from '../audio.js';
 import { geom } from '../layout.js';
 
@@ -146,11 +148,11 @@ function updateBar() {
   const go = bar.querySelector('[data-msel=go]');
   const on = cur.mine && audio.isPlaying(cur.t.playId());
   go.classList.toggle('on', on);
-  go.textContent = on
-    ? '■ ' + t('play.stop')
+  go.innerHTML = on
+    ? '■ ' + esc(t('play.stop'))
     : cur.a === cur.b
-      ? '▶ ' + t('sel.playFrom')
-      : '🔁 ' + t('play.loop');
+      ? '▶ ' + esc(t('sel.playFrom'))
+      : LOOP + esc(t('play.loop'));
 }
 
 /** Places the bar above the selection (below if there is no room). */

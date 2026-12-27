@@ -22,6 +22,7 @@ import * as audio from '../audio.js';
 import { registerScreen, goChild, backToList } from './nav.js';
 import { hideAllPalettes } from './blocks.js';
 import { header } from './drill-kit.js';
+import { EAR, LOOP, PENCIL } from './icons.js';
 import { gridHtml } from '../grid.js';
 import { proposeAnalysis, applyAnalysis } from '../auto-analysis.js';
 import { drawLinks, analysisStyle } from './grid-analysis.js';
@@ -80,8 +81,8 @@ function renderCatalogue() {
   app.innerHTML = `${header(t('home.training'), t('cad.title'))}
   <section class="opt">
     <div class="cad-ex">
-      <button type="button" class="btn primary" id="cadQuiz">👂 ${esc(t('cad.recognize'))}</button>
-      <button type="button" class="btn" id="cadDict">✎ ${esc(t('cad.writeDown'))}</button>
+      <button type="button" class="btn primary" id="cadQuiz">${EAR} ${esc(t('cad.recognize'))}</button>
+      <button type="button" class="btn" id="cadDict">${PENCIL} ${esc(t('cad.writeDown'))}</button>
     </div>
     ${families}
   </section>`;
@@ -177,7 +178,7 @@ function renderCard() {
     ${c.cf ? `<p class="hint">${esc(t('cad.cf', { tunes: c.cf.map(exampleName).join(', ') }))}</p>` : ''}
     <div class="dg-transport">
       <button type="button" class="btn primary" id="cadPlay">&#9654; ${esc(t('cad.listen'))}</button>
-      <button type="button" class="btn" id="cadLoop" aria-pressed="${player.loop}">🔁 ${esc(t('dict.loop'))}</button>
+      <button type="button" class="btn" id="cadLoop" aria-pressed="${player.loop}">${LOOP} ${esc(t('dict.loop'))}</button>
       <span class="stepper" role="group" aria-label="${esc(t('dict.tempo'))}"><button type="button" class="btn" data-tempo="-5" aria-label="−5">&minus;</button><output>♩ ${s.tempo}</output><button type="button" class="btn" data-tempo="5" aria-label="+5">+</button></span>
     </div>
     <h2 class="eyebrow"><label for="cadKey">${esc(t('dict.key'))}</label></h2>
