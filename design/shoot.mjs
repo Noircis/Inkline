@@ -273,15 +273,18 @@ function writeGallery(outDir, names) {
   writeFileSync(join(outDir, 'README.md'), `# Captures\n\n${rows.join('\n\n')}\n`);
 }
 
-/** Every mockup, on a phone, light and dark; wider when the page asks for it (`data-wide`). */
+/** Every mockup, on a phone, light and dark; wider when the page asks for it (`data-wide`, `data-pc`). */
 async function shootMockups(only) {
   const root = join(HERE, 'mockups');
   const files = readdirSync(root, { recursive: true })
     .map(String)
     .filter((f) => f.endsWith('.html') && (!only.length || only.some((o) => f.startsWith(o))));
   const browser = await chromium.launch();
-  for (const f of files) {
-    for (const theme of THEMES) {
+  const jobs = files.flatMap((f) => THEMES.map((theme) => [f, theme]));
+  // Four pages at a time.
+  const worker = async () => {
+    for (let job = jobs.shift(); job; job = jobs.shift()) {
+      const [f, theme] = job;
       const page = await browser.newPage({ ...FORMATS.phone, colorScheme: theme });
       await page.goto(pathToFileURL(join(root, f)).href);
       await page.evaluate(() => document.fonts.ready);
@@ -289,18 +292,25 @@ async function shootMockups(only) {
       // First the screenful as held in the hand, then everything (fixed bars stay at the bottom).
       await page.screenshot({ path: `${base}.png` });
       const height = await page.evaluate(() => document.documentElement.scrollHeight);
-      await page.setViewportSize({ ...FORMATS.phone.viewport, height });
-      await page.screenshot({ path: `${base}-full.png` });
+      if (height > FORMATS.phone.viewport.height || !f.startsWith('metronome')) {
+        await page.setViewportSize({ ...FORMATS.phone.viewport, height });
+        await page.screenshot({ path: `${base}-full.png` });
+      }
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (over > 0) console.log(`${f} (${theme}): ${over}px too wide`);
       if (await page.locator('html[data-wide]').count()) {
         await page.setViewportSize(FORMATS.tablet.viewport);
         await page.screenshot({ path: `${base}-tablet.png`, fullPage: true });
       }
+      if (await page.locator('html[data-pc]').count()) {
+        await page.setViewportSize(FORMATS.pc.viewport);
+        await page.screenshot({ path: `${base}-pc.png` });
+      }
       console.log(relative(HERE, `${base}.png`));
       await page.close();
     }
-  }
+  };
+  await Promise.all([worker(), worker(), worker(), worker()]);
   await browser.close();
 }
 
