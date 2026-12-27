@@ -352,3 +352,35 @@ button.ht{align-items:flex-start;gap:0}
 `,
   },
 };
+
+// ---------- D: C with the large titles of A (second round) ----------
+STYLES.d = {
+  ...STYLES.c,
+  name: "D · L'atelier, tour 2",
+  idea: 'Avec une portée : barre compacte, la musique commence tout de suite. Sans portée : un grand titre dit où on est.',
+  type: [['Grand titre', 30, 'font-family:var(--f-display);font-weight:700'], ...STYLES.c.type],
+  css:
+    STYLES.c.css +
+    `
+h1{font-size:30px;margin:4px 4px 8px}
+.d:not(.note):not(.reglages) .bar{background:none;border:0;margin-bottom:0}
+.bar .text{padding:0 10px 0 6px;gap:4px}
+.bar .text .i{width:20px;height:20px}
+h1+.st{margin-top:20px}
+.reglages .ht{padding:4px 0}
+.reglages{overflow:hidden}
+.veil{z-index:5;position:fixed;inset:0;background:rgb(8 10 12/.5)}
+.d .go{position:sticky;bottom:0;margin:8px -12px 0;padding:8px 12px 12px;background:var(--bg)}
+.gammes main{padding-bottom:0}
+.over{z-index:6;position:fixed;left:0;right:0;bottom:0;margin:0;padding-bottom:20px}
+.over .row{min-height:52px}
+.flat .seg{width:150px}
+.flat{padding-right:8px}
+.flat .stepper{border:0;background:none}
+.switch{width:46px;height:28px;border-radius:99px;background:var(--fill);box-shadow:inset 0 0 0 1.5px var(--line);position:relative;flex:none}
+.switch::after{content:'';position:absolute;left:5px;top:5px;width:18px;height:18px;border-radius:50%;background:var(--muted)}
+.switch.on{background:var(--accent);box-shadow:none}
+.switch.on::after{left:23px;background:var(--on)}
+.pieces .bar{display:none}
+`,
+};

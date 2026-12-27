@@ -1,4 +1,33 @@
-# Fondations : trois directions
+# Fondations
+
+## Tour 2 : D, la structure de C avec les grands titres de A
+
+### Note
+
+<a href="d-note-light-full.png"><img src="d-note-light.png" width="48%" alt="D, Note, light"></a>
+<a href="d-note-dark-full.png"><img src="d-note-dark.png" width="48%" alt="D, Note, dark"></a>
+
+### Réglages de la portée
+
+<a href="d-reglages-light-full.png"><img src="d-reglages-light.png" width="48%" alt="D, Réglages de la portée, light"></a>
+<a href="d-reglages-dark-full.png"><img src="d-reglages-dark.png" width="48%" alt="D, Réglages de la portée, dark"></a>
+
+### Gammes
+
+<a href="d-gammes-light-full.png"><img src="d-gammes-light.png" width="48%" alt="D, Gammes, light"></a>
+<a href="d-gammes-dark-full.png"><img src="d-gammes-dark.png" width="48%" alt="D, Gammes, dark"></a>
+
+### Travail
+
+<a href="d-travail-light-full.png"><img src="d-travail-light.png" width="48%" alt="D, Travail, light"></a>
+<a href="d-travail-dark-full.png"><img src="d-travail-dark.png" width="48%" alt="D, Travail, dark"></a>
+
+### Pièces
+
+<a href="d-pieces-light-full.png"><img src="d-pieces-light-full.png" width="48%" alt="D, Pièces, light"></a>
+<a href="d-pieces-dark-full.png"><img src="d-pieces-dark-full.png" width="48%" alt="D, Pièces, dark"></a>
+
+# Tour 1 : trois directions
 
 Chaque image est un écran de téléphone (390 × 844). Page entière : même nom avec `-full`.
 

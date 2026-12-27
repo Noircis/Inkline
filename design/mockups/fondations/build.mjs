@@ -80,6 +80,16 @@ const note = {
 <section class="blk"><div class="strip">${btn('cell play', 'play', '', 'Écouter')}<button class="cell"><small>Tempo</small>132</button><button class="cell"><small>Mesure</small>4/4</button><button class="cell"><small>Tonalité</small>Fa</button><button class="cell"><small>Style</small>Swing</button>${btn('cell', 'tune', '', 'iReal, clic')}</div>${grid()}</section>`,
 };
 
+// D: the structure of C, the large titles of A where there is no staff.
+const sw = (label, on, hint = '') =>
+  `<button class="row" role="switch" aria-checked="${on}"><span class="rt"><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</span><span class="switch${on ? ' on' : ''}"></span></button>`;
+const val = (v) => `<em>${v}</em>${I.next}`;
+const line = (label, list, sel) => `<div class="line"><b>${label}</b>${seg(list, sel)}</div>`;
+note.d = note.c;
+/** The settings of a staff, opened from the last cell of its strip: everything the header holds today. */
+const reglages = () =>
+  `${note.c()}<div class="veil"></div><div class="sheet over"><div class="sh"><b>Réglages de la portée</b>${btn('icon', 'close', '', 'Fermer')}</div><div class="list"><div class="row flat"><span class="rt"><b>Tempo</b></span>${stepper('♩ 132')}</div>${row('Mesure', '', val('4/4'))}</div><div class="list"><div class="row flat"><span class="rt"><b>Clé</b></span>${seg(['Sol', 'Fa'], 'Sol')}</div>${row('Armure', '', val('1♭ · Fa / Ré m'))}${row('Instrument', '', val('En ut'))}</div><div class="list">${sw('Swing', true)}${sw('Accords', true)}${sw('Clic pendant l’écoute', false)}${row('Métronome du bloc', '')}</div></div>`;
+
 const FAMILIES = [
   'Majeure',
   'Mineure mélodique',
@@ -107,6 +117,7 @@ const top = {
   c: (back, title) =>
     `<header class="bar">${btn('icon', 'back', '', back)}<div class="ht"><b>${title}</b></div>${btn('icon', 'metro', '', 'Métronome')}</header>`,
 };
+top.d = top.a;
 const OPTIONS = '1 octave · Médium · Aller-retour · Croches';
 const openGammes = (d) =>
   `${top[d]('Travail', 'Gammes')}${head('Gamme')}${opts(FAMILIES, 'Majeure', 'two')}${head('Mode')}${opts(MODES, 'Ionien', 'three')}${head('Tonique')}${circle()}<div class="list">${row('Instrument', 'En ut')}${row('Options', OPTIONS)}</div><div class="go">${btn('primary', '', 'Écrire la gamme')}</div>`;
@@ -114,8 +125,6 @@ const gammes = {
   a: () => openGammes('a'),
   b: () => openGammes('b'),
   c: () => {
-    const val = (v) => `<em>${v}</em>${I.next}`;
-    const line = (label, list, sel) => `<div class="line"><b>${label}</b>${seg(list, sel)}</div>`;
     return `${top.c('Travail', 'Gammes')}${head('Quelle gamme')}<div class="list">${row('Gamme', '', val('Majeure'))}${row('Mode', '', val('Ionien'))}${row('Tonique', '', val('Do'))}${row('Instrument', '', val('En ut'))}</div>${head('Comment la jouer')}<div class="list">${line('Étendue', ['1 octave', '2 octaves'], '1 octave')}${line('Hauteur', ['Grave', 'Médium', 'Aigu'], 'Médium')}${line('Sens', ['Montant', 'Descendant', 'Aller-retour'], 'Aller-retour')}${line('Rythme', ['Noires', 'Croches', 'Triolets'], 'Croches')}</div><div class="go">${btn('primary', '', 'Écrire la gamme')}</div>`;
   },
 };
@@ -150,6 +159,10 @@ const travail = {
     `${top.c('Notes', 'Travail')}${head('Mes programmes')}${programs('icon strong')}${head('Exercices')}<div class="list tight">${EXERCISES.map(([n]) => row(n, '')).join('')}</div>${head('Oreille')}<div class="list tight">${EAR.map(([n]) => row(n, '')).join('')}</div><div class="list tight">${row('Historique', '', `<em>8 séances</em>${I.next}`)}</div>`,
 };
 
+// Same content as C, under the large title.
+gammes.d = () => gammes.c().replace(top.c('Travail', 'Gammes'), top.d('Travail', 'Gammes'));
+travail.d = () => travail.c().replace(top.c('Notes', 'Travail'), top.d('Notes', 'Travail'));
+
 /** The component board: what the first version would really put in the stylesheets. */
 const pieces = (d) => {
   const s = STYLES[d];
@@ -182,8 +195,9 @@ const page = (d, name, body) => `<!doctype html>
 </html>
 `;
 
-for (const d of ['a', 'b', 'c']) {
+for (const d of ['a', 'b', 'c', 'd']) {
   const screens = { note: note[d](), gammes: gammes[d](), travail: travail[d](), pieces: pieces(d) };
+  if (d === 'd') screens.reglages = reglages();
   for (const [name, body] of Object.entries(screens))
     writeFileSync(join(HERE, `${d}-${name}.html`), page(d, name, body));
 }
