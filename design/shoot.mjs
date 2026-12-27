@@ -286,7 +286,11 @@ async function shootMockups(only) {
       await page.goto(pathToFileURL(join(root, f)).href);
       await page.evaluate(() => document.fonts.ready);
       const base = join(root, f.replace(/\.html$/, `-${theme}`));
-      await page.screenshot({ path: `${base}.png`, fullPage: true });
+      // First the screenful as held in the hand, then everything (fixed bars stay at the bottom).
+      await page.screenshot({ path: `${base}.png` });
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.setViewportSize({ ...FORMATS.phone.viewport, height });
+      await page.screenshot({ path: `${base}-full.png` });
       const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
       if (over > 0) console.log(`${f} (${theme}): ${over}px too wide`);
       if (await page.locator('html[data-wide]').count()) {

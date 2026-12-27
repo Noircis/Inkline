@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fondations A · note</title>
+<link rel="stylesheet" href="../../../css/fonts.css" />
+<link rel="stylesheet" href="../../../css/base.css" />
+<link rel="stylesheet" href="../../../css/staff.css" />
+<link rel="stylesheet" href="../../../css/grid.css" />
+<style>
+main{max-width:720px;margin:0 auto;padding:0 16px 32px;min-height:100vh}
+button{border:0;background:none;padding:0;min-height:44px;font:inherit;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:left}
+.i{width:22px;height:22px;flex:none}
+small{font-size:var(--t-small);color:var(--muted);font-weight:400}
+h1,h2,p{margin:0}
+h1{font-family:var(--f-display);font-weight:700;letter-spacing:-.015em;line-height:1.15;font-size:var(--t-title)}
+.body{font-size:var(--t-body);line-height:1.5}
+.bar{display:flex;align-items:center;min-height:56px}
+.bar i,.ctl i,.meta i{flex:1}
+.icon{min-width:44px}
+.live{color:var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--fc-blue);flex:none}
+.meta,.ctl,.vals,.wrapr{display:flex;align-items:center;flex-wrap:wrap}
+.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px}
+.rt{display:flex;flex-direction:column;min-width:0;flex:1}
+.rt b,.line b{font-weight:500;font-size:var(--t-body)}
+.re{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.re em{font-style:normal;color:var(--ink)}
+.re .i{width:18px;height:18px}
+.tog .i,.opt .i{width:16px;height:16px;stroke-width:2.4}
+.opts{display:flex;flex-wrap:wrap}
+.circle{position:relative;width:300px;height:300px;margin:0 auto}
+.circle .opt{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;min-height:0;padding:0;border-radius:50%}
+.circle .mid{left:50%;top:50%;width:92px;height:92px;font-size:var(--t-small)}
+.stepper{display:inline-flex;align-items:center}
+.stepper output{font-weight:600;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.score{overflow:hidden}
+.score svg{display:block;max-width:100%;height:auto}
+.score .grid{padding-bottom:6px;row-gap:12px}
+.score .gm{min-height:52px;justify-content:flex-start;gap:0}
+.score .gm.add{justify-content:center}
+.seg{display:flex}
+.seg button{flex:1;justify-content:center;white-space:nowrap}
+.types>div{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0}
+.spaces,.radii{display:flex;gap:16px;align-items:flex-end;margin-bottom:12px}
+.spaces>div,.radii>div,.sws>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.spaces span{background:var(--accent);display:block}
+.radii span{width:56px;height:40px;background:var(--fill);border:1.5px solid var(--muted);display:block}
+.sws{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{width:100%;height:44px;border-radius:8px;border:1px solid var(--rule)}
+.wrapr{gap:8px;margin-bottom:8px}
+.wrapr+.seg,.seg+.wrapr{margin-top:8px}
+button:disabled{opacity:.45}
+.danger{color:var(--danger)}
+.field{display:flex;flex-direction:column}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.pieces main{padding-top:24px}
+:root:root{--bg:#ffffff;--surface:#ffffff;--fill:#eef0f5;--ink:#12151c;--muted:#5a6172;--line:#8b92a1;--rule:#e0e3ea;--accent:#2b47c9;--accent-soft:#e6eafb;--on:#ffffff;--danger:#b52f25;--t-title:30px;--t-body:16px;--t-small:14px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:root{--bg:#0e1014;--surface:#0e1014;--fill:#1e222b;--ink:#eceef3;--muted:#9ca4b4;--line:#6d7585;--rule:#282d37;--accent:#9dafff;--accent-soft:#232b4b;--on:#0e1014;--danger:#ff8478;--t-title:30px;--t-body:16px;--t-small:14px;color-scheme:dark}}
+.bar .text:first-child{margin-left:-6px}
+.text{padding:0 6px;font-weight:500}
+.bar .text .i{width:20px;height:20px}
+.strong{color:var(--accent);font-weight:600}
+h1{margin:4px 0 4px}
+.meta{margin:0 -6px 8px;color:var(--muted)}
+.meta .text{font-size:14px;font-weight:500}
+.meta .i{width:16px;height:16px}
+.st{font-family:var(--f-display);font-weight:700;font-size:19px;line-height:1.25;margin:40px 0 8px}
+.blk{margin-top:24px;padding-top:4px;border-top:1px solid var(--rule)}
+.ctl{gap:2px;margin:0 -6px}
+.tog{min-width:44px;padding:0 8px;color:var(--muted);font-size:14px;gap:4px}
+.tog.on{color:var(--ink);font-weight:600}
+.tog.on .i{color:var(--accent)}
+.vals{margin:-6px -6px 4px;color:var(--muted)}
+.vals button{min-width:44px;padding:0 6px;font-size:14px;text-decoration:underline;text-decoration-color:var(--line);text-decoration-thickness:1px;text-underline-offset:4px}
+.opts{gap:0 4px;margin:0 -10px}
+.opt{padding:0 10px;border-radius:8px;gap:4px}
+.opt.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.circle .opt{font-weight:500}
+.circle .mid{color:var(--muted)}
+.circle::before{content:'';position:absolute;inset:10%;border:1px solid var(--rule);border-radius:50%}
+.circle .opt:not(.on){background:var(--bg)}
+.row{min-height:60px;border-bottom:1px solid var(--rule);padding:8px 0}
+.list .row:last-child{border-bottom:0}
+.gammes .list{margin-top:24px}
+.primary{background:var(--accent);color:var(--on);font-weight:600;border-radius:8px;padding:0 20px;min-height:48px}
+.go{margin-top:24px}.go .primary{width:100%}
+.tonal{padding:0 12px;border-radius:8px;background:var(--fill);font-weight:500}
+.danger{padding:0 6px;font-weight:500}
+.seg{background:var(--fill);border-radius:8px;padding:2px}
+.seg .on{background:var(--bg);border-radius:6px;font-weight:600;box-shadow:0 0 0 1px var(--line)}
+.field{border-bottom:1.5px solid var(--muted);padding:4px 0 8px}
+.sheet{border-radius:20px 20px 0 0;box-shadow:0 -8px 32px rgb(0 0 0/.16);padding:16px 16px 8px;margin:0 -16px;background:var(--surface);border-top:1px solid var(--rule)}
+.sh b{font-family:var(--f-display);font-size:19px}
+</style>
+</head>
+<body class="a note"><main><header class="bar"><button class="text"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg><span>Notes</span></button><i></i><button class="icon" aria-label="Métronome"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9.2 3.5h5.6L19 20.5H5zM6.6 15h10.8M12 15l5.5-9"/></svg></button><button class="icon live" aria-label="Épinglée"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 4h6l-1 6 3 3.5H7L10 10zM12 13.5V20"/></svg></button><button class="text"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 15V4M8 7.5L12 3.5l4 4M5 12.5V20h14v-7.5"/></svg><span>Partager</span></button></header>
+<h1>Blues en fa, idées de solo</h1>
+<div class="meta"><button class="text"><span class="dot"></span><span>Jazz › Standards</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M6 9.5l6 6 6-6"/></svg></button><i></i><button class="text"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M10.5 4a6.5 6.5 0 100 13 6.5 6.5 0 000-13zM15.4 15.4L20 20"/></svg><span>100 %</span></button></div>
+<p class="body">Partir de la tierce sur le IV. Laisser respirer la mesure 4, puis relancer avec une levée.</p>
+<section class="blk"><div class="ctl"><button class="text strong"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4.5v15l12.5-7.5z"/></svg><span>Écouter</span></button><i></i><button class="tog on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Swing</span></button><button class="tog on" aria-pressed="true"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Accords</span></button><button class="tog" aria-pressed="false"><span>Clic</span></button></div>
+<div class="vals"><button>Sol</button><button>1♭ · Fa</button><button>En ut</button><button>4/4</button><button>♩ = 132</button></div><div class="score"><svg width="358" height="372" viewBox="0 0 358 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Portée"><line class="l" x1="0" x2="358" y1="46" y2="46"/><line class="l" x1="0" x2="358" y1="56" y2="56"/><line class="l" x1="0" x2="358" y1="66" y2="66"/><line class="l" x1="0" x2="358" y1="76" y2="76"/><line class="l" x1="0" x2="358" y1="86" y2="86"/><text class="clef" x="3" y="86" font-size="38">𝄞</text><g class="ksig"><path class="s" stroke-width="1.3" d="M35 53V71"/><path class="s" stroke-width="1.9" d="M35 71C44 65 43 60 35 65"/></g><text class="t" x="59" y="63" font-size="21" text-anchor="middle">4</text><text class="t" x="59" y="83" font-size="21" text-anchor="middle">4</text><line class="l" x1="0" x2="358" y1="170" y2="170"/><line class="l" x1="0" x2="358" y1="180" y2="180"/><line class="l" x1="0" x2="358" y1="190" y2="190"/><line class="l" x1="0" x2="358" y1="200" y2="200"/><line class="l" x1="0" x2="358" y1="210" y2="210"/><text class="clef" x="3" y="210" font-size="38">𝄞</text><g class="ksig"><path class="s" stroke-width="1.3" d="M35 177V195"/><path class="s" stroke-width="1.9" d="M35 195C44 189 43 184 35 189"/></g><text class="mnum" x="2" y="157">2</text><line class="l" x1="0" x2="358" y1="294" y2="294"/><line class="l" x1="0" x2="358" y1="304" y2="304"/><line class="l" x1="0" x2="358" y1="314" y2="314"/><line class="l" x1="0" x2="358" y1="324" y2="324"/><line class="l" x1="0" x2="358" y1="334" y2="334"/><text class="clef" x="3" y="334" font-size="38">𝄞</text><g class="ksig"><path class="s" stroke-width="1.3" d="M35 301V319"/><path class="s" stroke-width="1.9" d="M35 319C44 313 43 308 35 313"/></g><text class="mnum" x="2" y="281">3</text><line class="bar" x1="0.6" x2="0.6" y1="46" y2="86"/><line class="bar" x1="0.6" x2="0.6" y1="170" y2="210"/><line class="bar" x1="0.6" x2="0.6" y1="294" y2="334"/><line class="bar" x1="353.99999999999994" x2="353.99999999999994" y1="46" y2="86"/><line class="bar" x1="353.99999999999994" x2="353.99999999999994" y1="170" y2="210"/><line class="bar" x1="221" x2="221" y1="294" y2="334"/><line class="bar" x1="307" x2="307" y1="294" y2="334"/><g class="it"><text class="chord" x="92.98989898989899" y="20">F<tspan dy="-5" font-size="10.5">7</tspan></text><ellipse class="f" cx="98.98989898989899" cy="81" rx="6.2" ry="4.5" transform="rotate(-22 98.98989898989899 81)"/><line class="s" stroke-width="1.3" x1="104.58989898989898" x2="104.58989898989898" y1="80" y2="49"/></g><g class="it"><ellipse class="f" cx="135.36363636363637" cy="71" rx="6.2" ry="4.5" transform="rotate(-22 135.36363636363637 71)"/><line class="s" stroke-width="1.3" x1="140.96363636363637" x2="140.96363636363637" y1="70" y2="40.99777777777778"/></g><g class="it"><ellipse class="f" cx="167.54040404040404" cy="61" rx="6.2" ry="4.5" transform="rotate(-22 167.54040404040404 61)"/><line class="s" stroke-width="1.3" x1="161.94040404040405" x2="161.94040404040405" y1="62" y2="93"/></g><g class="it"><ellipse class="f" cx="211.7171717171717" cy="51" rx="6.2" ry="4.5" transform="rotate(-22 211.7171717171717 51)"/><path class="s" stroke-width="1.3" d="M193.7171717171717 38V56"/><path class="s" stroke-width="1.9" d="M193.7171717171717 56C202.7171717171717 50 201.7171717171717 45 193.7171717171717 50"/><line class="s" stroke-width="1.3" x1="206.11717171717171" x2="206.11717171717171" y1="52" y2="83.28111111111112"/></g><g class="it"><ellipse class="f" cx="248.6818181818182" cy="56" rx="6.2" ry="4.5" transform="rotate(-22 248.6818181818182 56)"/><line class="s" stroke-width="1.3" x1="243.0818181818182" x2="243.0818181818182" y1="57" y2="90"/></g><g class="it"><ellipse class="f" cx="286.45454545454544" cy="61" rx="6.2" ry="4.5" transform="rotate(-22 286.45454545454544 61)"/><line class="s" stroke-width="1.3" x1="280.8545454545454" x2="280.8545454545454" y1="62" y2="93"/></g><g class="it"><ellipse class="f" cx="318.6313131313131" cy="71" rx="6.2" ry="4.5" transform="rotate(-22 318.6313131313131 71)"/><line class="s" stroke-width="1.3" x1="313.0313131313131" x2="313.0313131313131" y1="72" y2="100.07888888888888"/></g><g class="it"><text class="chord" x="78.16129032258064" y="144">B♭<tspan dy="-5" font-size="10.5">7</tspan></text><ellipse class="f" cx="84.16129032258064" cy="190" rx="6.2" ry="4.5" transform="rotate(-22 84.16129032258064 190)"/><line class="s" stroke-width="1.3" x1="78.56129032258065" x2="78.56129032258065" y1="191" y2="222"/></g><g class="it"><ellipse class="f" cx="149.30967741935484" cy="180" rx="6.2" ry="4.5" transform="rotate(-22 149.30967741935484 180)"/><line class="s" stroke-width="1.3" x1="143.70967741935485" x2="143.70967741935485" y1="181" y2="212"/></g><g class="it"><ellipse class="f" cx="193.38064516129032" cy="170" rx="6.2" ry="4.5" transform="rotate(-22 193.38064516129032 170)"/><line class="s" stroke-width="1.3" x1="187.78064516129032" x2="187.78064516129032" y1="171" y2="202"/></g><g class="it"><ellipse class="f" cx="237.4516129032258" cy="180" rx="6.2" ry="4.5" transform="rotate(-22 237.4516129032258 180)"/><line class="s" stroke-width="1.3" x1="231.8516129032258" x2="231.8516129032258" y1="181" y2="211.6956129032258"/></g><g class="it"><ellipse class="h" cx="281.52258064516127" cy="185" rx="6.2" ry="4.5" transform="rotate(-22 281.52258064516127 185)" stroke-width="1.8"/><line class="s" stroke-width="1.3" x1="275.92258064516125" x2="275.92258064516125" y1="186" y2="219"/></g><g class="it"><text class="chord" x="69" y="268">F<tspan dy="-5" font-size="10.5">7</tspan></text><ellipse class="f" cx="75" cy="319" rx="6.2" ry="4.5" transform="rotate(-22 75 319)"/><line class="s" stroke-width="1.3" x1="80.6" x2="80.6" y1="318" y2="285"/></g><g class="it"><ellipse class="f" cx="102" cy="329" rx="6.2" ry="4.5" transform="rotate(-22 102 329)"/><line class="s" stroke-width="1.3" x1="107.6" x2="107.6" y1="328" y2="297"/></g><g class="it"><ellipse class="f" cx="125" cy="319" rx="6.2" ry="4.5" transform="rotate(-22 125 319)"/><line class="s" stroke-width="1.3" x1="130.6" x2="130.6" y1="318" y2="291.94"/></g><g class="it"><ellipse class="f" cx="148" cy="309" rx="6.2" ry="4.5" transform="rotate(-22 148 309)"/><line class="s" stroke-width="1.3" x1="142.4" x2="142.4" y1="310" y2="341"/></g><g class="it"><ellipse class="f" cx="171" cy="319" rx="6.2" ry="4.5" transform="rotate(-22 171 319)"/><line class="s" stroke-width="1.3" x1="165.4" x2="165.4" y1="320" y2="346.06"/></g><g class="it"><ellipse class="f" cx="194" cy="329" rx="6.2" ry="4.5" transform="rotate(-22 194 329)"/><line class="s" stroke-width="1.3" x1="199.6" x2="199.6" y1="328" y2="295"/></g><g class="it"><ellipse class="h" cx="239" cy="329" rx="6.2" ry="4.5" transform="rotate(-22 239 329)" stroke-width="1.8"/><line class="s" stroke-width="1.3" x1="244.6" x2="244.6" y1="328" y2="295"/></g><g class="it"><rect class="f" x="267" y="309" width="12" height="5"/></g><polygon class="f" points="103.78989898989899,49.176 140.96363636363637,40.99777777777778 140.96363636363637,45.59777777777778 103.78989898989899,53.776"/><polygon class="f" points="161.94040404040405,93 206.91717171717173,83.10511111111111 206.91717171717173,78.50511111111112 161.94040404040405,88.4"/><polygon class="f" points="280.8545454545454,93 313.8313131313131,100.25488888888889 313.8313131313131,95.65488888888889 280.8545454545454,88.4"/><polygon class="f" points="78.56129032258065,222 144.50967741935486,211.87720340661517 144.50967741935486,207.27720340661517 78.56129032258065,217.4"/><polygon class="f" points="187.78064516129032,202 232.6516129032258,211.8716129032258 232.6516129032258,207.27161290322582 187.78064516129032,197.4"/><polygon class="f" points="106.8,297.176 130.6,291.94 130.6,296.54 106.8,301.776"/><polygon class="f" points="142.4,341 166.20000000000002,346.236 166.20000000000002,341.63599999999997 142.4,336.4"/></svg></div></section>
+<section class="blk"><div class="ctl"><button class="text strong"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4.5v15l12.5-7.5z"/></svg><span>Écouter</span></button><i></i><button class="tog" aria-pressed="false"><span>Clic</span></button></div>
+<div class="vals"><button>Fa majeur</button><button>4/4</button><button>Medium Swing</button><button>♩ = 132</button><button>iReal</button></div><div class="score"><div class="grid"><button type="button" class="gm n1 lb-rs" data-gm="0"><span class="sec">A</span><span class="gcs"><span class="gc"><span class="cr">F</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="1"><span class="gcs"><span class="gc"><span class="cr">B♭</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="2"><span class="gcs"><span class="gc"><span class="cr">F</span><sup>7</sup></span></span></button><button type="button" class="gm n2 rb" data-gm="3"><span class="gcs"><span class="gc"><span class="cr">C</span><sup>−7</sup></span><span class="gc"><span class="cr">F</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="4"><span class="gcs"><span class="gc"><span class="cr">B♭</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="5"><span class="gcs"><span class="gc"><span class="cr">B</span><sup>°7</sup></span></span></button><button type="button" class="gm n1" data-gm="6"><span class="gcs"><span class="gc"><span class="cr">F</span><sup>7</sup></span></span></button><button type="button" class="gm n2 rb" data-gm="7"><span class="gcs"><span class="gc"><span class="cr">A</span><sup>−7</sup></span><span class="gc"><span class="cr">D</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="8"><span class="gcs"><span class="gc"><span class="cr">G</span><sup>−7</sup></span></span></button><button type="button" class="gm n1" data-gm="9"><span class="gcs"><span class="gc"><span class="cr">C</span><sup>7</sup></span></span></button><button type="button" class="gm n2" data-gm="10"><span class="gcs"><span class="gc"><span class="cr">F</span><sup>7</sup></span><span class="gc"><span class="cr">D</span><sup>7</sup></span></span></button><button type="button" class="gm n2 rb-re rb" data-gm="11"><span class="gcs"><span class="gc"><span class="cr">G</span><sup>−7</sup></span><span class="gc"><span class="cr">C</span><sup>7</sup></span></span></button><button type="button" class="gm add" data-gm="add" aria-label="Ajouter une mesure">+</button></div></div></section></main></body>
+</html>

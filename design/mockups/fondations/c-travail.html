@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fondations C · travail</title>
+<link rel="stylesheet" href="../../../css/fonts.css" />
+<link rel="stylesheet" href="../../../css/base.css" />
+<link rel="stylesheet" href="../../../css/staff.css" />
+<link rel="stylesheet" href="../../../css/grid.css" />
+<style>
+main{max-width:720px;margin:0 auto;padding:0 16px 32px;min-height:100vh}
+button{border:0;background:none;padding:0;min-height:44px;font:inherit;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:left}
+.i{width:22px;height:22px;flex:none}
+small{font-size:var(--t-small);color:var(--muted);font-weight:400}
+h1,h2,p{margin:0}
+h1{font-family:var(--f-display);font-weight:700;letter-spacing:-.015em;line-height:1.15;font-size:var(--t-title)}
+.body{font-size:var(--t-body);line-height:1.5}
+.bar{display:flex;align-items:center;min-height:56px}
+.bar i,.ctl i,.meta i{flex:1}
+.icon{min-width:44px}
+.live{color:var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--fc-blue);flex:none}
+.meta,.ctl,.vals,.wrapr{display:flex;align-items:center;flex-wrap:wrap}
+.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px}
+.rt{display:flex;flex-direction:column;min-width:0;flex:1}
+.rt b,.line b{font-weight:500;font-size:var(--t-body)}
+.re{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.re em{font-style:normal;color:var(--ink)}
+.re .i{width:18px;height:18px}
+.tog .i,.opt .i{width:16px;height:16px;stroke-width:2.4}
+.opts{display:flex;flex-wrap:wrap}
+.circle{position:relative;width:300px;height:300px;margin:0 auto}
+.circle .opt{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;min-height:0;padding:0;border-radius:50%}
+.circle .mid{left:50%;top:50%;width:92px;height:92px;font-size:var(--t-small)}
+.stepper{display:inline-flex;align-items:center}
+.stepper output{font-weight:600;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.score{overflow:hidden}
+.score svg{display:block;max-width:100%;height:auto}
+.score .grid{padding-bottom:6px;row-gap:12px}
+.score .gm{min-height:52px;justify-content:flex-start;gap:0}
+.score .gm.add{justify-content:center}
+.seg{display:flex}
+.seg button{flex:1;justify-content:center;white-space:nowrap}
+.types>div{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0}
+.spaces,.radii{display:flex;gap:16px;align-items:flex-end;margin-bottom:12px}
+.spaces>div,.radii>div,.sws>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.spaces span{background:var(--accent);display:block}
+.radii span{width:56px;height:40px;background:var(--fill);border:1.5px solid var(--muted);display:block}
+.sws{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{width:100%;height:44px;border-radius:8px;border:1px solid var(--rule)}
+.wrapr{gap:8px;margin-bottom:8px}
+.wrapr+.seg,.seg+.wrapr{margin-top:8px}
+button:disabled{opacity:.45}
+.danger{color:var(--danger)}
+.field{display:flex;flex-direction:column}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.pieces main{padding-top:24px}
+:root:root{--bg:#eef0f1;--surface:#ffffff;--fill:#e3e6e8;--ink:#16191c;--muted:#565e66;--line:#8a929a;--rule:#d3d8dc;--accent:#a0296f;--accent-soft:#f8e4ef;--on:#ffffff;--danger:#ad3024;--t-title:22px;--t-body:15px;--t-small:12px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:root{--bg:#101214;--surface:#1a1d20;--fill:#2a2e33;--ink:#e9ecee;--muted:#a0a8b0;--line:#717981;--rule:#32373c;--accent:#f493c6;--accent-soft:#46203a;--on:#16191c;--danger:#ff8a7c;--t-title:22px;--t-body:15px;--t-small:12px;color-scheme:dark}}
+main{padding:0 12px 24px}
+.bar{min-height:52px;margin:0 -12px 12px;padding:0 4px;background:var(--surface);border-bottom:1px solid var(--rule)}
+.ht{flex:1;min-width:0;display:flex;flex-direction:column}
+.ht b{font-weight:600;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht small{display:flex;align-items:center;gap:6px}
+button.ht{align-items:flex-start;gap:0}
+.note .ht{padding:4px 0}
+.body{padding:0 4px}
+.st{font-weight:600;font-size:13px;color:var(--muted);margin:24px 4px 8px}
+.bar+.st{margin-top:16px}
+.blk{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:0 0 4px;margin-top:12px;overflow:hidden}
+.score{padding:0 14px}
+.strip{display:flex;border-bottom:1px solid var(--rule)}
+.cell{flex:1 1 auto;min-width:44px;min-height:48px;padding:0 8px;flex-direction:column;gap:0;font-weight:600;font-size:15px;line-height:1.25;white-space:nowrap}
+.cell+.cell{border-left:1px solid var(--rule)}
+.cell small{font-size:12px}
+.cell.play{background:var(--ink);color:var(--bg);min-width:52px}
+.list{background:var(--surface);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.list+.list{margin-top:12px}
+.row{min-height:56px;padding:6px 14px}
+.tight .row,.gammes .row{min-height:48px}
+.row+.row,.line+.line{border-top:1px solid var(--rule)}
+.prog{padding-right:4px}
+.icon.strong{color:var(--ink)}
+.line{padding:10px 14px 12px}
+.line b{display:block;margin-bottom:6px}
+.seg{background:var(--fill);border-radius:8px;padding:2px}
+.seg button{border-radius:6px;color:var(--muted)}
+.seg .on{background:var(--surface);color:var(--accent);font-weight:600;box-shadow:0 0 0 1.5px var(--accent)}
+.primary{background:var(--ink);color:var(--bg);font-weight:600;border-radius:8px;padding:0 18px;min-height:48px}
+.gammes .go{margin-top:16px}.go .primary{width:100%}
+.tonal,.wrapr .icon{border:1px solid var(--line);border-radius:8px;padding:0 14px;background:var(--surface);font-weight:500}
+.wrapr .icon{padding:0}
+.text{padding:0 12px;font-weight:500}
+.danger{padding:0 12px;font-weight:500}
+.tog{border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--surface);font-weight:500}
+.tog.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:600}
+.stepper{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.stepper .icon{border:0;background:none}
+.field{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+.sheet{background:var(--bg);border-radius:14px 14px 0 0;padding:4px 12px 12px;margin:0 -12px;border:1px solid var(--rule);box-shadow:0 -4px 20px rgb(0 0 0/.14)}
+.sh b{font-size:17px;font-weight:600}
+</style>
+</head>
+<body class="c travail"><main><header class="bar"><button class="icon" aria-label="Notes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><div class="ht"><b>Travail</b></div><button class="icon" aria-label="Métronome"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9.2 3.5h5.6L19 20.5H5zM6.6 15h10.8M12 15l5.5-9"/></svg></button></header><h2 class="st">Mes programmes</h2><div class="list"><div class="row prog"><span class="rt"><b>Routine du matin</b><small>4 éléments · joué hier</small></span><button class="icon strong" aria-label="Commencer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4.5v15l12.5-7.5z"/></svg></button></div><div class="row prog"><span class="rt"><b>Lecture à vue</b><small>2 éléments</small></span><button class="icon strong" aria-label="Commencer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4.5v15l12.5-7.5z"/></svg></button></div><button class="row "><span class="rt"><b>Nouveau programme</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg></span></button></div><h2 class="st">Exercices</h2><div class="list tight"><button class="row "><span class="rt"><b>Placements</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button><button class="row "><span class="rt"><b>Exercices aléatoires</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button><button class="row "><span class="rt"><b>Gammes</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button><button class="row "><span class="rt"><b>Grilles aléatoires</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button></div><h2 class="st">Oreille</h2><div class="list tight"><button class="row "><span class="rt"><b>Intervalles</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button><button class="row "><span class="rt"><b>Basse fixe</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button><button class="row "><span class="rt"><b>Accords</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button><button class="row "><span class="rt"><b>Relevé de grille</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button><button class="row "><span class="rt"><b>Cadences</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button></div><div class="list tight"><button class="row "><span class="rt"><b>Historique</b></span><span class="re"><em>8 séances</em><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button></div></main></body>
+</html>

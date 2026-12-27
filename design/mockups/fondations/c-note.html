@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fondations C · note</title>
+<link rel="stylesheet" href="../../../css/fonts.css" />
+<link rel="stylesheet" href="../../../css/base.css" />
+<link rel="stylesheet" href="../../../css/staff.css" />
+<link rel="stylesheet" href="../../../css/grid.css" />
+<style>
+main{max-width:720px;margin:0 auto;padding:0 16px 32px;min-height:100vh}
+button{border:0;background:none;padding:0;min-height:44px;font:inherit;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:left}
+.i{width:22px;height:22px;flex:none}
+small{font-size:var(--t-small);color:var(--muted);font-weight:400}
+h1,h2,p{margin:0}
+h1{font-family:var(--f-display);font-weight:700;letter-spacing:-.015em;line-height:1.15;font-size:var(--t-title)}
+.body{font-size:var(--t-body);line-height:1.5}
+.bar{display:flex;align-items:center;min-height:56px}
+.bar i,.ctl i,.meta i{flex:1}
+.icon{min-width:44px}
+.live{color:var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--fc-blue);flex:none}
+.meta,.ctl,.vals,.wrapr{display:flex;align-items:center;flex-wrap:wrap}
+.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px}
+.rt{display:flex;flex-direction:column;min-width:0;flex:1}
+.rt b,.line b{font-weight:500;font-size:var(--t-body)}
+.re{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.re em{font-style:normal;color:var(--ink)}
+.re .i{width:18px;height:18px}
+.tog .i,.opt .i{width:16px;height:16px;stroke-width:2.4}
+.opts{display:flex;flex-wrap:wrap}
+.circle{position:relative;width:300px;height:300px;margin:0 auto}
+.circle .opt{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;min-height:0;padding:0;border-radius:50%}
+.circle .mid{left:50%;top:50%;width:92px;height:92px;font-size:var(--t-small)}
+.stepper{display:inline-flex;align-items:center}
+.stepper output{font-weight:600;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.score{overflow:hidden}
+.score svg{display:block;max-width:100%;height:auto}
+.score .grid{padding-bottom:6px;row-gap:12px}
+.score .gm{min-height:52px;justify-content:flex-start;gap:0}
+.score .gm.add{justify-content:center}
+.seg{display:flex}
+.seg button{flex:1;justify-content:center;white-space:nowrap}
+.types>div{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0}
+.spaces,.radii{display:flex;gap:16px;align-items:flex-end;margin-bottom:12px}
+.spaces>div,.radii>div,.sws>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.spaces span{background:var(--accent);display:block}
+.radii span{width:56px;height:40px;background:var(--fill);border:1.5px solid var(--muted);display:block}
+.sws{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{width:100%;height:44px;border-radius:8px;border:1px solid var(--rule)}
+.wrapr{gap:8px;margin-bottom:8px}
+.wrapr+.seg,.seg+.wrapr{margin-top:8px}
+button:disabled{opacity:.45}
+.danger{color:var(--danger)}
+.field{display:flex;flex-direction:column}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.pieces main{padding-top:24px}
+:root:root{--bg:#eef0f1;--surface:#ffffff;--fill:#e3e6e8;--ink:#16191c;--muted:#565e66;--line:#8a929a;--rule:#d3d8dc;--accent:#a0296f;--accent-soft:#f8e4ef;--on:#ffffff;--danger:#ad3024;--t-title:22px;--t-body:15px;--t-small:12px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:root{--bg:#101214;--surface:#1a1d20;--fill:#2a2e33;--ink:#e9ecee;--muted:#a0a8b0;--line:#717981;--rule:#32373c;--accent:#f493c6;--accent-soft:#46203a;--on:#16191c;--danger:#ff8a7c;--t-title:22px;--t-body:15px;--t-small:12px;color-scheme:dark}}
+main{padding:0 12px 24px}
+.bar{min-height:52px;margin:0 -12px 12px;padding:0 4px;background:var(--surface);border-bottom:1px solid var(--rule)}
+.ht{flex:1;min-width:0;display:flex;flex-direction:column}
+.ht b{font-weight:600;font-size:17px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ht small{display:flex;align-items:center;gap:6px}
+button.ht{align-items:flex-start;gap:0}
+.note .ht{padding:4px 0}
+.body{padding:0 4px}
+.st{font-weight:600;font-size:13px;color:var(--muted);margin:24px 4px 8px}
+.bar+.st{margin-top:16px}
+.blk{background:var(--surface);border:1px solid var(--rule);border-radius:12px;padding:0 0 4px;margin-top:12px;overflow:hidden}
+.score{padding:0 14px}
+.strip{display:flex;border-bottom:1px solid var(--rule)}
+.cell{flex:1 1 auto;min-width:44px;min-height:48px;padding:0 8px;flex-direction:column;gap:0;font-weight:600;font-size:15px;line-height:1.25;white-space:nowrap}
+.cell+.cell{border-left:1px solid var(--rule)}
+.cell small{font-size:12px}
+.cell.play{background:var(--ink);color:var(--bg);min-width:52px}
+.list{background:var(--surface);border:1px solid var(--rule);border-radius:12px;overflow:hidden}
+.list+.list{margin-top:12px}
+.row{min-height:56px;padding:6px 14px}
+.tight .row,.gammes .row{min-height:48px}
+.row+.row,.line+.line{border-top:1px solid var(--rule)}
+.prog{padding-right:4px}
+.icon.strong{color:var(--ink)}
+.line{padding:10px 14px 12px}
+.line b{display:block;margin-bottom:6px}
+.seg{background:var(--fill);border-radius:8px;padding:2px}
+.seg button{border-radius:6px;color:var(--muted)}
+.seg .on{background:var(--surface);color:var(--accent);font-weight:600;box-shadow:0 0 0 1.5px var(--accent)}
+.primary{background:var(--ink);color:var(--bg);font-weight:600;border-radius:8px;padding:0 18px;min-height:48px}
+.gammes .go{margin-top:16px}.go .primary{width:100%}
+.tonal,.wrapr .icon{border:1px solid var(--line);border-radius:8px;padding:0 14px;background:var(--surface);font-weight:500}
+.wrapr .icon{padding:0}
+.text{padding:0 12px;font-weight:500}
+.danger{padding:0 12px;font-weight:500}
+.tog{border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--surface);font-weight:500}
+.tog.on{border-color:var(--accent);color:var(--accent);background:var(--accent-soft);font-weight:600}
+.stepper{border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.stepper .icon{border:0;background:none}
+.field{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:6px 12px}
+.sheet{background:var(--bg);border-radius:14px 14px 0 0;padding:4px 12px 12px;margin:0 -12px;border:1px solid var(--rule);box-shadow:0 -4px 20px rgb(0 0 0/.14)}
+.sh b{font-size:17px;font-weight:600}
+</style>
+</head>
+<body class="c note"><main><header class="bar"><button class="icon" aria-label="Notes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><button class="ht"><b>Blues en fa, idées de solo</b><small><span class="dot"></span><span>Jazz › Standards</span></small></button><button class="icon" aria-label="Métronome"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9.2 3.5h5.6L19 20.5H5zM6.6 15h10.8M12 15l5.5-9"/></svg></button><button class="icon" aria-label="Partager"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 15V4M8 7.5L12 3.5l4 4M5 12.5V20h14v-7.5"/></svg></button><button class="icon" aria-label="Épingler, zoom"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M5 10.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6zM12 10.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6zM19 10.2a1.8 1.8 0 100 3.6 1.8 1.8 0 000-3.6z"/></svg></button></header>
+<p class="body">Partir de la tierce sur le IV. Laisser respirer la mesure 4, puis relancer avec une levée.</p>
+<section class="blk"><div class="strip"><button class="cell play" aria-label="Écouter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4.5v15l12.5-7.5z"/></svg></button><button class="cell"><small>Tempo</small>132</button><button class="cell"><small>Mesure</small>4/4</button><button class="cell"><small>Clé</small>Sol 1♭</button><button class="cell"><small>Jeu</small>Swing</button><button class="cell" aria-label="Instrument, accords, clic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4"/></svg></button></div><div class="score"><svg width="334" height="372" viewBox="0 0 334 372" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Portée"><line class="l" x1="0" x2="334" y1="46" y2="46"/><line class="l" x1="0" x2="334" y1="56" y2="56"/><line class="l" x1="0" x2="334" y1="66" y2="66"/><line class="l" x1="0" x2="334" y1="76" y2="76"/><line class="l" x1="0" x2="334" y1="86" y2="86"/><text class="clef" x="3" y="86" font-size="38">𝄞</text><g class="ksig"><path class="s" stroke-width="1.3" d="M35 53V71"/><path class="s" stroke-width="1.9" d="M35 71C44 65 43 60 35 65"/></g><text class="t" x="59" y="63" font-size="21" text-anchor="middle">4</text><text class="t" x="59" y="83" font-size="21" text-anchor="middle">4</text><line class="l" x1="0" x2="334" y1="170" y2="170"/><line class="l" x1="0" x2="334" y1="180" y2="180"/><line class="l" x1="0" x2="334" y1="190" y2="190"/><line class="l" x1="0" x2="334" y1="200" y2="200"/><line class="l" x1="0" x2="334" y1="210" y2="210"/><text class="clef" x="3" y="210" font-size="38">𝄞</text><g class="ksig"><path class="s" stroke-width="1.3" d="M35 177V195"/><path class="s" stroke-width="1.9" d="M35 195C44 189 43 184 35 189"/></g><text class="mnum" x="2" y="157">2</text><line class="l" x1="0" x2="334" y1="294" y2="294"/><line class="l" x1="0" x2="334" y1="304" y2="304"/><line class="l" x1="0" x2="334" y1="314" y2="314"/><line class="l" x1="0" x2="334" y1="324" y2="324"/><line class="l" x1="0" x2="334" y1="334" y2="334"/><text class="clef" x="3" y="334" font-size="38">𝄞</text><g class="ksig"><path class="s" stroke-width="1.3" d="M35 301V319"/><path class="s" stroke-width="1.9" d="M35 319C44 313 43 308 35 313"/></g><text class="mnum" x="2" y="281">3</text><line class="bar" x1="0.6" x2="0.6" y1="46" y2="86"/><line class="bar" x1="0.6" x2="0.6" y1="170" y2="210"/><line class="bar" x1="0.6" x2="0.6" y1="294" y2="334"/><line class="bar" x1="330.00000000000006" x2="330.00000000000006" y1="46" y2="86"/><line class="bar" x1="329.99999999999994" x2="329.99999999999994" y1="170" y2="210"/><line class="bar" x1="221" x2="221" y1="294" y2="334"/><line class="bar" x1="307" x2="307" y1="294" y2="334"/><g class="it"><text class="chord" x="91.77777777777777" y="20">F<tspan dy="-5" font-size="10.5">7</tspan></text><ellipse class="f" cx="97.77777777777777" cy="81" rx="6.2" ry="4.5" transform="rotate(-22 97.77777777777777 81)"/><line class="s" stroke-width="1.3" x1="103.37777777777777" x2="103.37777777777777" y1="80" y2="49"/></g><g class="it"><ellipse class="f" cx="131" cy="71" rx="6.2" ry="4.5" transform="rotate(-22 131 71)"/><line class="s" stroke-width="1.3" x1="136.6" x2="136.6" y1="70" y2="41.69111111111111"/></g><g class="it"><ellipse class="f" cx="160.38888888888889" cy="61" rx="6.2" ry="4.5" transform="rotate(-22 160.38888888888889 61)"/><line class="s" stroke-width="1.3" x1="154.7888888888889" x2="154.7888888888889" y1="62" y2="93"/></g><g class="it"><ellipse class="f" cx="201.77777777777777" cy="51" rx="6.2" ry="4.5" transform="rotate(-22 201.77777777777777 51)"/><path class="s" stroke-width="1.3" d="M183.77777777777777 38V56"/><path class="s" stroke-width="1.9" d="M183.77777777777777 56C192.77777777777777 50 191.77777777777777 45 183.77777777777777 50"/><line class="s" stroke-width="1.3" x1="196.17777777777778" x2="196.17777777777778" y1="52" y2="83.89444444444445"/></g><g class="it"><ellipse class="f" cx="234.5" cy="56" rx="6.2" ry="4.5" transform="rotate(-22 234.5 56)"/><line class="s" stroke-width="1.3" x1="228.9" x2="228.9" y1="57" y2="90"/></g><g class="it"><ellipse class="f" cx="269" cy="61" rx="6.2" ry="4.5" transform="rotate(-22 269 61)"/><line class="s" stroke-width="1.3" x1="263.4" x2="263.4" y1="62" y2="93"/></g><g class="it"><ellipse class="f" cx="298.3888888888889" cy="71" rx="6.2" ry="4.5" transform="rotate(-22 298.3888888888889 71)"/><line class="s" stroke-width="1.3" x1="292.7888888888889" x2="292.7888888888889" y1="72" y2="99.46555555555557"/></g><g class="it"><text class="chord" x="76.61290322580645" y="144">B♭<tspan dy="-5" font-size="10.5">7</tspan></text><ellipse class="f" cx="82.61290322580645" cy="190" rx="6.2" ry="4.5" transform="rotate(-22 82.61290322580645 190)"/><line class="s" stroke-width="1.3" x1="77.01290322580645" x2="77.01290322580645" y1="191" y2="222"/></g><g class="it"><ellipse class="f" cx="142.4967741935484" cy="180" rx="6.2" ry="4.5" transform="rotate(-22 142.4967741935484 180)"/><line class="s" stroke-width="1.3" x1="136.8967741935484" x2="136.8967741935484" y1="181" y2="212"/></g><g class="it"><ellipse class="f" cx="183.00645161290322" cy="170" rx="6.2" ry="4.5" transform="rotate(-22 183.00645161290322 170)"/><line class="s" stroke-width="1.3" x1="177.40645161290323" x2="177.40645161290323" y1="171" y2="202"/></g><g class="it"><ellipse class="f" cx="223.51612903225805" cy="180" rx="6.2" ry="4.5" transform="rotate(-22 223.51612903225805 180)"/><line class="s" stroke-width="1.3" x1="217.91612903225806" x2="217.91612903225806" y1="181" y2="210.91212903225806"/></g><g class="it"><ellipse class="h" cx="264.0258064516129" cy="185" rx="6.2" ry="4.5" transform="rotate(-22 264.0258064516129 185)" stroke-width="1.8"/><line class="s" stroke-width="1.3" x1="258.42580645161286" x2="258.42580645161286" y1="186" y2="219"/></g><g class="it"><text class="chord" x="69" y="268">F<tspan dy="-5" font-size="10.5">7</tspan></text><ellipse class="f" cx="75" cy="319" rx="6.2" ry="4.5" transform="rotate(-22 75 319)"/><line class="s" stroke-width="1.3" x1="80.6" x2="80.6" y1="318" y2="285"/></g><g class="it"><ellipse class="f" cx="102" cy="329" rx="6.2" ry="4.5" transform="rotate(-22 102 329)"/><line class="s" stroke-width="1.3" x1="107.6" x2="107.6" y1="328" y2="297"/></g><g class="it"><ellipse class="f" cx="125" cy="319" rx="6.2" ry="4.5" transform="rotate(-22 125 319)"/><line class="s" stroke-width="1.3" x1="130.6" x2="130.6" y1="318" y2="291.94"/></g><g class="it"><ellipse class="f" cx="148" cy="309" rx="6.2" ry="4.5" transform="rotate(-22 148 309)"/><line class="s" stroke-width="1.3" x1="142.4" x2="142.4" y1="310" y2="341"/></g><g class="it"><ellipse class="f" cx="171" cy="319" rx="6.2" ry="4.5" transform="rotate(-22 171 319)"/><line class="s" stroke-width="1.3" x1="165.4" x2="165.4" y1="320" y2="346.06"/></g><g class="it"><ellipse class="f" cx="194" cy="329" rx="6.2" ry="4.5" transform="rotate(-22 194 329)"/><line class="s" stroke-width="1.3" x1="199.6" x2="199.6" y1="328" y2="295"/></g><g class="it"><ellipse class="h" cx="239" cy="329" rx="6.2" ry="4.5" transform="rotate(-22 239 329)" stroke-width="1.8"/><line class="s" stroke-width="1.3" x1="244.6" x2="244.6" y1="328" y2="295"/></g><g class="it"><rect class="f" x="267" y="309" width="12" height="5"/></g><polygon class="f" points="102.57777777777777,49.176 136.6,41.69111111111111 136.6,46.291111111111114 102.57777777777777,53.776"/><polygon class="f" points="154.7888888888889,93 196.9777777777778,83.71844444444444 196.9777777777778,79.11844444444445 154.7888888888889,88.4"/><polygon class="f" points="263.4,93 293.5888888888889,99.64155555555557 293.5888888888889,95.04155555555558 263.4,88.4"/><polygon class="f" points="77.01290322580645,222 137.6967741935484,211.8664081017022 137.6967741935484,207.2664081017022 77.01290322580645,217.4"/><polygon class="f" points="177.40645161290323,202 218.71612903225807,211.08812903225805 218.71612903225807,206.48812903225806 177.40645161290323,197.4"/><polygon class="f" points="106.8,297.176 130.6,291.94 130.6,296.54 106.8,301.776"/><polygon class="f" points="142.4,341 166.20000000000002,346.236 166.20000000000002,341.63599999999997 142.4,336.4"/></svg></div></section>
+<section class="blk"><div class="strip"><button class="cell play" aria-label="Écouter"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4.5v15l12.5-7.5z"/></svg></button><button class="cell"><small>Tempo</small>132</button><button class="cell"><small>Mesure</small>4/4</button><button class="cell"><small>Tonalité</small>Fa</button><button class="cell"><small>Style</small>Swing</button><button class="cell" aria-label="iReal, clic"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4"/></svg></button></div><div class="score"><div class="grid"><button type="button" class="gm n1 lb-rs" data-gm="0"><span class="sec">A</span><span class="gcs"><span class="gc"><span class="cr">F</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="1"><span class="gcs"><span class="gc"><span class="cr">B♭</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="2"><span class="gcs"><span class="gc"><span class="cr">F</span><sup>7</sup></span></span></button><button type="button" class="gm n2 rb" data-gm="3"><span class="gcs"><span class="gc"><span class="cr">C</span><sup>−7</sup></span><span class="gc"><span class="cr">F</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="4"><span class="gcs"><span class="gc"><span class="cr">B♭</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="5"><span class="gcs"><span class="gc"><span class="cr">B</span><sup>°7</sup></span></span></button><button type="button" class="gm n1" data-gm="6"><span class="gcs"><span class="gc"><span class="cr">F</span><sup>7</sup></span></span></button><button type="button" class="gm n2 rb" data-gm="7"><span class="gcs"><span class="gc"><span class="cr">A</span><sup>−7</sup></span><span class="gc"><span class="cr">D</span><sup>7</sup></span></span></button><button type="button" class="gm n1" data-gm="8"><span class="gcs"><span class="gc"><span class="cr">G</span><sup>−7</sup></span></span></button><button type="button" class="gm n1" data-gm="9"><span class="gcs"><span class="gc"><span class="cr">C</span><sup>7</sup></span></span></button><button type="button" class="gm n2" data-gm="10"><span class="gcs"><span class="gc"><span class="cr">F</span><sup>7</sup></span><span class="gc"><span class="cr">D</span><sup>7</sup></span></span></button><button type="button" class="gm n2 rb-re rb" data-gm="11"><span class="gcs"><span class="gc"><span class="cr">G</span><sup>−7</sup></span><span class="gc"><span class="cr">C</span><sup>7</sup></span></span></button><button type="button" class="gm add" data-gm="add" aria-label="Ajouter une mesure">+</button></div></div></section></main></body>
+</html>

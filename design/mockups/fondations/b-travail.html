@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Fondations B · travail</title>
+<link rel="stylesheet" href="../../../css/fonts.css" />
+<link rel="stylesheet" href="../../../css/base.css" />
+<link rel="stylesheet" href="../../../css/staff.css" />
+<link rel="stylesheet" href="../../../css/grid.css" />
+<style>
+main{max-width:720px;margin:0 auto;padding:0 16px 32px;min-height:100vh}
+button{border:0;background:none;padding:0;min-height:44px;font:inherit;color:inherit;display:inline-flex;align-items:center;justify-content:center;gap:6px;text-align:left}
+.i{width:22px;height:22px;flex:none}
+small{font-size:var(--t-small);color:var(--muted);font-weight:400}
+h1,h2,p{margin:0}
+h1{font-family:var(--f-display);font-weight:700;letter-spacing:-.015em;line-height:1.15;font-size:var(--t-title)}
+.body{font-size:var(--t-body);line-height:1.5}
+.bar{display:flex;align-items:center;min-height:56px}
+.bar i,.ctl i,.meta i{flex:1}
+.icon{min-width:44px}
+.live{color:var(--accent)}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--fc-blue);flex:none}
+.meta,.ctl,.vals,.wrapr{display:flex;align-items:center;flex-wrap:wrap}
+.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:12px}
+.rt{display:flex;flex-direction:column;min-width:0;flex:1}
+.rt b,.line b{font-weight:500;font-size:var(--t-body)}
+.re{display:flex;align-items:center;gap:6px;color:var(--muted)}
+.re em{font-style:normal;color:var(--ink)}
+.re .i{width:18px;height:18px}
+.tog .i,.opt .i{width:16px;height:16px;stroke-width:2.4}
+.opts{display:flex;flex-wrap:wrap}
+.circle{position:relative;width:300px;height:300px;margin:0 auto}
+.circle .opt{position:absolute;transform:translate(-50%,-50%);width:48px;height:48px;min-height:0;padding:0;border-radius:50%}
+.circle .mid{left:50%;top:50%;width:92px;height:92px;font-size:var(--t-small)}
+.stepper{display:inline-flex;align-items:center}
+.stepper output{font-weight:600;min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.score{overflow:hidden}
+.score svg{display:block;max-width:100%;height:auto}
+.score .grid{padding-bottom:6px;row-gap:12px}
+.score .gm{min-height:52px;justify-content:flex-start;gap:0}
+.score .gm.add{justify-content:center}
+.seg{display:flex}
+.seg button{flex:1;justify-content:center;white-space:nowrap}
+.types>div{display:flex;justify-content:space-between;align-items:baseline;padding:4px 0}
+.spaces,.radii{display:flex;gap:16px;align-items:flex-end;margin-bottom:12px}
+.spaces>div,.radii>div,.sws>div{display:flex;flex-direction:column;align-items:center;gap:4px}
+.spaces span{background:var(--accent);display:block}
+.radii span{width:56px;height:40px;background:var(--fill);border:1.5px solid var(--muted);display:block}
+.sws{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.sw{width:100%;height:44px;border-radius:8px;border:1px solid var(--rule)}
+.wrapr{gap:8px;margin-bottom:8px}
+.wrapr+.seg,.seg+.wrapr{margin-top:8px}
+button:disabled{opacity:.45}
+.danger{color:var(--danger)}
+.field{display:flex;flex-direction:column}
+.sh{display:flex;justify-content:space-between;align-items:center}
+.pieces main{padding-top:24px}
+:root:root{--bg:#e9efed;--surface:#fbfdfc;--fill:#d5e2de;--ink:#10201c;--muted:#475a54;--line:#84958f;--rule:#cfdbd7;--accent:#0a6152;--accent-soft:#c6e6dd;--on:#ffffff;--danger:#a8322a;--t-title:28px;--t-body:16px;--t-small:14px;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:root{--bg:#0c1412;--surface:#17211e;--fill:#26342f;--ink:#e6efec;--muted:#a1b3ad;--line:#6f827b;--rule:#2a3833;--accent:#7cd8c1;--accent-soft:#1d463c;--on:#06231c;--danger:#ff8d80;--t-title:28px;--t-body:16px;--t-small:14px;color-scheme:dark}}
+main{padding-bottom:112px}
+.bar{min-height:64px;gap:8px;margin:0 -4px}
+.bar .icon{width:48px;height:48px;border-radius:50%;background:var(--surface)}
+h1{margin:4px 0 12px}
+.st{font-weight:600;font-size:17px;margin:32px 0 12px}
+.primary{background:var(--accent);color:var(--on);font-weight:600;border-radius:99px;padding:0 24px;min-height:56px}
+.tonal{background:var(--fill);border-radius:99px;padding:0 18px;min-height:48px;font-weight:500}
+.tonal.small{min-height:44px;padding:0 14px;font-size:14px}
+.tonal.small .i{width:16px;height:16px}
+.round{width:56px;padding:0}
+.tonal.round{width:52px;height:52px}
+.meta{margin-bottom:16px}
+.blk{background:var(--surface);border-radius:22px;padding:14px 16px 12px;margin-top:20px}
+.ctl{gap:6px;flex-wrap:nowrap;margin-top:8px}
+.ctl .primary.round{min-height:52px;width:52px}
+.ctl .tonal{padding:0 12px;gap:4px}
+.stepper output{min-width:46px}
+.stepper{background:var(--fill);border-radius:99px;height:48px}
+.dock{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;background:var(--surface);padding:8px 12px 12px;border-radius:22px 22px 0 0;box-shadow:0 -1px 0 var(--rule)}
+.dk{flex-direction:column;gap:2px;font-size:14px;font-weight:500;min-width:96px;min-height:56px}
+.dk.main{background:var(--accent);color:var(--on);border-radius:20px;font-weight:600}
+.opts{display:grid;gap:8px}.two{grid-template-columns:1fr 1fr}.three{grid-template-columns:1fr 1fr}
+.opt{background:var(--surface);border-radius:14px;min-height:52px;padding:0 8px;font-weight:500;text-align:center}
+.opt.on{background:var(--accent);color:var(--on);font-weight:600}
+.circle{width:336px;height:336px}
+.circle .opt{width:54px;height:54px}.circle .mid{width:104px;height:104px}
+.list{background:var(--surface);border-radius:22px;padding:4px 0;margin-top:12px}
+.row{min-height:68px;padding:8px 18px}
+.gammes .list{margin-top:24px}
+.gammes main{padding-bottom:104px}
+.go{position:fixed;left:0;right:0;bottom:0;padding:12px 16px 16px;background:var(--bg)}
+.go .primary{width:100%}
+.hero{background:var(--accent-soft);border-radius:22px;padding:18px;display:flex;align-items:center;gap:12px}
+.hero b{font-family:var(--f-display);font-size:20px;font-weight:700}
+.hero small{color:var(--ink)}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--surface);border-radius:22px;padding:16px;flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:4px;min-height:112px}
+.tile b{font-weight:600}
+.travail main{padding-bottom:32px}
+.tog{background:var(--fill);border-radius:99px;padding:0 18px;min-height:48px;font-weight:500}
+.tog.on{background:var(--accent);color:var(--on)}
+.text{padding:0 16px;min-height:48px;font-weight:600;color:var(--accent)}
+.wrapr .icon{width:48px;height:48px;border-radius:50%;background:var(--fill)}
+.stepper .icon{background:none!important}
+.danger{padding:0 18px;font-weight:600;min-height:48px}
+.seg{background:var(--fill);border-radius:99px;padding:4px}
+.seg button{border-radius:99px;font-weight:500}.seg .on{background:var(--accent);color:var(--on)}
+.field{background:var(--surface);border-radius:14px;padding:10px 16px;border-bottom:2px solid var(--accent)}
+.sheet{background:var(--surface);border-radius:28px 28px 0 0;padding:16px 0 8px;margin:0 -16px;box-shadow:0 0 0 1px var(--rule)}
+.sheet .list{margin:0}.sh{padding:0 12px 0 18px}.sh b{font-family:var(--f-display);font-size:20px}
+.pieces main{padding-bottom:0}
+</style>
+</head>
+<body class="b travail"><main><header class="bar"><button class="icon" aria-label="Notes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M15 5l-7 7 7 7"/></svg></button><i></i><button class="icon" aria-label="Métronome"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9.2 3.5h5.6L19 20.5H5zM6.6 15h10.8M12 15l5.5-9"/></svg></button></header><h1>Travail</h1><h2 class="st">Mes programmes</h2><section class="hero"><span class="rt"><b>Routine du matin</b><small>4 éléments · joué hier</small></span><button class="primary"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4.5v15l12.5-7.5z"/></svg><span>Commencer</span></button></section><div class="list"><div class="row prog"><span class="rt"><b>Lecture à vue</b><small>2 éléments</small></span><button class="tonal round" aria-label="Commencer"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" stroke="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M7 4.5v15l12.5-7.5z"/></svg></button></div><button class="row "><span class="rt"><b>Nouveau programme</b></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg></span></button></div><h2 class="st">Exercices</h2><div class="tiles"><button class="tile"><b>Placements</b><small>Toutes les façons de placer des notes dans une mesure</small></button><button class="tile"><b>Exercices aléatoires</b><small>1, 2 ou 4 mesures à lire, tirées au hasard</small></button><button class="tile"><b>Gammes</b><small>Tous les modes, sur toutes les toniques</small></button><button class="tile"><b>Grilles aléatoires</b><small>Des accords au hasard, toutes qualités</small></button></div><h2 class="st">Oreille</h2><div class="tiles"><button class="tile"><b>Intervalles</b><small>Reconnaître un intervalle à l'oreille</small></button><button class="tile"><b>Basse fixe</b><small>Trouver la fondamentale au-dessus d'une basse</small></button><button class="tile"><b>Accords</b><small>Reconnaître la qualité d'un accord</small></button><button class="tile"><b>Relevé de grille</b><small>Écrire la grille d'une suite d'accords entendue</small></button><button class="tile"><b>Cadences</b><small>Écouter, boucler dans les 12 tons</small></button></div><div class="list"><button class="row "><span class="rt"><b>Historique</b><small>8 séances</small></span><span class="re"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg></span></button></div></main></body>
+</html>
