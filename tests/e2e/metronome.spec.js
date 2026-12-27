@@ -102,24 +102,26 @@ test('time signature page: menus, groups, shortcuts, tempo unit', async ({ page 
   await page.selectOption('[data-k="num"]', '15');
   await page.selectOption('[data-k="den"]', '16');
   await expect(page.locator('[data-mbar]')).toHaveCount(15);
-  await expect(page.locator('[data-k="groups"]')).toHaveValue('4+4+4+3');
-  await expect(page.locator('.mgap.cut')).toHaveCount(3);
-  await expect(page.locator('[data-k="shortcut"]')).toHaveValue('');
-  // Tap between pulses 2 and 3: the first group is split, then joined again.
-  await page.click('[data-mcut="2"]');
-  await expect(page.locator('[data-k="groups"]')).toHaveValue('2+2+4+4+3');
-  await page.click('[data-mcut="2"]');
-  await expect(page.locator('[data-k="groups"]')).toHaveValue('4+4+4+3');
+  const groups = page.locator('[data-k="groups"]:checked');
+  await expect(groups).toHaveValue('4+4+4+3');
+  await expect(page.locator('.mgrp')).toHaveCount(4);
+  await expect(page.locator('[data-k="shortcut"]:checked')).toHaveCount(0);
+  // A group starts on pulse 3: the first one is split, then joined again.
+  await page.click('[data-mbar="2"]');
+  await page.check('[data-k="cut"]');
+  await expect(groups).toHaveValue('2+2+4+4+3');
+  await page.uncheck('[data-k="cut"]');
+  await expect(groups).toHaveValue('4+4+4+3');
 
   // Shortcut 6/8: two groups of 3, the tempo counts dotted quarters.
-  await page.selectOption('[data-k="shortcut"]', { label: '6/8' });
+  await page.locator('.mchips label', { hasText: '6/8' }).click();
   await expect(page.locator('[data-mbar]')).toHaveCount(6);
   await expect(page.locator('input[data-k="unit"][value="group"]')).toBeChecked();
   await page.click('[data-m="back"]');
   await expect(row(page, 'meter')).toHaveText('6/8');
   await expect(page.locator('.dial .un')).toHaveText('♩.');
   await goPage(page, 'subdiv');
-  await expect(page.locator('[data-msub]')).toHaveCount(0); // no subdivision in /8
+  await expect(page.locator('[data-k="subdiv"]')).toHaveCount(0); // no subdivision in /8
 });
 
 test('subdivision page: per-click bars and swing; jazz once per bar with silences 1 + 1', async ({
@@ -128,14 +130,14 @@ test('subdivision page: per-click bars and swing; jazz once per bar with silence
   await openApp(page);
   await page.click('[data-metro-open]');
   await goPage(page, 'subdiv');
-  await expect(page.locator('[data-msub]')).toHaveCount(7);
-  await expect(page.locator('[data-msub="5"]')).toHaveAttribute('aria-label', 'Quintolets');
+  await expect(page.locator('[data-k="subdiv"]')).toHaveCount(7);
+  await expect(page.locator('[data-k="subdiv"][value="5"]')).toHaveAttribute('aria-label', 'Quintolets');
   await expect(page.locator('[data-k="swing"]')).toHaveCount(0);
-  await page.click('[data-msub="16"]');
+  await page.check('[data-k="subdiv"][value="16"]');
   await expect(page.locator('[data-msubbar]')).toHaveCount(12);
-  await page.click('[data-msub="7"]');
+  await page.check('[data-k="subdiv"][value="7"]');
   await expect(page.locator('[data-msubbar]')).toHaveCount(24);
-  await page.click('[data-msub="8"]');
+  await page.check('[data-k="subdiv"][value="8"]');
   await page.locator('[data-k="swing"]').fill('75');
   await expect(page.locator('#mSwingVal')).toHaveText('pointé');
   await page.locator('[data-k="swing"]').fill('67');
@@ -345,7 +347,7 @@ test('tempo ramp: the number follows, then the metronome stops at the end', asyn
   await openApp(page);
   await page.click('[data-metro-open]');
   await goPage(page, 'meter');
-  await page.selectOption('[data-k="shortcut"]', { label: '2/4' });
+  await page.locator('.mchips label', { hasText: '2/4' }).click();
   await page.click('[data-m="back"]');
   // 300 BPM: drag the number up.
   const box = await page.locator('#mTempo').boundingBox();
@@ -452,6 +454,7 @@ test('polyrhythm: 3 over 2 bars, its lights, a longer cycle; lock-screen loop', 
   await page.selectOption('[data-k="poly.n"]', '5');
   await expect(page.locator('[data-mpolybar]')).toHaveCount(5);
   await page.click('[data-mpolybar="1"]');
+  await page.check('[data-k="level"][value="0"]');
   await expect(page.locator('[data-mpolybar="1"]')).toHaveClass(/off/);
   await expect(page.locator('.mhint').last()).toContainText('5:8');
   await page.click('[data-m="back"]');
@@ -527,15 +530,29 @@ test('dial: the ring of clicks follows the subdivision, a muted click is empty',
   await expect(page.locator('[data-click]')).toHaveCount(0);
   await steps(page, -1, 60);
   await goPage(page, 'subdiv');
-  await page.click('[data-msub="3"]');
+  await page.check('[data-k="subdiv"][value="3"]');
   await page.click('[data-msubbar="0"]');
+  await page.check('[data-k="level"][value="0"]');
+  await expect(page.locator('[data-msubbar="0"]')).toHaveClass(/off/);
   await page.click('[data-m="back"]');
   await expect(page.locator('[data-click]')).toHaveCount(12);
   await expect(page.locator('[data-click="0.1"]')).toHaveClass(/off/);
   await page.click('.metro-play');
-  // At 60 BPM, each click of the first pulse is lit for a third of a second, one at a time.
-  for (const c of ['1.0', '1.1', '1.2', '2.0'])
-    await expect(page.locator('[data-click].on')).toHaveAttribute('data-click', c, { timeout: 5000 });
+  // The clicks light one by one, in order, except when a frame is late.
+  await page.evaluate(() => {
+    window.__lit = [];
+    const watch = () => {
+      const on = [...document.querySelectorAll('[data-click].on')].map((el) => el.dataset.click).join();
+      if (on && on !== window.__lit.at(-1)) window.__lit.push(on);
+      requestAnimationFrame(watch);
+    };
+    watch();
+  });
+  await expect.poll(() => page.evaluate(() => window.__lit.length), { timeout: 8000 }).toBeGreaterThan(8);
+  const lit = await page.evaluate(() => window.__lit);
+  const order = lit.map((c) => c.split('.').map(Number)).map(([i, k]) => 3 * i + k);
+  order.slice(1).forEach((v, n) => expect((v - order[n] + 12) % 12, lit.join(' ')).toBeLessThanOrEqual(2));
+  expect(new Set(order.map((v) => v % 3)).size).toBe(3);
   await page.click('.metro-play');
 });
 
@@ -580,3 +597,47 @@ for (const [w, h] of [
     await check();
     await page.click('.metro-play');
   });
+
+test('sub-pages: the tempo and Start stay, a volume is chosen then set, a click keeps the place', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 640 });
+  await openApp(page);
+  await page.click('[data-metro-open]');
+  for (const p of ['meter', 'subdiv', 'sound', 'ramp', 'gap', 'poly', 'options']) {
+    await goPage(page, p);
+    for (const sel of ['#mTempoVal', '.metro-play', '[data-m="tap"]', '[data-m="back"]']) {
+      const box = await page.locator(sel).boundingBox();
+      expect(box.y, `${p} ${sel}`).toBeGreaterThanOrEqual(0);
+      expect(box.y + box.height, `${p} ${sel}`).toBeLessThanOrEqual(640);
+    }
+    expect(await page.locator('.mscroll').evaluate((el) => el.scrollWidth - el.clientWidth), p).toBe(0);
+    await page.click('[data-m="back"]');
+  }
+  // The volume of beat 2; muted, it comes back at its level.
+  await goPage(page, 'meter');
+  await page.click('[data-mbar="1"]');
+  await expect(page.locator('.mblk-top', { hasText: 'Volume du temps 2' })).toBeVisible();
+  await page.locator('.mscroll').evaluate((el) => el.scrollTo(0, 9999));
+  const top = await page.locator('.mscroll').evaluate((el) => el.scrollTop);
+  expect(top).toBeGreaterThan(50);
+  await page.check('[data-k="level"][value="1"]');
+  await expect(page.locator('[data-mbar="1"]')).toHaveAttribute('aria-label', 'Pulsation 2, niveau 1');
+  await page.check('[data-k="level"][value="0"]');
+  expect(await page.locator('.mscroll').evaluate((el) => el.scrollTop)).toBe(top);
+  // The tempo and Start work from here.
+  await steps(page, 1, 2);
+  await expect(page.locator('#mTempoVal')).toHaveText('122');
+  await page.click('.metro-play');
+  await expect(page.locator('#mBeats .on')).toHaveCount(1, { timeout: 3000 });
+  await page.click('.metro-play');
+  // The presets take the place of the page: back returns to the dial.
+  await page.click('[data-m="presets"]');
+  await expect(page.locator('#mpSave')).toBeVisible();
+  await page.goBack();
+  await expect(sheet(page).locator('h2')).toHaveText('Métronome');
+  await page.click('[data-mbar="1"]');
+  await expect(page.locator('[data-mbar="1"]')).toHaveAttribute('aria-label', 'Pulsation 2, niveau 1');
+  await page.goBack();
+  await expect(sheet(page)).toBeHidden();
+});

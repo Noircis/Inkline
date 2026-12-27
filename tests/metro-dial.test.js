@@ -2,6 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  ROW_MAX,
+  barRows,
   METRO_DEFAULTS,
   clickAt,
   dialSvg,
@@ -74,4 +76,29 @@ test('drawing: one piece per pulse, click and hit, no bad number, names escaped'
     assert.ok(!/NaN|undefined|Infinity/.test(svg));
     assert.ok(svg.includes('&lt;') && !/<\d/.test(svg));
   }
+});
+
+test('rows of level bars: every pulse once, in order, few enough for a finger, groups kept whole', () => {
+  for (const den of [4, 8])
+    for (let num = 1; num <= 32; num++) {
+      const rows = barRows(S({ num, den, groups: null, levels: null }));
+      assert.deepEqual(
+        rows.flat(2),
+        Array.from({ length: num }, (_, i) => i),
+      );
+      for (const r of rows) assert.ok(r.flat().length <= ROW_MAX);
+    }
+  assert.deepEqual(
+    barRows(S({ num: 7, den: 8, groups: [2, 2, 3], levels: null })).map((r) => r.map((g) => g.length)),
+    [[2, 2, 3]],
+  );
+  // 10/4: twice 5 rather than 7 and 3. A group of 9 is cut.
+  assert.deepEqual(
+    barRows(S({ num: 10, den: 4, groups: null, levels: null })).map((r) => r.flat().length),
+    [5, 5],
+  );
+  assert.deepEqual(
+    barRows(S({ num: 9, den: 8, groups: [9], levels: null })).map((r) => r.flat().length),
+    [7, 2],
+  );
 });

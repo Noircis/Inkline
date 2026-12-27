@@ -4,6 +4,21 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.43.0] - 2026-12-27
+
+### Changed
+
+- **Metronome settings**: each page is now a panel between the beats and the bottom bar. You hear and see what you change, with the tempo, TAP and Start always in reach.
+- **Volumes**: tap a beat, a click of the subdivision or a hit of the polyrhythm, then choose its volume, from Mute to Loud. Sliding a bar up or down still works.
+- **Time signature**: the usual ones and the groups are one tap away. To make a group start on a beat, tap the beat, then the switch.
+- Choices with a few values (subdivision, silences, beats played, what the tempo counts) are buttons instead of lists.
+- The clicks of the subdivision and the hits of the polyrhythm light up on their page too.
+- The presets open from any page of the metronome.
+
+### Fixed
+
+- Changing a setting at the bottom of a page no longer scrolls it, and the keyboard stays on the setting.
+
 ## [2.42.0] - 2026-12-27
 
 ### Changed

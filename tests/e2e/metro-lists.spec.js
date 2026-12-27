@@ -8,7 +8,7 @@ const sheet = (page) => page.locator('#metroSheet');
 /** Sets the time signature from the shortcut menu of the meter page. */
 async function meter(page, label) {
   await page.click('[data-page="meter"]');
-  await page.selectOption('[data-k="shortcut"]', { label });
+  await page.locator('.mchips label', { hasText: label }).click();
   await page.click('[data-m="back"]');
 }
 
@@ -70,7 +70,7 @@ test('lists: build, play, next step on its own, skip, stop and resume, quit', as
   await page.click('[data-lopen]');
 
   // Play: back on the main page, with the list's line.
-  await page.click('.metro-play[data-lplay]');
+  await page.click('.wide[data-lplay]');
   await expect(sheet(page).locator('h2')).toHaveText('Métronome');
   const line = page.locator('.ml-line');
   await expect(line).toBeVisible();

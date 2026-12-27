@@ -9,19 +9,10 @@
   position: fixed;
   inset: 0;
   z-index: 50;
-  overflow-y: auto;
-  overscroll-behavior: contain;
+  overflow: hidden;
   background: var(--bg);
   color: var(--ink);
   padding-top: env(safe-area-inset-top, 0px);
-}
-.metro-wrap {
-  max-width: 560px;
-  margin: 0 auto;
-  padding: 6px max(16px, env(safe-area-inset-left, 0px)) calc(24px + env(safe-area-inset-bottom, 0px));
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
 }
 .metro-head {
   display: flex;
@@ -41,41 +32,55 @@
   font-size: var(--g-m);
 }
 
-/* Level bars: one per pulse (also the lights); tap = on/off, slide = level */
+/* Level bars of the sub-pages: a tap chooses one, sliding sets its level */
 .mbars {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: flex-start;
-  gap: 8px 4px;
-  padding: 6px 0 0;
+  flex-direction: column;
+  gap: 6px;
   touch-action: none;
   user-select: none;
 }
-.mbars.grouped {
-  gap: 8px 0;
-}
-.mcol {
-  flex: 0 0 var(--cw, 36px);
-  min-width: 0;
+.mbrow {
   display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 4px;
+  justify-content: center;
+  gap: 8px;
 }
-.mbar {
+.mgrp {
+  display: flex;
+  gap: 2px;
+  min-width: 0;
+  flex: 0 1 calc(var(--n) * 64px);
+}
+.grouped .mgrp {
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--line);
+}
+.mbar,
+.mlight {
   position: relative;
-  height: 64px;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 60px;
   padding: 0;
   border: 1.5px solid var(--line);
   border-radius: var(--r);
   background: var(--surface);
   overflow: hidden;
 }
-.mbars.dense .mbar {
-  height: 52px;
+.many .mbar {
+  height: 46px;
 }
-.mbar .fill {
+.mbar b {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 3px;
+  font-size: var(--t-s);
+  text-align: center;
+  color: var(--bg);
+}
+.mbar .fill,
+.mlight .fill {
   position: absolute;
   left: 0;
   right: 0;
@@ -84,87 +89,77 @@
   background: var(--ink);
   transition: height 0.08s;
 }
-.mbar.off {
+.mbar.off,
+.mlight.off {
   border-style: dashed;
 }
 .mbar.off .fill {
   opacity: 0.15;
 }
-.mbar.on {
+.mbar.off b {
+  color: var(--muted);
+}
+.mbar.sel {
   border-color: var(--accent);
   box-shadow: 0 0 0 2px var(--accent);
 }
-.mbar.on .fill {
+.mbar.on,
+.mlight.on {
+  border-color: var(--accent);
+}
+.mbar.on .fill,
+.mlight.on .fill {
   background: var(--accent);
 }
-.silent-bar .mm-dot.on {
-  background: var(--muted);
+.silent-bar .mbar.on,
+.silent-bar .mlight.on {
   border-color: var(--muted);
 }
-.silent-bar .mbar.on .fill {
+.silent-bar .mbar.on .fill,
+.silent-bar .mlight.on .fill {
   background: var(--muted);
 }
-.silent-bar .mbar.on {
-  box-shadow: 0 0 0 2px var(--muted);
-  border-color: var(--muted);
+/* Clicks and hits: groups side by side as long as a finger fits on each */
+.mclicks {
+  flex-flow: row wrap;
+  justify-content: center;
+  gap: 6px 8px;
+  margin-bottom: 10px;
 }
-.mnum {
-  text-align: center;
-  font-size: var(--t-xs);
-  color: var(--muted);
+/* Eighths of an even bar: two beats a row, rather than three and one */
+.pairs {
+  max-width: 220px;
+  margin-inline: auto;
 }
-.mcol.head .mnum {
-  color: var(--ink);
-  font-weight: 700;
+.mclicks .mgrp {
+  flex: 0 1 calc(var(--n) * 48px);
 }
-.msubs {
+.mclicks .mgrp .mbar {
+  flex: 0 1 46px;
+}
+.mclicks .mbar {
+  min-width: 38px;
+}
+.mclicks > .mbar {
+  flex: 0 1 46px;
+  min-width: 44px;
+}
+/* The beats of the sub-pages, as lights */
+.mlights {
   display: flex;
-  gap: 4px;
+  justify-content: center;
+  gap: 2px;
 }
-.mbar.small {
-  flex: 1;
-  height: 28px;
-  border-width: 1px;
+.mlight {
+  height: 36px;
+  max-width: 64px;
   border-radius: var(--r-s);
 }
-/* Between two pulses (/8, /16): tap to split or join groups */
-.mgap {
-  flex: 0 0 12px;
-  align-self: stretch;
-  min-height: 64px;
-  padding: 0;
-  border: 0;
-  background: none;
-  position: relative;
-}
-.mgap::after {
-  content: '';
-  position: absolute;
-  top: 6px;
-  bottom: 18px;
-  left: 50%;
-  border-left: 1px dotted var(--rule);
-}
-.mgap.cut {
-  flex-basis: 18px;
-}
-.mgap.cut::after {
-  top: 0;
-  bottom: 14px;
-  border-left: 2px solid var(--muted);
-}
-.mbars.dense .mgap {
-  flex-basis: 8px;
-  min-height: 52px;
-}
-.mbars.dense .mgap.cut {
-  flex-basis: 14px;
+.mlight.head {
+  margin-left: 6px;
 }
 
 /* ---------- Main page (2.42): dial, tiles, bottom bar ---------- */
-.metro-sheet.main {
-  overflow: hidden;
-}
 .metro-main {
   height: 100%;
   max-width: 560px;
@@ -547,167 +542,212 @@
   }
 }
 
-/* Choice lists of the sub-pages */
-.mlist {
-  list-style: none;
-  margin: 0;
-  padding: 0;
+/* ---------- Sub-pages (2.43): a panel between the beats and the bottom bar ---------- */
+.mtop {
+  flex: none;
+  padding: 10px 8px 0;
+}
+.mtempo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 200px;
+  height: 46px;
+  margin: 0 auto;
+  font-family: var(--f-display);
+  font-size: 36px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+}
+.mtempo.drag {
+  color: var(--accent);
+}
+.mtempo.hit {
+  animation: metro-tap 0.15s;
+}
+.mglyph {
+  font-family: var(--f-music);
+  font-size: var(--g-m);
+  font-weight: 400;
+}
+.mtempo .mglyph {
+  color: var(--muted);
+}
+.mpanel {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--rule);
+  border-bottom: 0;
+  border-radius: var(--r-l) var(--r-l) 0 0;
+  background: var(--bg);
+  box-shadow: var(--shadow);
+}
+.mpanel .metro-head {
+  padding: 0 4px 0 16px;
+}
+.mscroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 0 12px 20px;
+}
+.mscroll > * {
+  flex: none;
+}
+.mcard {
   border: 1px solid var(--rule);
   border-radius: var(--r-l);
   background: var(--surface);
-  overflow: hidden;
 }
-.mlist li + li {
+.mcard > * + * {
   border-top: 1px solid var(--rule);
 }
-.mitem {
+.mcard.dim > * + * {
+  opacity: 0.5;
+}
+.mfield {
   display: flex;
   align-items: center;
-  gap: 8px;
-  width: 100%;
+  gap: 12px;
   min-height: 52px;
-  padding: 6px 14px;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
+  padding: 3px 12px 3px 14px;
 }
-.mitem-lbl {
+.mfield-lbl {
   flex: 1;
-  font-weight: 600;
+  min-width: 0;
+  font-weight: 500;
 }
-.mitem-lbl small {
+.mfield-lbl small {
   display: block;
   font-weight: 400;
-  font-size: var(--t-xs);
+  font-size: var(--t-s);
   color: var(--muted);
 }
-.mchoices input[type='radio'],
-.mchoices input[type='checkbox']:not(.switch) {
+.mfield input[type='radio'] {
   width: 22px;
   height: 22px;
+  margin: 0;
   accent-color: var(--accent);
 }
-.mempty {
-  margin: 8px 0;
-  text-align: center;
-}
-
-/* Settings rows */
-.metro-rows {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  padding: 12px;
-  border: 1px solid var(--rule);
-  border-radius: var(--r-l);
-  background: var(--surface);
-}
-.mrow {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.mrow-sub {
-  flex-direction: row;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 16px;
-  margin-top: -4px;
-}
-.mlbl {
-  font-size: var(--t-s);
+.mfield select {
   font-weight: 600;
-  color: var(--muted);
 }
-.mlbl output {
+.mblk {
+  padding: 8px 10px 12px;
+}
+.mblk-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 6px;
+  font-weight: 500;
+}
+.mblk-val {
+  color: var(--muted);
+  font-size: var(--t-s);
   font-weight: 400;
+  text-align: right;
+}
+.mblk input[type='range'] {
+  width: 100%;
+  height: var(--tap);
+  margin: 0;
+  accent-color: var(--accent);
+}
+/* One choice among a few: segmented control, or chips */
+.mseg {
+  display: flex;
+  padding: 2px;
+  border-radius: var(--r);
+  background: var(--fill);
 }
 .mchips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
-.mchips .chip small {
-  margin-left: 4px;
-  color: var(--muted);
-  font-size: var(--t-xs);
-}
-.msub {
+.mseg label,
+.mchips label {
+  position: relative;
   display: flex;
-  gap: 8px;
-}
-.msub button {
-  flex: 1;
-  min-width: 0;
+  align-items: center;
+  justify-content: center;
   min-height: var(--tap);
+  white-space: nowrap;
+  color: var(--muted);
+}
+.mseg label {
+  flex: 1 1 auto;
+  padding: 0 4px;
+  border-radius: calc(var(--r) - 2px);
+}
+.mchips label {
+  min-width: 50px;
+  padding: 0 10px;
   border: 1px solid var(--line);
   border-radius: var(--r);
-  background: var(--bg);
   color: var(--ink);
-  font: 600 var(--g-s) var(--f-body);
+  font-weight: 500;
 }
-.msub-lbl {
-  margin: 0 0 -4px;
+.mseg input,
+.mchips input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
 }
-.msub button[aria-pressed='true'] {
+.mseg label:has(:checked) {
+  background: var(--surface);
+  color: var(--accent);
+  box-shadow: 0 0 0 1.5px var(--accent);
+  font-weight: 600;
+}
+.mchips label:has(:checked) {
   border-color: var(--accent);
   background: var(--accent-soft);
   color: var(--accent);
+  font-weight: 600;
 }
-.mrow input[type='range'] {
-  width: 100%;
-  accent-color: var(--accent);
+.mseg label:has(:focus-visible),
+.mchips label:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
-.metro-sheet select {
-  min-height: var(--tap);
-  font: inherit;
-  color: var(--ink);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: var(--r);
-  padding: 0 8px;
-}
-.mmeter {
+.mfrac {
   display: flex;
   align-items: center;
   gap: 8px;
+  margin-top: 8px;
 }
-.mmeter select[data-k='num'],
-.mmeter select[data-k='den'] {
-  min-width: 64px;
-  font-weight: 700;
-}
-.mslash {
-  font-weight: 700;
-  color: var(--muted);
-}
-.mglyph {
-  font-family: var(--f-music);
-  font-size: var(--g-s);
-}
-.mcheck {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: var(--tap);
+.mfrac select {
+  flex: 1;
+  font-weight: 600;
 }
 .mhint {
-  margin: -6px 0 0;
+  margin: 0;
+  padding: 0 4px;
   font-size: var(--t-s);
   color: var(--muted);
 }
-.metro-wrap .metro-play {
-  position: sticky;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  box-shadow: var(--shadow);
-  align-self: center;
-  min-width: 200px;
-  min-height: 52px;
+.mempty {
+  margin: 8px 0;
+  text-align: center;
+}
+.mscroll .btn.wide {
   justify-content: center;
-  font-size: var(--t-l);
 }
 
 /* Presets */
@@ -895,45 +935,10 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .mbar .fill {
+  .mbar .fill,
+  .mlight .fill {
     transition: none;
   }
-}
-
-/* Labelled menus on one line (silences, ramp) */
-.mrow-inline {
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-.mrow-inline .mlbl {
-  font-size: var(--t-m);
-  color: var(--ink);
-  font-weight: 600;
-}
-.mrow-inline select {
-  min-width: 120px;
-}
-.metro-rows.dim {
-  opacity: 0.5;
-}
-
-/* Polyrhythm (2.15): level bars on its page */
-.mpolybars .mbar {
-  flex: 0 0 var(--cw, 36px);
-}
-.mpolybars.dim {
-  opacity: 0.5;
-}
-.mrow-inline .mglyph {
-  font-size: var(--g-s);
-}
-.msec {
-  margin: 4px 0 -4px;
-  font-size: var(--t-s);
-  font-weight: 600;
-  color: var(--muted);
 }
 
 /* Settings loaded from a block or a note (2.15) */
@@ -977,7 +982,6 @@
 /* ---------- Lists (2.23) ---------- */
 .mtabs {
   grid-template-columns: 1fr 1fr;
-  margin-bottom: 14px;
 }
 .mtools {
   grid-template-columns: repeat(3, 1fr);
@@ -1007,7 +1011,7 @@
 }
 .ml-steps {
   list-style: none;
-  margin: 12px 0;
+  margin: 0;
   padding: 0;
   border: 1px solid var(--rule);
   border-radius: var(--r-l);
@@ -1026,6 +1030,7 @@
   gap: 8px;
 }
 .ml-step-bot {
+  gap: 4px;
   margin-top: 6px;
 }
 .ml-step-bot select {
@@ -1033,8 +1038,14 @@
   min-width: 0;
   min-height: var(--tap);
 }
+.ml-step-bot select[data-lk='kind'] {
+  flex-grow: 1.6;
+}
 .ml-step-bot .icon-btn {
   flex: none;
+  min-width: var(--tap);
+  padding: 0;
+  justify-content: center;
 }
 .ml-n {
   width: 20px;

@@ -186,7 +186,12 @@ const SCREENS = {
   'metronome-work': { open: (p) => metroWith(p, WORK, { play: true }) },
   'metronome-poly': { open: (p) => metroWith(p, POLY, { play: true }) },
   'metronome-meter': { open: (p) => metro(p, '[data-page=meter]') },
+  'metronome-meter-7-8': { open: (p) => metroWith(p, SEVEN, { sub: '[data-page=meter]' }) },
+  'metronome-subdiv': {
+    open: (p) => metroWith(p, { subdiv: '8', swing: 67 }, { sub: '[data-page=subdiv]' }),
+  },
   'metronome-sound': { open: (p) => metro(p, '[data-page=sound]') },
+  'metronome-options': { open: (p) => metro(p, '[data-page=options]') },
   'metronome-practice': { open: (p) => metroWith(p, WORK, { sub: '[data-page=work]' }) },
   'metronome-presets': { open: (p) => metro(p, '[data-m=presets]') },
 };

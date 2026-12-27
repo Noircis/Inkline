@@ -167,6 +167,38 @@ export function groupHeads(groups) {
   return out;
 }
 
+/** Most pulses on a row of level bars: a finger still fits on a phone. */
+export const ROW_MAX = 7;
+
+/**
+ * The pulses as rows of groups, for the level bars: at most {@link ROW_MAX}
+ * a row, a group cut only when it is longer than that. In /2 and /4, rows of
+ * nearly the same length.
+ * @param {module:metronome~MetroSettings} s
+ * @returns {Array.<Array.<Array.<number>>>} Rows, their groups, their pulses.
+ */
+export function barRows(s) {
+  const per = grouped(s.den) ? ROW_MAX : Math.ceil(s.num / Math.ceil(s.num / ROW_MAX));
+  const sizes = grouped(s.den) ? s.groups : [s.num];
+  const rows = [];
+  let free = 0;
+  let i = 0;
+  for (const size of sizes)
+    for (let left = size; left > 0; ) {
+      const n = Math.min(per, left);
+      if (n > free) {
+        rows.push([]);
+        free = per;
+      }
+      const from = i;
+      rows[rows.length - 1].push(Array.from({ length: n }, (_, k) => from + k));
+      free -= n;
+      left -= n;
+      i += n;
+    }
+  return rows;
+}
+
 /**
  * Note value of a duration in whole notes, as a glyph (music font), or
  * `null` if it is not a single value.

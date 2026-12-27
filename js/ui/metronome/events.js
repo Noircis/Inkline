@@ -33,7 +33,7 @@ import { uid } from '../../util.js';
 import { confirmTap } from '../common.js';
 import { closeOverlay } from '../nav.js';
 import { syncWake } from './display.js';
-import { editableLevels, swingLabel } from './pages.js';
+import { editableLevels, swingLabel } from './panels.js';
 import { replace, save, savePresets, scheduleConfigure, setTempo, update } from './settings.js';
 import { openPage, openSheet, render } from './sheet.js';
 import { DRAG_PX, LEVEL_PX, M, SLOP, sheet } from './store.js';
@@ -99,6 +99,42 @@ export function toggleBar(bar) {
   update(levelPatch(tg.field, tg.i, toggleLevel));
 }
 
+/**
+ * Chooses the bar to edit.
+ * @param {HTMLElement} bar
+ */
+function selectBar(bar) {
+  M.sel = barTarget(bar);
+  render();
+}
+
+/**
+ * Sets the level of the bar being edited. Muted, it keeps its level: it
+ * comes back at it on the dial.
+ * @param {number} lv 0 to 4.
+ */
+function setLevel(lv) {
+  const { field, i } = M.sel || { field: PAGE_FIELDS[M.view], i: 0 };
+  M.sel = { field, i };
+  update(levelPatch(field, i, (v) => lv || (v > 0 ? -v : v)));
+}
+
+/** Levels edited by each page, before a bar is chosen. */
+const PAGE_FIELDS = /** @type {Object.<string, ('levels'|'subLevels'|'poly')>} */ ({
+  meter: 'levels',
+  subdiv: 'subLevels',
+  poly: 'poly',
+});
+
+/** The presets, from the bottom bar: a page of its own, or in place of the one open. */
+function showPresets() {
+  if (M.view === 'main') return openPage('presets');
+  if (M.view === 'presets') return closeOverlay();
+  if (M.view === 'list') return closeOverlay(); // back to the lists
+  M.view = 'presets';
+  render();
+}
+
 /** Adds a tap to the tap tempo series. */
 export function tap() {
   const r = tapTempo(M.taps, performance.now());
@@ -125,13 +161,13 @@ export function onClick(e) {
   if (d.step) return e.detail === 0 && setTempo(M.s.tempo + Number(d.step));
   if (d.m === 'tap') return e.detail === 0 && tap();
   if (d.mbar !== undefined || d.msubbar !== undefined || d.mpolybar !== undefined)
-    return e.detail === 0 && toggleBar(el);
+    return e.detail === 0 && selectBar(el);
   if (d.m === 'close' || d.m === 'back') return closeOverlay();
   if (d.m === 'open') return openSheet();
   if (d.m === 'play' || d.m === 'stop') return togglePlay();
   if (d.m === 'minus') return setTempo(M.s.tempo - 1);
   if (d.m === 'plus') return setTempo(M.s.tempo + 1);
-  if (d.m === 'presets') return openPage('presets');
+  if (d.m === 'presets') return showPresets();
   if (d.m === 'undo' && M.banner) {
     M.s = M.banner.prev;
     M.banner = null;
@@ -148,13 +184,12 @@ export function onClick(e) {
     });
   if (d.work || d.wtab) M.tool = d.work || d.wtab;
   if (d.wtab) {
+    M.sel = null;
     M.view = M.tool; // same place in the history: back returns to the main page
     return render();
   }
   if (d.work || d.page === 'work') return openPage(M.tool);
   if (d.page) return openPage(d.page);
-  if (d.mcut) return replace(withGroups(M.s, cutOrJoin(M.s.groups, Number(d.mcut))));
-  if (d.msub) return replace(withSubdiv(M.s, d.msub));
   if (d.load) {
     const p = M.presets.find((x) => x.id === d.load);
     if (p) {
@@ -223,6 +258,12 @@ export function onChange(e) {
   const el = /** @type {HTMLInputElement} */ (e.target);
   if (el.dataset.lk && lists.onListChange(/** @type {any} */ (el))) return;
   const k = el.dataset.k;
+  if (k === 'level') return setLevel(Number(el.value));
+  if (k === 'cut') return replace(withGroups(M.s, cutOrJoin(M.s.groups, M.sel.i)));
+  if (k === 'subdiv') {
+    M.sel = null;
+    return replace(withSubdiv(M.s, el.value));
+  }
   if (k === 'sound' || k === 'jazz') return update({ [k]: el.value });
   if (k === 'onceBeat') return update({ onceBeat: Number(el.value) });
   if (k === 'gapMode') return update({ gap: { ...M.s.gap, mode: el.value } });
@@ -283,7 +324,7 @@ function holdStep(dir) {
 }
 
 /**
- * Bar gesture: a tap switches the bar on or off; sliding up or down sets its
+ * Bar gesture (sub-pages): a tap chooses the bar to edit; sliding up or down sets its
  * level, snapped to the steps 0 to 4 ({@link LEVEL_PX} px per step).
  * @param {HTMLElement} bar
  * @param {PointerEvent} e
@@ -302,6 +343,7 @@ function dragBar(bar, e) {
     M.s = sanitizeMetro({ ...M.s, ...levelPatch(field, i, () => lv) });
     bar.style.setProperty('--lv', String(lv / LEVEL_MAX));
     bar.classList.toggle('off', lv === 0);
+    M.sel = { field, i };
     scheduleConfigure();
   };
   const end = () => {
@@ -311,7 +353,7 @@ function dragBar(bar, e) {
     if (moved) {
       save();
       render();
-    } else toggleBar(bar);
+    } else selectBar(bar);
   };
   bar.addEventListener('pointermove', move);
   bar.addEventListener('pointerup', end);
@@ -373,7 +415,8 @@ function dragTempo(zone, e) {
   const pressed = performance.now();
   const box = zone.getBoundingClientRect();
   const side = (e.clientY - box.y) / box.height;
-  const jump = side < 0.27 ? DIAL_STEP : side > 0.73 ? -DIAL_STEP : 0;
+  const onDial = !!zone.closest('svg');
+  const jump = !onDial ? 0 : side < 0.27 ? DIAL_STEP : side > 0.73 ? -DIAL_STEP : 0;
   const head = sheet.querySelector('.metro-head');
   let moved = false;
   zone.setPointerCapture(e.pointerId);

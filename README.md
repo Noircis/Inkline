@@ -150,7 +150,8 @@ js/
       store.js        shared state, sheet and mini-bar elements, hooks (no import cycle)
       settings.js     settings changes, tempo without full redraw, hand-over to the engine
       sheet.js        open, close, sub-pages, redraw
-      pages.js        HTML of the main page and sub-pages
+      pages.js        HTML of the main page
+      panels.js       HTML of the sub-pages: time signature, subdivision, sound, practice tools, options, presets
       targets.js      settings kept in a note or a practice item, settings from a block
       display.js      mini-bar, beat lights, ramp, vibration, flash, wake lock
       events.js       taps, drags, form changes

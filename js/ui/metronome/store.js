@@ -10,7 +10,7 @@ import { sanitizeMetro, METRO_DEFAULTS } from '../../metronome.js';
 
 /**
  * State of the interface, shared by the modules of the folder.
- * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, tool: string, editing: ?string, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number, lastClick: number}}
+ * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, tool: string, editing: ?string, sel: ?{field: ('levels'|'subLevels'|'poly'), i: number}, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number, lastClick: number}}
  */
 export const M = {
   s: sanitizeMetro(getMeta().metro || METRO_DEFAULTS),
@@ -19,6 +19,8 @@ export const M = {
   view: 'main',
   /** Practice tool shown last (page of the "Practice" tile). */
   tool: 'ramp',
+  /** Level bar being edited in a sub-page (null: the first one). */
+  sel: null,
   /** Preset being renamed (id). */
   editing: null,
   /** Tap tempo series (ms). */

@@ -12,7 +12,8 @@
  *   **dial** ({@link module:metronome/dial|metronome/dial}), one line per
  *   practice tool that is on, four **tiles** (time signature, subdivision,
  *   sound, practice tools) and the bottom bar. A tile shows its current value
- *   and opens a **sub-page**. A sub-page has its own history entry: Android's
+ *   and opens a **sub-page**: a panel between the beats and the bottom bar,
+ *   so that the tempo and Start stay in reach. A sub-page has its own history entry: Android's
  *   back button returns to the main page.
  * - Collapsed while playing, the metronome becomes a **mini-bar** at the
  *   bottom of every screen (above an open palette): beat lights, tempo − +,
@@ -46,8 +47,8 @@
  *
  * ## Files
  *
- * `store` (shared state, elements, hooks), `settings`, `sheet`, `pages`,
- * `targets`, `display`, `events`, `lists`; this index wires them together
+ * `store` (shared state, elements, hooks), `settings`, `sheet`, `pages` (main
+ * page), `panels` (sub-pages), `targets`, `display`, `events`, `lists`; this index wires them together
  * and holds what other screens use.
  */
 import * as engine from '../../metro-engine.js';
@@ -57,7 +58,7 @@ import { applyPreset, meterLabel, sameAsStored } from '../../metronome.js';
 import { setMeta } from '../../storage.js';
 import { kick, renderMini, syncWake } from './display.js';
 import { onChange, onClick, onInput, onPointerDown, onSubmit, tap, toggleBar, togglePlay } from './events.js';
-import { pageHtml } from './pages.js';
+import { pageHtml } from './panels.js';
 import { save, setTempo } from './settings.js';
 import { openPage, openSheet, render } from './sheet.js';
 import { M, hooks, listeners, mini, sheet } from './store.js';
@@ -77,7 +78,8 @@ sheet.addEventListener('pointerdown', onPointerDown);
 sheet.addEventListener('keydown', (e) => {
   // The dial is drawn: its tempo and its pulses are buttons for the keyboard too.
   const el = /** @type {HTMLElement} */ (e.target);
-  if (!el.closest('svg') || (e.key !== 'Enter' && e.key !== ' ')) return;
+  const drawn = el.id === 'mTempo' || !!el.closest('svg');
+  if (!drawn || (e.key !== 'Enter' && e.key !== ' ')) return;
   e.preventDefault();
   if (el.id === 'mTempo') tap();
   else if (el.dataset.mbar) toggleBar(el);

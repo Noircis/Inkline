@@ -65,7 +65,7 @@ const clickOf = (p) => clickAt(M.s, p.into / pulseSeconds(M.s, p.tempo));
 export function paintLights(p) {
   const silent = !!p && p.silent;
   for (const [box, sel] of [
-    [sheet.querySelector('#mBeats'), '[data-mbar]'],
+    [sheet.querySelector('#mBeats'), '[data-mbar], .mlight'],
     [mini.querySelector('#mmBeats'), '.mm-dot'],
   ]) {
     if (!box) continue;
@@ -79,7 +79,7 @@ export function paintLights(p) {
   const pb = sheet.querySelector('#mPoly');
   if (pb) {
     const hit = p && p.poly ? p.poly.hit : -1;
-    pb.querySelectorAll('.mpoly-dot').forEach((el, i) => el.classList.toggle('on', i === hit));
+    pb.querySelectorAll('.mpoly-dot, .mhit').forEach((el, i) => el.classList.toggle('on', i === hit));
     pb.classList.toggle('silent-bar', !!(p && p.poly && p.poly.silent));
   }
   if (p && M.s.ramp.on) showRamp(p);

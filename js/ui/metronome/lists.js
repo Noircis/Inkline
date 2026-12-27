@@ -53,7 +53,7 @@ import {
 } from '../../metro-lists.js';
 import * as engine from '../../metro-engine.js';
 import { confirmTap } from '../common.js';
-import { CROSS, SKIP_BACK, SKIP_NEXT } from '../icons.js';
+import { CHEVRON_DOWN, CHEVRON_UP, CROSS, PENCIL, PLAY, SKIP_BACK, SKIP_NEXT } from '../icons.js';
 
 /**
  * What the sheet hands to this module.
@@ -146,7 +146,7 @@ function listSummary(l) {
 export function tabsHtml(on) {
   const tab = (v) =>
     `<button type="button" role="tab" data-ltab="${v}" aria-selected="${v === on}">${esc(t(v === 'presets' ? 'metro.presets' : 'lists.title'))}</button>`;
-  return `<div class="seg seg-sm mtabs" role="tablist">${tab('presets')}${tab('lists')}</div>`;
+  return `<div class="seg mtabs" role="tablist">${tab('presets')}${tab('lists')}</div>`;
 }
 
 /**
@@ -157,7 +157,7 @@ export function listsPageHtml() {
   const rows = lists
     .map(
       (l) =>
-        `<li class="mpreset"><button type="button" class="mp-load" data-lopen="${esc(l.id)}"><span>${esc(l.name)}</span><small>${esc(listSummary(l))}</small></button><button type="button" class="btn icon-btn" data-lplay="${esc(l.id)}" aria-label="${esc(t('lists.playNamed', { name: l.name }))}"${l.steps.length ? '' : ' disabled'}>&#9654;</button><button type="button" class="btn icon-btn" data-ldel="${esc(l.id)}" aria-label="${esc(t('lists.delete'))}">&#x2715;</button></li>`,
+        `<li class="mpreset"><button type="button" class="mp-load" data-lopen="${esc(l.id)}"><span>${esc(l.name)}</span><small>${esc(listSummary(l))}</small></button><button type="button" class="btn ghost icon-btn" data-lplay="${esc(l.id)}" aria-label="${esc(t('lists.playNamed', { name: l.name }))}"${l.steps.length ? '' : ' disabled'}>${PLAY}</button><button type="button" class="btn ghost icon-btn" data-ldel="${esc(l.id)}" aria-label="${esc(t('lists.delete'))}">${CROSS}</button></li>`,
     )
     .join('');
   const full = lists.length >= LISTS_MAX;
@@ -201,12 +201,12 @@ export function listPageHtml() {
   const presets = ctx.presets();
   const title = renaming
     ? `<form class="mp-form" data-lrename><input type="text" name="name" maxlength="${LIST_NAME_MAX}" value="${esc(l.name)}" aria-label="${esc(t('lists.name'))}" required><button type="submit" class="btn primary">${esc(t('metro.ok'))}</button></form>`
-    : `<div class="ml-title"><h3>${esc(l.name)}</h3><button type="button" class="btn icon-btn" data-lren aria-label="${esc(t('lists.rename'))}">&#9998;</button></div>`;
+    : `<div class="ml-title"><h3>${esc(l.name)}</h3><button type="button" class="btn ghost icon-btn" data-lren aria-label="${esc(t('lists.rename'))}">${PENCIL}</button></div>`;
   const steps = l.steps
     .map((st, i) => {
       const ps = sanitizeMetro(stepPart(st, presets));
       const gone = !presets.some((p) => p.id === st.preset);
-      return `<li class="ml-step"><div class="ml-step-top"><span class="ml-n">${i + 1}</span><span class="ml-name">${esc(stepName(st, presets))}${gone ? ` <small>(${esc(t('lists.presetGone'))})</small>` : ''}</span><span class="ml-meta">${esc(`${unitGlyph(ps)} ${ps.tempo} · ${meterLabel(ps)}`)}</span></div><div class="ml-step-bot">${durationMenus(st, i)}<button type="button" class="btn icon-btn" data-lup="${i}" aria-label="${esc(t('common.moveUp'))}"${i ? '' : ' disabled'}>&#8593;</button><button type="button" class="btn icon-btn" data-ldown="${i}" aria-label="${esc(t('common.moveDown'))}"${i < l.steps.length - 1 ? '' : ' disabled'}>&#8595;</button><button type="button" class="btn icon-btn" data-lrm="${i}" aria-label="${esc(t('lists.removeStep'))}">&#x2715;</button></div></li>`;
+      return `<li class="ml-step"><div class="ml-step-top"><span class="ml-n">${i + 1}</span><span class="ml-name">${esc(stepName(st, presets))}${gone ? ` <small>(${esc(t('lists.presetGone'))})</small>` : ''}</span><span class="ml-meta">${esc(`${unitGlyph(ps)} ${ps.tempo} · ${meterLabel(ps)}`)}</span></div><div class="ml-step-bot">${durationMenus(st, i)}<button type="button" class="btn ghost icon-btn" data-lup="${i}" aria-label="${esc(t('common.moveUp'))}"${i ? '' : ' disabled'}>${CHEVRON_UP}</button><button type="button" class="btn ghost icon-btn" data-ldown="${i}" aria-label="${esc(t('common.moveDown'))}"${i < l.steps.length - 1 ? '' : ' disabled'}>${CHEVRON_DOWN}</button><button type="button" class="btn ghost icon-btn" data-lrm="${i}" aria-label="${esc(t('lists.removeStep'))}">${CROSS}</button></div></li>`;
     })
     .join('');
   const picker = picking
@@ -228,11 +228,11 @@ export function listPageHtml() {
 ${steps ? `<ol class="ml-steps">${steps}</ol>` : `<p class="mhint">${esc(t('lists.noSteps'))}</p>`}
 <button type="button" class="btn wide" data-lpick aria-expanded="${picking}"${full ? ' disabled' : ''}>+ ${esc(t('lists.addPreset'))}</button>
 ${picker}
-<div class="metro-rows">
-<label class="mrow mrow-inline"><span class="mlbl">${esc(t('lists.pause'))}</span>${select('pause', PAUSES, l.pause, (v) => (v ? t('lists.secondsN', { n: v }) : t('lists.noPause')))}</label>
-<label class="mrow mrow-inline"><span class="mlbl">${esc(t('lists.end'))}</span>${select('end', LIST_ENDS, l.end, (v) => t('lists.ends.' + v))}</label>
+<div class="mcard">
+<label class="mfield"><span class="mfield-lbl">${esc(t('lists.pause'))}</span>${select('pause', PAUSES, l.pause, (v) => (v ? t('lists.secondsN', { n: v }) : t('lists.noPause')))}</label>
+<label class="mfield"><span class="mfield-lbl">${esc(t('lists.end'))}</span>${select('end', LIST_ENDS, l.end, (v) => t('lists.ends.' + v))}</label>
 </div>
-<button type="button" class="btn primary metro-play" data-lplay="${esc(l.id)}"${l.steps.length ? '' : ' disabled'}>&#9654; ${esc(t('lists.play'))}</button>`,
+<button type="button" class="btn primary wide" data-lplay="${esc(l.id)}"${l.steps.length ? '' : ' disabled'}>${PLAY} ${esc(t('lists.play'))}</button>`,
   );
 }
 
