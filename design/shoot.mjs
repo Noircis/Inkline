@@ -1,0 +1,305 @@
+// Captures of the interface, for the redesign (briefs/refonte-interface.md).
+//
+//   node design/shoot.mjs now               every screen of the app → design/now/
+//   node design/shoot.mjs now home note     only the screens whose name starts so
+//   node design/shoot.mjs after home        same, in design/after/
+//   node design/shoot.mjs mock [folder]     the static mockups → next to each .html
+//
+// The app is served as in production (scripts/dev.mjs --static), filled with design/sample.mjs.
+import { spawn } from 'node:child_process';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { chromium } from '@playwright/test';
+import { sampleBackup, IDS } from './sample.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const PORT = 5620;
+const URL_APP = `http://localhost:${PORT}/`;
+
+const FORMATS = {
+  phone: { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2 },
+  tablet: { viewport: { width: 820, height: 1180 }, deviceScaleFactor: 1 },
+  pc: { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1 },
+};
+const THEMES = ['light', 'dark'];
+
+// ---------- How to reach each screen ----------
+
+/** Shows a screen through the app's own navigation, from home. */
+const go = (page, name, id = null) =>
+  page.evaluate(
+    async ([n, i]) => {
+      const nav = await import('/js/ui/nav.js');
+      if (n === 'note') nav.openNote(i);
+      else nav.go(n, i);
+    },
+    [name, id],
+  );
+
+const openBlock = async (page, block, tap) => {
+  await go(page, 'note', IDS.note);
+  await page.evaluate(async (b) => {
+    const { setActive } = await import('/js/ui/blocks.js');
+    setActive(b);
+  }, block);
+  await page.waitForTimeout(150);
+  await page.locator(`[data-block="${block}"]`).evaluate((el) => {
+    window.scrollTo(0, el.getBoundingClientRect().top + scrollY - 70);
+  });
+  if (tap) await tap(page);
+};
+
+const metro = async (page, sub) => {
+  await page.click('[data-metro-open]');
+  if (sub) await page.click(sub);
+};
+
+/** name → how to open it. `full`: the whole page, on top of the first screenful. */
+const SCREENS = {
+  home: { open: () => {}, full: true },
+  'home-folder': { open: (p) => p.locator('#chips [data-sel]', { hasText: 'Jazz' }).click() },
+  'home-search': { open: (p) => p.fill('#q', 'blues') },
+  'home-folder-sheet': { open: (p) => p.click('#addFolder') },
+  note: { open: (p) => go(p, 'note', IDS.note), full: true },
+  'note-text': { open: (p) => go(p, 'note', IDS.text) },
+  'note-share': {
+    open: async (p) => {
+      await go(p, 'note', IDS.note);
+      await p.click('#shareBtn');
+    },
+  },
+  'pal-staff': { open: (p) => openBlock(p, IDS.staff) },
+  'pal-staff-bars': {
+    open: (p) => openBlock(p, IDS.staff, () => p.click('#palette [data-act=bar]')),
+  },
+  'pal-staff-chord': {
+    open: (p) => openBlock(p, IDS.staff, () => p.click('#palette [data-act=chord]')),
+  },
+  'pal-rhythm': { open: (p) => openBlock(p, IDS.rhythm) },
+  'pal-grid': { open: (p) => openBlock(p, IDS.grid) },
+  'pal-grid-structure': { open: (p) => openBlock(p, IDS.grid, () => p.click('#gTabStruct')) },
+  'pal-grid-analysis': { open: (p) => openBlock(p, IDS.grid, () => p.click('#gTabAn')) },
+  sheets: { open: (p) => p.click('#sheetsBtn') },
+  'sheets-import': {
+    open: async (p) => {
+      await p.click('#sheetsBtn');
+      await p.click('#shImport');
+    },
+  },
+  'sheet-score': {
+    open: async (p) => {
+      await p.click('#sheetsBtn');
+      await p.locator('.sh-row', { hasText: 'The Entertainer' }).first().click();
+    },
+  },
+  options: { open: (p) => p.click('#optBtn'), full: true },
+  training: { open: (p) => p.click('#trainBtn'), full: true },
+  program: { open: (p) => go(p, 'program', IDS.program) },
+  'program-add': {
+    open: async (p) => {
+      await go(p, 'program', IDS.program);
+      await p.click('#pAdd');
+    },
+  },
+  session: {
+    open: async (p) => {
+      await go(p, 'program', IDS.program);
+      await p.locator('[data-play-item]').nth(2).click();
+    },
+  },
+  history: { open: (p) => go(p, 'history') },
+  curve: { open: (p) => go(p, 'curve', IDS.item) },
+  rhythm: { open: (p) => go(p, 'rhythm') },
+  gen: { open: (p) => go(p, 'gen'), full: true },
+  'gen-play': {
+    open: async (p) => {
+      await go(p, 'gen');
+      await p.click('#genGo');
+    },
+  },
+  rgrid: { open: (p) => go(p, 'rgrid'), full: true },
+  'rgrid-play': {
+    open: async (p) => {
+      await go(p, 'rgrid');
+      await p.click('#rgGo');
+    },
+  },
+  scales: { open: (p) => go(p, 'scales'), full: true },
+  'scales-play': {
+    open: async (p) => {
+      await go(p, 'scales');
+      await p.click('#scGo');
+    },
+  },
+  ear: { open: (p) => go(p, 'ear', 'iv'), full: true },
+  'ear-play': {
+    open: async (p) => {
+      await go(p, 'ear', 'iv');
+      await p.click('#earGo');
+    },
+  },
+  bass: { open: (p) => go(p, 'bass'), full: true },
+  dict: { open: (p) => go(p, 'dict'), full: true },
+  'dict-play': {
+    open: async (p) => {
+      await go(p, 'dict');
+      await p.click('#dictGo');
+    },
+  },
+  cad: { open: (p) => go(p, 'cad'), full: true },
+  'cad-card': {
+    open: async (p) => {
+      await go(p, 'cad');
+      await p.locator('[data-cad]').first().click();
+    },
+  },
+  metronome: { open: (p) => metro(p) },
+  'metronome-meter': { open: (p) => metro(p, '[data-page=meter]') },
+  'metronome-sound': { open: (p) => metro(p, '[data-page=sound]') },
+  'metronome-jazz': { open: (p) => metro(p, '[data-page=jazz]') },
+  'metronome-presets': { open: (p) => metro(p, '[data-m=presets]') },
+};
+
+// ---------- Captures ----------
+
+async function startServer() {
+  const server = spawn(process.execPath, ['scripts/dev.mjs', '--static', `--port=${PORT}`], {
+    cwd: join(HERE, '..'),
+    stdio: 'ignore',
+  });
+  for (let i = 0; i < 50; i++) {
+    if (
+      await fetch(URL_APP).then(
+        (r) => r.ok,
+        () => false,
+      )
+    )
+      return server;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  server.kill();
+  throw new Error('the dev server does not answer');
+}
+
+/** Opens the app, imports the sample notebook, adds the public-domain book. */
+async function seed(page) {
+  await page.goto(URL_APP);
+  await page.locator('#newNote').waitFor();
+  await page.evaluate(async (json) => {
+    const { state } = await import('/js/ui/state.js');
+    const s = await import('/js/storage.js');
+    s.importFile(state.notes, json, state.folders, state);
+    s.flushSave(state.notes);
+    await s.saveFolders(state.folders);
+    await s.savePrograms(state.programs);
+    await s.saveSessions(state.sessions);
+    // A backup was made today: no reminder dot on the gear.
+    s.setMeta({ firstUse: Date.now(), lastExport: Date.now() });
+  }, JSON.stringify(sampleBackup()));
+  await page.waitForTimeout(400);
+  await page.reload();
+  await page.locator('#newNote').waitFor();
+  await page.click('#sheetsBtn');
+  await page.locator('.sh-row').first().waitFor();
+  await page.waitForTimeout(400);
+}
+
+async function shootApp(outDir, only) {
+  const server = await startServer();
+  const browser = await chromium.launch();
+  const names = Object.keys(SCREENS).filter((n) => !only.length || only.some((o) => n.startsWith(o)));
+  const failed = [];
+  try {
+    await Promise.all(
+      Object.entries(FORMATS).flatMap(([format, opts]) =>
+        THEMES.map(async (theme) => {
+          const context = await browser.newContext({
+            ...opts,
+            locale: 'fr-FR',
+            colorScheme: theme,
+            reducedMotion: 'reduce',
+            serviceWorkers: 'block',
+          });
+          const page = await context.newPage();
+          await seed(page);
+          const dir = join(outDir, `${format}-${theme}`);
+          mkdirSync(dir, { recursive: true });
+          for (const name of names) {
+            try {
+              await page.goto(URL_APP);
+              await page.locator('#newNote').waitFor();
+              await page.evaluate(async () => {
+                (await import('/js/storage.js')).setMeta({ folder: 'all' });
+                await document.fonts.ready;
+              });
+              page.setDefaultTimeout(5000);
+              await SCREENS[name].open(page);
+              await page.waitForTimeout(450);
+              await page.screenshot({ path: join(dir, `${name}.png`) });
+              if (SCREENS[name].full && format === 'phone' && theme === 'light')
+                await page.screenshot({ path: join(dir, `${name}-full.png`), fullPage: true });
+            } catch (e) {
+              failed.push(`${format}-${theme}/${name}: ${String(e).split('\n')[0]}`);
+            }
+          }
+          await context.close();
+        }),
+      ),
+    );
+  } finally {
+    await browser.close();
+    server.kill();
+  }
+  if (!only.length) writeGallery(outDir, names);
+  console.log(`${names.length} screens, ${failed.length} failed`);
+  failed.forEach((f) => console.log('  ' + f));
+  if (failed.length) process.exitCode = 1;
+}
+
+/** A page GitHub shows with every capture, to go through them on a phone. */
+function writeGallery(outDir, names) {
+  const dirs = Object.keys(FORMATS).flatMap((f) => THEMES.map((t) => `${f}-${t}`));
+  const rows = names.map(
+    (n) =>
+      `## ${n}\n\n` +
+      `<img src="phone-light/${n}.png" width="48%" alt="${n}, phone, light"> ` +
+      `<img src="phone-dark/${n}.png" width="48%" alt="${n}, phone, dark">\n\n` +
+      dirs
+        .slice(2)
+        .map((d) => `[${d}](${d}/${n}.png)`)
+        .join(' · '),
+  );
+  writeFileSync(join(outDir, 'README.md'), `# Captures\n\n${rows.join('\n\n')}\n`);
+}
+
+/** Every mockup, on a phone, light and dark; wider when the page asks for it (`data-wide`). */
+async function shootMockups(only) {
+  const root = join(HERE, 'mockups');
+  const files = readdirSync(root, { recursive: true })
+    .map(String)
+    .filter((f) => f.endsWith('.html') && (!only.length || only.some((o) => f.startsWith(o))));
+  const browser = await chromium.launch();
+  for (const f of files) {
+    for (const theme of THEMES) {
+      const page = await browser.newPage({ ...FORMATS.phone, colorScheme: theme });
+      await page.goto(pathToFileURL(join(root, f)).href);
+      await page.evaluate(() => document.fonts.ready);
+      const base = join(root, f.replace(/\.html$/, `-${theme}`));
+      await page.screenshot({ path: `${base}.png`, fullPage: true });
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+      if (over > 0) console.log(`${f} (${theme}): ${over}px too wide`);
+      if (await page.locator('html[data-wide]').count()) {
+        await page.setViewportSize(FORMATS.tablet.viewport);
+        await page.screenshot({ path: `${base}-tablet.png`, fullPage: true });
+      }
+      console.log(relative(HERE, `${base}.png`));
+      await page.close();
+    }
+  }
+  await browser.close();
+}
+
+const [what = 'now', ...only] = process.argv.slice(2);
+if (what === 'mock') await shootMockups(only);
+else await shootApp(join(HERE, what), only);

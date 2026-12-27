@@ -19,12 +19,12 @@ export default [
   },
   { files: ['sw.js'], languageOptions: { sourceType: 'script', globals: globals.serviceworker } },
   {
-    files: ['tests/**/*.js', 'scripts/**/*.mjs', 'eslint.config.js', 'playwright.config.js'],
+    files: ['tests/**/*.js', 'scripts/**/*.mjs', 'design/*.mjs', 'eslint.config.js', 'playwright.config.js'],
     languageOptions: { sourceType: 'module', globals: globals.node },
   },
   {
-    // Interface tests: Node code that runs code inside the page.
-    files: ['tests/e2e/**/*.js'],
+    // Interface tests and design captures: Node code that runs code inside the page.
+    files: ['tests/e2e/**/*.js', 'design/*.mjs'],
     languageOptions: { globals: { ...globals.node, ...globals.browser } },
   },
 ];
