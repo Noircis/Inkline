@@ -379,8 +379,8 @@ export function chordTimeline(b, events, total) {
  * @param {module:model~StaffBlock} b
  * @param {number} from
  * @param {number} to
- * @returns {?{events: Array.<ScoreEvent>, total: number, measures: number}} `null` if `from` is never
- *   played. `measures`: number of measures in the segment.
+ * @returns {?{events: Array.<ScoreEvent>, total: number, passes: Array.<ScorePass>}} `null` if `from`
+ *   is never played. Same fields as {@link scoreEvents}.
  */
 export function scoreSegment(b, from, to) {
   const { events, total, passes } = scoreEvents(b);
@@ -405,7 +405,8 @@ export function scoreSegment(b, from, to) {
     if (ev.rest) head.delete(ev.k);
     out.push(ev);
   });
-  return { events: out, total: t1 - t0, measures: k2 - k1 + 1 };
+  const played = passes.slice(k1, k2 + 1).map((p) => ({ m: p.m, start: snap(p.start - t0) }));
+  return { events: out, total: snap(t1 - t0), passes: played };
 }
 
 /**

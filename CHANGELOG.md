@@ -4,6 +4,18 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.40.7] - 2026-12-27
+
+### Fixed
+
+- **Click of a staff with a pickup**: the accent fell on the pickup, and stayed out of place for the whole tune. The click now follows the measures as they are written, also after an incomplete measure or a measure cut in two by a repeat sign.
+- **Count-in with a pickup**: the pickup takes its place in the measure counted ("1 2 3", pickup). A long pickup gets one more measure of count.
+- **Loop**: when the last measure and the pickup make a whole measure, the next pass comes right away, without extra beats.
+
+### Technical
+
+- `block-click.clickTimeline` gives the clicks of a playback; axiom A24 checks them, and `tests/e2e/click.spec.js` checks what the audio engine schedules.
+
 ## [2.40.6] - 2026-12-27
 
 ### Fixed

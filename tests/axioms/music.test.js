@@ -3,7 +3,16 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { forAll, items, staff, omit, okItems, okStaff, CHORDS } from './gen.js';
-import { INSTRUMENTS, STAFF_TIMES, STEP_MIN, STEP_MAX, DUR, mlen, qlen } from '../../js/model.js';
+import {
+  INSTRUMENTS,
+  STAFF_TIMES,
+  STEP_MIN,
+  STEP_MAX,
+  DUR,
+  groupStarts,
+  mlen,
+  qlen,
+} from '../../js/model.js';
 import { midiOf, degreeOf, keyAcc, stepForDegree, resolvePitches } from '../../js/pitch.js';
 import { changeInstrument } from '../../js/transpose.js';
 import { transposeChord, chordInfo } from '../../js/chords.js';
@@ -11,6 +20,7 @@ import { normalizeStaff, resizeEvent } from '../../js/measure-fit.js';
 import { segmentMeasures } from '../../js/rhythm.js';
 import { partsOf, partView } from '../../js/parts.js';
 import { scoreMeasures, scorePlayOrder, scoreEvents, scoreSegment, chordTimeline } from '../../js/score.js';
+import { clickTimeline } from '../../js/block-click.js';
 import { gridPlayOrder } from '../../js/grid.js';
 
 const near = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} instead of ${b}`);
@@ -401,6 +411,94 @@ test('A23: a part of a staff played alone starts at 0 and stays in its own durat
     },
     { valid: (v) => v.from >= 0 && v.len >= 0 && okStaff(v.b) },
   );
+});
+
+test('A24: the click falls on the beats of the measures as written, and a loop keeps the count', () => {
+  forAll(
+    'A24',
+    (r) => ({ b: staff(r), from: r.int(0, 12), len: r.int(0, 6), part: r.chance(0.5) }),
+    ({ b, from, len, part }) => {
+      const measures = scoreMeasures(b);
+      if (!measures.length) return;
+      const ML = mlen(b.time);
+      const starts = groupStarts(b);
+      const a = from % measures.length;
+      const { passes, total } = part ? scoreSegment(b, a, a + len) : scoreEvents(b);
+      const { clicks, loopEnd, countIn, countLen } = clickTimeline(b, passes, total);
+      const at = (t) => clicks.find((c) => Math.abs(c.start - t) < 1e-6);
+
+      clicks.forEach((c, i) => {
+        assert.ok(c.start >= 0 && c.start < loopEnd, `click at ${c.start}`);
+        assert.ok(!i || c.start > clicks[i - 1].start + 1e-6, 'two clicks at once');
+      });
+      const pickup = (m) => m === 0 && measures.length > 1 && measures[0].len < ML - 1e-6;
+      passes.forEach(({ m, start }, j) => {
+        const next = passes[j + 1];
+        if (Math.abs(measures[m].len - ML) < 1e-6)
+          starts.forEach((q, beat) =>
+            assert.equal(at(start + q)?.beat, beat, `beat ${beat} of measure ${m}`),
+          );
+        // Counted back from the next measure, a pickup has the last beats.
+        else if (pickup(m) && next)
+          starts.forEach((q, beat) => {
+            const t = next.start - ML + q;
+            if (t > start - 1e-6) assert.equal(at(t)?.beat, beat, `pickup, beat ${beat}`);
+          });
+      });
+
+      // From the count-in to the first pass, and from one pass to the next: no beat missed or added.
+      const follow = (list, end) => {
+        const before = list.at(-1);
+        const first = clicks[0];
+        if (!before || !first) return;
+        const steps = (first.beat - before.beat + starts.length) % starts.length || starts.length;
+        assert.equal(steps, 1, 'the count goes on');
+        const gap = end + first.start - before.start;
+        const want = first.beat ? starts[first.beat] - starts[before.beat] : ML - starts[before.beat];
+        near(gap, want, 'time between two beats');
+      };
+      assert.ok(countLen >= ML / 2 - 1e-6 && countLen < 1.5 * ML);
+      // (Not for a pickup repeated alone: it is counted back twice.)
+      if (measures[passes[0].m].len >= ML - 1e-6 || (pickup(passes[0].m) && passes[1]?.m !== 0)) {
+        if (!b.swing) follow(countIn, countLen);
+        const last = measures[passes.at(-1).m];
+        if (!b.swing && last.len <= ML + 1e-6) follow(clicks, loopEnd);
+      }
+      assert.ok(loopEnd >= total && loopEnd < total + ML);
+    },
+    { valid: (v) => v.from >= 0 && v.len >= 0 && okStaff(v.b) },
+  );
+});
+
+test('A24: pickups, repeats and loops, the usual forms', () => {
+  const q = (more = {}) => ({ d: 'q', s: 4, ...more });
+  const click = (items, more = {}) => {
+    const b = { type: 'staff', clef: 'treble', time: '4/4', items, ...more };
+    const { passes, total } = scoreEvents(b);
+    const c = clickTimeline(b, passes, total);
+    return { ...c, total, accents: c.clicks.filter((x) => x.beat === 0).map((x) => x.start) };
+  };
+  const bar = [q(), q(), q(), q()];
+  const up = q({ bar: 'single' });
+  // 1 + 4 + 3: the loop starts again at once, the count-in leaves the 4th beat to the pickup.
+  let c = click([up, ...bar, q(), q(), q({ bar: 'final' })]);
+  assert.deepEqual([c.accents, c.loopEnd, c.countLen], [[1, 5], 8, 3]);
+  // 1 + 4 + 4: three beats are counted before the pickup comes back.
+  c = click([up, ...bar, ...bar]);
+  assert.deepEqual([c.accents, c.total, c.loopEnd], [[1, 5, 9], 9, 12]);
+  // Three beats of pickup: one beat is not enough to count in.
+  c = click([q(), q(), up, ...bar]);
+  assert.deepEqual([c.accents, c.countLen], [[3, 7], 5]);
+  // A measure cut in two by a repeat sign: 3 beats, then 1.
+  c = click([...bar, q(), q(), q({ bar: 'rep' }), q({ bar: 'single' }), ...bar]);
+  assert.deepEqual(c.accents, [0, 4, 7, 11, 15]);
+  // An incomplete measure closed by a barline is as short as its notes.
+  c = click([q(), q({ bar: 'single' }), ...bar, q(), q({ bar: 'single' }), ...bar]);
+  assert.deepEqual([c.accents, c.total], [[2, 6, 8, 12], 12]);
+  // Swing: the pickup eighth is an offbeat, the beat comes right after it.
+  c = click([{ d: '8', s: 4, bar: 'single' }, ...bar], { swing: true });
+  near(c.clicks[0].start, 1 / 3, 'first beat');
+  assert.equal(c.clicks[0].beat, 0);
 });
 
 test('A6 A7 A9: reduced cases found by the axioms (2.40.3)', () => {

@@ -16,9 +16,14 @@
  * is the whole object when every field is. The beats follow the grouping of
  * the measure ({@link module:model.groupStarts|groupStarts}): when the time
  * signature changes, beats of another length are dropped, every beat clicks.
+ *
+ * On a staff, the clicks follow the measures as they are written ({@link clickTimeline}, 2.40.7): a
+ * pickup is the end of a measure, and an incomplete measure is as short as its notes.
  */
 
-import { groupStarts } from './model.js';
+import { EPS, snap } from './util.js';
+import { groupStarts, mlen } from './model.js';
+import { scoreMeasures } from './score.js';
 
 /**
  * A block with a click: a staff (or rhythm line) or a chart.
@@ -111,4 +116,77 @@ export function toggleBeat(b, k) {
 export function clickPlayOptions(b) {
   const c = clickOf(b);
   return c.on ? { beats: c.beats, accent: c.accent, countIn: c.countIn } : {};
+}
+
+/**
+ * A click: when, and on which beat of the measure (0: the first one, accented).
+ * @typedef {Object} ClickTime
+ * @property {number} start In quarter notes.
+ * @property {number} beat
+ */
+
+/**
+ * Clicks of a staff block along its playback.
+ *
+ * Each measure played has its first beat at its start, with two exceptions, whose notes are the
+ * **end** of a measure:
+ * - a pickup (an incomplete first measure): its last beat is the one before the next measure;
+ * - a measure cut in two by a repeat sign (3 beats `:|`, then 1 beat): the second part goes on
+ *   with the count of the first.
+ *
+ * In a loop, the last measure is completed so that the next pass comes at its place: right away
+ * when the pickup is what the last measure misses (the usual writing), after the missing beats
+ * otherwise.
+ *
+ * The count-in lasts one measure, in which the pickup takes its place ("1 2 3", pickup). A long
+ * pickup would leave less than half a measure to count: one more measure is counted.
+ *
+ * @param {module:model~StaffBlock} b
+ * @param {Array.<module:score~ScorePass>} passes From {@link module:score.scoreEvents|scoreEvents}
+ *   or {@link module:score.scoreSegment|scoreSegment}.
+ * @param {number} total End of the playback, in quarter notes.
+ * @returns {{clicks: Array.<ClickTime>, loopEnd: number, countIn: Array.<ClickTime>, countLen: number}}
+ *   `clicks`: every beat up to `loopEnd`, where the next pass of a loop starts (those from `total`
+ *   on are only heard in a loop). `countIn`: from the start of the count-in, of length `countLen`.
+ */
+export function clickTimeline(b, passes, total) {
+  const ML = mlen(b.time);
+  const starts = groupStarts(b);
+  const measures = scoreMeasures(b);
+  const short = (m) => measures[m].len < ML - EPS;
+  const isPickup = (m) => m === 0 && measures.length > 1 && short(0);
+  /** Beats between `from` and `to`, in measures counted from `zero`. */
+  const beats = (zero, from, to) => {
+    const out = [];
+    for (let bar = zero; bar < to - EPS; bar += ML)
+      starts.forEach((q, beat) => {
+        const start = snap(bar + q);
+        if (start > from - EPS && start < to - EPS) out.push({ start: Math.max(start, from), beat });
+      });
+    return out;
+  };
+
+  const clicks = [];
+  let zero = 0; // where the current measure starts, or would have
+  passes.forEach(({ m, start }, j) => {
+    const end = passes[j + 1]?.start ?? total;
+    const before = passes[j - 1]?.m;
+    const completes =
+      before != null &&
+      short(before) &&
+      short(m) &&
+      (measures[before].type === 'rep' || measures[m].rs) &&
+      Math.abs(end - zero - ML) < EPS;
+    if (isPickup(m)) zero = snap(end - ML);
+    else if (!completes) zero = start;
+    clicks.push(...beats(zero, start, end));
+  });
+
+  // Place of the first note in its measure.
+  const lead = passes.length && isPickup(passes[0].m) ? snap(ML - (passes[1]?.start ?? total)) : 0;
+  const missing = snap((((lead - (total - zero)) % ML) + ML) % ML);
+  const loopEnd = missing > ML - EPS || missing < EPS ? total : snap(total + missing);
+  clicks.push(...beats(zero, total, loopEnd));
+  const countLen = lead < ML / 2 ? lead + ML : lead;
+  return { clicks, loopEnd, countIn: beats(0, 0, countLen), countLen };
 }

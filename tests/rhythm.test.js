@@ -130,7 +130,7 @@ test('scoreSegment: from one measure to another, times shifted to the start', ()
     ],
   );
   assert.equal(seg.total, 8);
-  assert.equal(seg.measures, 2);
+  assert.equal(seg.passes.length, 2);
   // To the end.
   assert.deepEqual(
     scoreSegment(four(), 2, Infinity).events.map((e) => e.i),

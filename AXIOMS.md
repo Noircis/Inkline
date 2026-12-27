@@ -31,16 +31,17 @@ it here.
 | A5  | A shared `.inkline` note carries no folder, pin or category. A sheet of the library is never filed nor pinned, and never in the lists of the notebook.                                                 | random, static      |
 | A22 | The blocks of a note have distinct ids.                                                                                                                                                                | random              |
 
-## Music (`music.test.js`)
+## Music (`music.test.js`, `../e2e/click.spec.js`)
 
-| Id  | Axiom                                                                                                                                                                                                                                                           | Checked by          |
-| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
-| A6  | Staff position and MIDI pitch agree in both clefs and every key. A written accidental holds until the end of its measure. Changing the instrument there and back gives the same sounds, except notes moved by an octave to stay on the staff (the app says so). | exhaustive, random  |
-| A7  | Fitting into measures leaves no measure too long, keeps the total, the pitches and the marks, and changes nothing the second time. Triplets are moved whole: one that would cross a barline is left as it is (the interface refuses it).                        | random              |
-| A8  | Playback ends, plays every measure at least once and follows the same order for a staff and a chart. A final barline ends a chart where it is.                                                                                                                  | random, usual forms |
-| A9  | The chords played follow one another, without gap or overlap. A tied note does not play the same chord again; a different symbol on it is played.                                                                                                               | random              |
-| A10 | One sound per note and per pass, with the duration written (tied notes added up). With swing, a full measure keeps its length and its beats.                                                                                                                    | random              |
-| A23 | A part of a staff played alone starts at 0 and lasts its own duration.                                                                                                                                                                                          | random              |
+| Id  | Axiom                                                                                                                                                                                                                                                                                 | Checked by          |
+| --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| A6  | Staff position and MIDI pitch agree in both clefs and every key. A written accidental holds until the end of its measure. Changing the instrument there and back gives the same sounds, except notes moved by an octave to stay on the staff (the app says so).                       | exhaustive, random  |
+| A7  | Fitting into measures leaves no measure too long, keeps the total, the pitches and the marks, and changes nothing the second time. Triplets are moved whole: one that would cross a barline is left as it is (the interface refuses it).                                              | random              |
+| A8  | Playback ends, plays every measure at least once and follows the same order for a staff and a chart. A final barline ends a chart where it is.                                                                                                                                        | random, usual forms |
+| A9  | The chords played follow one another, without gap or overlap. A tied note does not play the same chord again; a different symbol on it is played.                                                                                                                                     | random              |
+| A10 | One sound per note and per pass, with the duration written (tied notes added up). With swing, a full measure keeps its length and its beats.                                                                                                                                          | random              |
+| A23 | A part of a staff played alone starts at 0 and lasts its own duration.                                                                                                                                                                                                                | random              |
+| A24 | The click of a block falls on the beats of the measures as written: a pickup is the end of a measure, an incomplete measure is as short as its notes. The count goes on without a missing or added beat from the count-in to the first pass, and from one pass of a loop to the next. | random, e2e         |
 
 ## Drawing and touch (`drawing.test.js`, `../e2e/axioms.spec.js`)
 
@@ -71,7 +72,7 @@ it here.
 ## Not covered
 
 - The sound itself (`audio.js`, `metro-engine.js`): only the list of events it plays is checked, not the timing of
-  the browser nor the metronome click over a block.
+  the browser.
 - The microphone and pitch detection on real voices.
 - PNG and PDF files as opened by other apps: only the SVG they are made from is checked.
 - The order of blocks, the drawing of beams and ties, and everything a matter of taste: no rule says when they are

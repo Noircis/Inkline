@@ -31,6 +31,7 @@ import { scoreEvents, scoreSegment, chordTimeline } from './score.js';
 import { resolvePitches } from './pitch.js';
 import { partsOf } from './parts.js';
 import { mlen, groupStarts, instrumentOf } from './model.js';
+import { clickTimeline } from './block-click.js';
 import { gridPlayOrder, slotDurations } from './grid.js';
 import { chordTones } from './chords.js';
 
@@ -454,7 +455,8 @@ function at(p, c, t, fn) {
  * @property {boolean} [mute] Do not play the rhythm itself (metronome only);
  *   the highlight still follows playback.
  * @property {boolean} [loop] Replay in a loop until stopped (2.8), with no
- *   new count-in. Each pass lasts a whole number of measures.
+ *   new count-in. The last measure is completed first, unless the pickup does it
+ *   ({@link module:block-click.clickTimeline|clickTimeline}).
  * @property {number} [from] Play from this measure (2.8.4, written index).
  *   See {@link module:score.scoreSegment|scoreSegment}.
  * @property {number} [to] … up to this measure (included). Missing: to the end.
@@ -464,25 +466,35 @@ function at(p, c, t, fn) {
 const EVERY_BEAT = Array(16).fill(true);
 
 /**
- * Schedules the metronome clicks of `measures` measures from `t0`.
+ * Schedules the metronome clicks of a measure of a chart from `t0`.
  * One click per group of eighth notes ({@link module:model.groupStarts|groupStarts}):
  * each beat in x/4, each dotted quarter note in x/8, and in 7/8 "2+2+3"
  * three uneven clicks.
  * @param {Playback} p
  * @param {number} t0 Audio time of the start (s).
- * @param {number} measures Number of measures.
- * @param {module:model~StaffBlock} b Time signature and grouping.
+ * @param {module:model~GridBlock} b Time signature and grouping.
  * @param {number} spq Seconds per quarter note.
  * @param {Array.<boolean>} beats Beats that click.
  * @param {boolean} accent
  */
-function metronome(p, t0, measures, b, spq, beats, accent) {
-  const starts = groupStarts(b);
-  const ML = mlen(b.time);
-  for (let m = 0; m < measures; m++)
-    starts.forEach((q, k) => {
-      if (beats[k]) click(t0 + (m * ML + q) * spq, accent && k === 0, p.nodes);
-    });
+function metronome(p, t0, b, spq, beats, accent) {
+  const times = groupStarts(b).map((start, beat) => ({ start, beat }));
+  clicksAt(p, t0, times, spq, beats, accent);
+}
+
+/**
+ * Schedules clicks at given times.
+ * @param {Playback} p
+ * @param {number} t0 Audio time of the start (s).
+ * @param {Array.<module:block-click~ClickTime>} times
+ * @param {number} spq Seconds per quarter note.
+ * @param {Array.<boolean>} beats Beats that click.
+ * @param {boolean} accent
+ */
+function clicksAt(p, t0, times, spq, beats, accent) {
+  times.forEach(({ start, beat }) => {
+    if (beats[beat]) click(t0 + start * spq, accent && beat === 0, p.nodes);
+  });
 }
 
 /**
@@ -514,7 +526,8 @@ function comp(t, dur, name, tr, nodes) {
  * staff.
  *
  * With {@link PlayOptions} (practice): count-in measure, metronome on the
- * chosen beats, muted rhythm.
+ * chosen beats, muted rhythm. The clicks follow the measures as written, pickup included
+ * ({@link module:block-click.clickTimeline|clickTimeline}).
  *
  * Chord symbols (2.39) are played too, bass and pad as on a chord chart, each one held until the
  * next ({@link module:score.chordTimeline|chordTimeline}), unless the block turns them off
@@ -535,19 +548,12 @@ export function playStaff(b, cb, opt = {}) {
   const { c, p } = r;
   const spq = 60 / (b.tempo || 120); // seconds per quarter note
   const start = c.currentTime + 0.12; // small margin so the 1st note is not cut off
-  const bar = mlen(b.time) * spq; // duration of a measure (s)
-  if (opt.countIn) metronome(p, start, 1, b, spq, EVERY_BEAT, !!opt.accent);
-  let events;
-  let total;
-  let measures;
-  if (opt.from != null) {
-    const seg = scoreSegment(b, opt.from, opt.to ?? Infinity);
-    if (!seg) return stop();
-    ({ events, total, measures } = seg);
-  } else {
-    ({ events, total } = scoreEvents(b));
-    measures = Math.ceil(total / mlen(b.time) - 1e-9);
-  }
+  const played = opt.from != null ? scoreSegment(b, opt.from, opt.to ?? Infinity) : scoreEvents(b);
+  if (!played) return stop();
+  const { events, total, passes } = played;
+  const { clicks, loopEnd, countIn, countLen } = clickTimeline(b, passes, total);
+  const heard = opt.loop ? clicks : clicks.filter((x) => x.start < total);
+  if (opt.countIn) clicksAt(p, start, countIn, spq, EVERY_BEAT, !!opt.accent);
   const chords = b.noComp || opt.mute ? [] : chordTimeline(b, events, total);
   let mark = 0; // audio nodes of the previous pass (see below)
   /** Schedules a full pass from `t0`. */
@@ -555,7 +561,7 @@ export function playStaff(b, cb, opt = {}) {
     // In a loop, forget the nodes from two passes ago (already finished).
     const old = mark;
     mark = p.nodes.length;
-    if (opt.beats) metronome(p, t0, measures, b, spq, opt.beats, !!opt.accent);
+    if (opt.beats) clicksAt(p, t0, heard, spq, opt.beats, !!opt.accent);
     events.forEach((ev) => {
       const ts = t0 + ev.start * spq;
       if (!ev.rest && !ev.held && !opt.mute) {
@@ -569,13 +575,13 @@ export function playStaff(b, cb, opt = {}) {
     );
     p.nodes.splice(0, old);
     mark -= old;
-    const end = t0 + measures * mlen(b.time) * spq;
+    const end = t0 + loopEnd * spq;
     // Loop: the next pass is scheduled a little before the end, so
     // that it starts right on the measure (no count-in).
     if (opt.loop) at(p, c, end - 0.3, () => current === p && pass(end));
     else at(p, c, t0 + total * spq + 0.15, stop);
   };
-  pass(opt.countIn ? start + bar : start);
+  pass(opt.countIn ? start + countLen * spq : start);
 }
 
 /**
@@ -620,7 +626,7 @@ export function playGrid(b, cb, opt = {}) {
   const ML = mlen(b.time);
   const swingy = /swing|waltz|blues|gospel|ballad/i.test(b.style);
   const start = c.currentTime + 0.15;
-  if (opt.countIn) metronome(p, start, 1, b, spq, EVERY_BEAT, !!opt.accent);
+  if (opt.countIn) metronome(p, start, b, spq, EVERY_BEAT, !!opt.accent);
   let mark = 0;
   /** Schedules a pass (positions k1 to k2 of the playback order) from `t0`. */
   const pass = (t0) => {
@@ -656,7 +662,7 @@ export function playGrid(b, cb, opt = {}) {
         qq += d;
       });
       if (!play) continue;
-      if (opt.beats) metronome(p, t0 + q * spq, 1, b, spq, opt.beats, !!opt.accent);
+      if (opt.beats) metronome(p, t0 + q * spq, b, spq, opt.beats, !!opt.accent);
       else if (swingy && !b.time.endsWith('/8'))
         for (let bt = 1; bt < ML; bt += 2) perc(t0 + (q + bt) * spq, false, p.nodes);
       at(p, c, t0 + q * spq, () => cb.onStep(i));
