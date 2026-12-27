@@ -1,4 +1,5 @@
 // Sheets library and ABC import (2.37), endings on staves.
+import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import {
   openApp,
@@ -211,10 +212,8 @@ test('MusicXML: a .mxl file and pasted MusicXML become sheets', async ({ page })
   await openApp(page);
   await openLibrary(page);
   await page.click('#shImport');
-  await page.setInputFiles(
-    '#shFile',
-    new URL('../fixtures/love-me-or-leave-me.mxl', import.meta.url).pathname,
-  );
+  const file = fileURLToPath(new URL('../fixtures/love-me-or-leave-me.mxl', import.meta.url));
+  await page.setInputFiles('#shFile', file);
   await expect(page.locator('#titleIn')).toHaveValue('Love Me Or Leave Me');
   await expect(page.locator('#sheetInfo')).toContainText('Walter Donaldson');
   await expect(page.locator('.block')).toHaveCount(1);

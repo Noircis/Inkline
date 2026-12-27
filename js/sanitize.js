@@ -24,7 +24,16 @@
  */
 
 import { uid, clamp } from './util.js';
-import { DUR, TIME_SIGNATURES, STAFF_TIMES, STEP_MIN, STEP_MAX, INSTRUMENTS, meterGroups } from './model.js';
+import {
+  DUR,
+  TIME_SIGNATURES,
+  STAFF_TIMES,
+  STEP_MIN,
+  STEP_MAX,
+  SLOTS_MAX,
+  INSTRUMENTS,
+  meterGroups,
+} from './model.js';
 import { COLOR_KEYS, cleanFolderName, CAT_NAME_MAX, MAX_CATS } from './folders.js';
 import { sanitizeMetro, presetPart } from './metronome.js';
 import { HEADS_MAX } from './noteheads.js';
@@ -41,18 +50,69 @@ const KEY_RE = /^[A-G][b#]?-?$/;
 /** Chart section: a few letters (A, B, Intro, Verse…). */
 const SECTION_RE = /^[A-Za-z]{1,6}$/;
 
-/** Size limits: protect against huge files that would freeze the app. */
+/**
+ * Size limits.
+ * @typedef {Object} Limits
+ * @property {number} folders
+ * @property {number} notes
+ * @property {number} blocks Blocks of a note.
+ * @property {number} title Characters of a title.
+ * @property {number} text Characters of a text block.
+ * @property {number} items Items of a staff.
+ * @property {number} measures Measures of a chart.
+ * @property {number} slot Characters of a chord of a chart.
+ */
+
+/**
+ * Limits of what comes from someone else: protect against huge files that would freeze the app.
+ * @type {Limits}
+ */
 const LIMITS = {
   folders: 200,
-  title: 200,
-  text: 20000,
-  chord: 16,
-  style: 40,
-  blocks: 200,
+  notes: 5000,
+  blocks: 1000,
+  title: 1000,
+  text: 200000,
   items: 5000,
   measures: 1000,
-  notes: 5000,
+  slot: 64,
 };
+
+/**
+ * Limits of the user's **own** notebook (storage, backups): none. The notebook is written back
+ * right after it is loaded, so anything cut here would be lost for good (2.40.1).
+ * @type {Limits}
+ */
+const NO_LIMITS = {
+  folders: Infinity,
+  notes: Infinity,
+  blocks: Infinity,
+  title: Infinity,
+  text: Infinity,
+  items: Infinity,
+  measures: Infinity,
+  slot: Infinity,
+};
+
+/** Longest chord symbol of a staff (its input stops there too). */
+const CHORD_MAX = 16;
+/** Longest iReal style name. */
+const STYLE_MAX = 40;
+/** Longest field of a sheet (its inputs stop there too). */
+const SHEET_FIELD_MAX = 200;
+
+/**
+ * Where the data comes from.
+ * @typedef {Object} SanitizeOptions
+ * @property {boolean} [own] The user's own notebook: nothing is cut ({@link NO_LIMITS}).
+ */
+
+/**
+ * Limits that apply to some data.
+ * @param {SanitizeOptions} [opt]
+ * @returns {Limits}
+ */
+const limitsOf = (opt) => (opt && opt.own ? NO_LIMITS : LIMITS);
 
 /** Possible values of a block's `fold` field. */
 const FOLDS = ['open', 'closed'];
@@ -80,7 +140,7 @@ function item(r, rhythm) {
     const x = extraHeads(r.x, it.s);
     if (x.length) it.x = x;
   }
-  if (isStr(r.c) && r.c.trim()) it.c = str(r.c, LIMITS.chord);
+  if (isStr(r.c) && r.c.trim()) it.c = str(r.c, CHORD_MAX);
   if (['single', 'double', 'final', 'rep'].includes(r.bar)) it.bar = r.bar;
   if (r.rs === true) it.rs = true;
   if (r.end === 1 || r.end === 2) it.end = r.end;
@@ -116,13 +176,14 @@ function extraHeads(r, own) {
 /**
  * Validates the fields of one staff (2.17): clef, items, instrument, key signature.
  * @param {*} r Raw block or raw extra staff.
+ * @param {Limits} lim
  * @returns {module:model~StaffPart}
  */
-function staffPart(r) {
+function staffPart(r, lim) {
   const clef = ['treble', 'bass', 'rhythm'].includes(r.clef) ? r.clef : 'treble';
   const items = Array.isArray(r.items)
     ? r.items
-        .slice(0, LIMITS.items)
+        .slice(0, lim.items)
         .map((x) => item(x, clef === 'rhythm'))
         .filter(Boolean)
     : [];
@@ -136,16 +197,17 @@ function staffPart(r) {
 /**
  * Validates a chart measure.
  * @param {*} r
+ * @param {Limits} lim
  * @returns {module:model~GridMeasure|null}
  */
-function measure(r) {
+function measure(r, lim) {
   if (!r || !Array.isArray(r.ch)) return null;
   /** @type {module:model~GridMeasure} */
   const m = {
     ch: r.ch
-      .slice(0, 4)
+      .slice(0, SLOTS_MAX)
       .filter(isStr)
-      .map((c) => c.slice(0, LIMITS.chord)),
+      .map((c) => c.slice(0, lim.slot)),
   };
   if (isStr(r.sec) && SECTION_RE.test(r.sec)) m.sec = r.sec;
   if (r.rs === true) m.rs = true;
@@ -163,16 +225,18 @@ function measure(r) {
 /**
  * Validates a block.
  * @param {*} r
+ * @param {SanitizeOptions} [opt]
  * @returns {module:model~Block|null}
  */
-export function sanitizeBlock(r) {
+export function sanitizeBlock(r, opt) {
   if (!r) return null;
+  const lim = limitsOf(opt);
   const time = TIME_SIGNATURES.includes(r.time) ? r.time : '4/4';
   const tempo = isNum(r.tempo) ? clamp(Math.round(r.tempo), 30, 300) : 100;
-  if (r.type === 'text') return { id: id(r.id), type: 'text', text: str(r.text, LIMITS.text) };
+  if (r.type === 'text') return { id: id(r.id), type: 'text', text: str(r.text, lim.text) };
   if (r.type === 'staff') {
     const time = STAFF_TIMES.includes(r.time) ? r.time : '4/4';
-    const first = staffPart(r);
+    const first = staffPart(r, lim);
     const st = {
       id: id(r.id),
       type: 'staff',
@@ -189,7 +253,7 @@ export function sanitizeBlock(r) {
       const more = r.more
         .filter((p) => p && typeof p === 'object')
         .slice(0, PARTS_MAX - 1)
-        .map(staffPart);
+        .map((p) => staffPart(p, lim));
       if (more.length) st.more = more;
     }
     if (FOLDS.includes(r.fold)) st.fold = r.fold;
@@ -203,7 +267,10 @@ export function sanitizeBlock(r) {
   }
   if (r.type === 'grid') {
     const measures = Array.isArray(r.measures)
-      ? r.measures.slice(0, LIMITS.measures).map(measure).filter(Boolean)
+      ? r.measures
+          .slice(0, lim.measures)
+          .map((m) => measure(m, lim))
+          .filter(Boolean)
       : [];
     const grid = {
       id: id(r.id),
@@ -211,7 +278,7 @@ export function sanitizeBlock(r) {
       time,
       tempo,
       key: isStr(r.key) && KEY_RE.test(r.key) ? r.key : 'C',
-      style: isStr(r.style) && r.style.trim() ? str(r.style, LIMITS.style) : 'Medium Swing',
+      style: isStr(r.style) && r.style.trim() ? str(r.style, STYLE_MAX) : 'Medium Swing',
       measures: measures.length ? measures : [{ ch: [] }],
     };
     if (FOLDS.includes(r.fold)) grid.fold = r.fold;
@@ -226,14 +293,18 @@ export function sanitizeBlock(r) {
  * Validates a full note.
  *
  * @param {*} r Raw value (from `JSON.parse`).
- * @param {{freshIds: boolean}} [opt] `freshIds: true` regenerates **every**
- *   id: use it for a received note, which becomes a new note in the notebook
- *   instead of overwriting an existing note with the same id.
+ * @param {{freshIds: (boolean|undefined), own: (boolean|undefined)}} [opt] `freshIds: true`
+ *   regenerates **every** id: use it for a received note, which becomes a new note in the notebook
+ *   instead of overwriting an existing note with the same id. `own`: see {@link SanitizeOptions}.
  * @returns {module:model~Note|null} `null` if it is not a note.
  */
 export function sanitizeNote(r, opt = {}) {
   if (!r || typeof r !== 'object' || !Array.isArray(r.blocks)) return null;
-  const blocks = r.blocks.slice(0, LIMITS.blocks).map(sanitizeBlock).filter(Boolean);
+  const lim = limitsOf(opt);
+  const blocks = r.blocks
+    .slice(0, lim.blocks)
+    .map((b) => sanitizeBlock(b, opt))
+    .filter(Boolean);
   if (opt.freshIds)
     blocks.forEach((b) => {
       b.id = uid();
@@ -242,7 +313,7 @@ export function sanitizeNote(r, opt = {}) {
   /** @type {module:model~Note} */
   const note = {
     id: opt.freshIds ? uid() : id(r.id),
-    title: str(r.title, LIMITS.title).replace(/\n/g, ' '),
+    title: str(r.title, lim.title).replace(/\n/g, ' '),
     // Notes from before 1.7.0: no creation date, so the modification date is
     // used (best approximation available). main.js saves the result right
     // away, so that this date no longer moves afterwards.
@@ -256,7 +327,7 @@ export function sanitizeNote(r, opt = {}) {
   if (r.sheet && typeof r.sheet === 'object') {
     note.sheet = {};
     ['composer', 'book', 'key'].forEach((k) => {
-      const v = str(r.sheet[k], LIMITS.title).replace(/\n/g, ' ').trim();
+      const v = str(r.sheet[k], SHEET_FIELD_MAX).replace(/\n/g, ' ').trim();
       if (v) note.sheet[k] = v;
     });
   }
@@ -281,16 +352,17 @@ export function sanitizeNote(r, opt = {}) {
  * The dictionary keys are realigned on each note's id.
  *
  * @param {*} r
+ * @param {SanitizeOptions} [opt]
  * @returns {Object.<string, module:model~Note>}
  */
-export function sanitizeNotes(r) {
+export function sanitizeNotes(r, opt) {
   /** @type {Object.<string, module:model~Note>} */
   const out = {};
   if (!r || typeof r !== 'object') return out;
   Object.values(r)
-    .slice(0, LIMITS.notes)
+    .slice(0, limitsOf(opt).notes)
     .forEach((x) => {
-      const n = sanitizeNote(x);
+      const n = sanitizeNote(x, opt);
       if (n) out[n.id] = n;
     });
   return out;
@@ -329,14 +401,15 @@ function sanitizeFolder(r) {
 /**
  * Validates the folder list (local storage or backup).
  * @param {*} r
+ * @param {SanitizeOptions} [opt]
  * @returns {Object.<string, module:folders~Folder>}
  */
-export function sanitizeFolders(r) {
+export function sanitizeFolders(r, opt) {
   /** @type {Object.<string, module:folders~Folder>} */
   const out = {};
   if (!r || typeof r !== 'object') return out;
   Object.values(r)
-    .slice(0, LIMITS.folders)
+    .slice(0, limitsOf(opt).folders)
     .forEach((x) => {
       const f = sanitizeFolder(x);
       if (f) out[f.id] = f;

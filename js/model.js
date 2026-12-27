@@ -201,6 +201,9 @@ export const TIME_SIGNATURES = ['4/4', '3/4', '2/4', '5/4', '6/8', '12/8'];
  */
 export const STAFF_TIMES = [...TIME_SIGNATURES, '9/8', '3/8', '5/8', '7/8'];
 
+/** Most chord slots in a chart measure. */
+export const SLOTS_MAX = 4;
+
 /**
  * **Actual** duration of a staff item, in quarter notes.
  *

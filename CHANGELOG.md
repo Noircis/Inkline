@@ -4,6 +4,17 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.40.1] - 2026-12-27
+
+### Fixed
+
+- **Long notes were cut when the app was opened again**: the size limits meant for files received from someone else also applied to your own notebook. A title over 200 characters, a text over 20,000, more than 200 blocks in a note, 5,000 notes or 200 folders lost what was beyond. Your notebook and your backups have no limit any more; a received note is still bounded (with larger limits).
+- A chart measure holds at most four chords, while typing too: a fifth one was shown, then lost at the next launch. A long chord symbol in a chart is no longer cut at 16 characters.
+
+### Technical
+
+- `sanitize*` functions take `{ own: true }` for the user's own notebook (no size limit). The MusicXML e2e test finds its file on Windows too.
+
 ## [2.40.0] - 2026-12-17
 
 ### Added

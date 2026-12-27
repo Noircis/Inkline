@@ -18,6 +18,8 @@
  * the last piece typed.
  */
 
+import { SLOTS_MAX } from './model.js';
+
 /**
  * A key.
  * @typedef {Object} ChordKey
@@ -27,9 +29,6 @@
  *   next slot, erase.
  * @property {string} [v] Value: letter, `b`/`#`, quality in iReal notation.
  */
-
-/** Maximum number of slots in a measure. */
-export const MAX_SLOTS = 4;
 
 /**
  * Splits a chord being typed. The bass may be pending (`C/`, after the `/`
@@ -106,7 +105,7 @@ export function applyChordKey(slots, key) {
       c = 'n';
       break;
     case 'space':
-      if (c !== '' && s.length < MAX_SLOTS) {
+      if (c !== '' && s.length < SLOTS_MAX) {
         s[i] = c;
         s.push('');
         return s;

@@ -97,6 +97,9 @@ const META_KEY = 'inkline-meta';
 /** Id written in shared note files (`.inkline`). */
 const NOTE_APP = 'inkline';
 
+/** The notebook's own data, stored or backed up: nothing is cut (2.40.1). */
+const OWN = Object.freeze({ own: true });
+
 /** Write debounce delay (ms). */
 const SAVE_DELAY = 150;
 
@@ -198,8 +201,8 @@ export async function loadAll() {
     });
     backend = 'idb';
     return {
-      notes: sanitizeNotes(rawNotes),
-      folders: sanitizeFolders(rawFolders),
+      notes: sanitizeNotes(rawNotes, OWN),
+      folders: sanitizeFolders(rawFolders, OWN),
       programs: sanitizePrograms(rawPrograms),
       sessions: sanitizeSessions(rawSessions),
       backend,
@@ -215,8 +218,8 @@ export async function loadAll() {
       savedLocal = '';
     }
     return {
-      notes: sanitizeNotes(readLocal(STORAGE_KEY)),
-      folders: sanitizeFolders(readLocal(FOLDERS_KEY)),
+      notes: sanitizeNotes(readLocal(STORAGE_KEY), OWN),
+      folders: sanitizeFolders(readLocal(FOLDERS_KEY), OWN),
       programs: sanitizePrograms(readLocal(PROGRAMS_KEY)),
       sessions: sanitizeSessions(readLocal(SESSIONS_KEY)),
       backend,
@@ -233,8 +236,8 @@ export async function loadAll() {
  * @returns {Promise<void>}
  */
 async function migrateFromLocal(database) {
-  const notes = Object.values(sanitizeNotes(readLocal(STORAGE_KEY)));
-  const folders = Object.values(sanitizeFolders(readLocal(FOLDERS_KEY)));
+  const notes = Object.values(sanitizeNotes(readLocal(STORAGE_KEY), OWN));
+  const folders = Object.values(sanitizeFolders(readLocal(FOLDERS_KEY), OWN));
   await write(database, { [STORES.notes]: { put: notes }, [STORES.folders]: { put: folders } }, true);
 }
 
@@ -504,9 +507,9 @@ export function importFile(notes, text, folders = {}, practice = { programs: {},
     notes[n.id] = n;
     return { kind: 'note', count: 1, firstId: n.id };
   }
-  const incoming = sanitizeNotes(d && d.notes ? d.notes : d);
+  const incoming = sanitizeNotes(d && d.notes ? d.notes : d, OWN);
   if (d && d.folders) {
-    Object.values(sanitizeFolders(d.folders)).forEach((f) => {
+    Object.values(sanitizeFolders(d.folders, OWN)).forEach((f) => {
       // Folder already there: add the categories it is missing (2.8.6),
       // so that imported notes keep theirs.
       const here = folders[f.id];

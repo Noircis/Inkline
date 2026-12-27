@@ -187,7 +187,7 @@ Every visible text goes through `t('key', params)` (`js/i18n.js`). The language 
 
 The app has no server and no account: the only untrusted input is **imported files** (received note, backup, iReal link). Three independent layers:
 
-1. **Validation** (`sanitize`): all imported or loaded data is rebuilt field by field from an allowlist (types, enumerations, bounds, lengths); invalid ids are regenerated.
+1. **Validation** (`sanitize`): all imported or loaded data is rebuilt field by field from an allowlist (types, enumerations, bounds, lengths); invalid ids are regenerated. Sizes are bounded for what comes from someone else; the user's own notebook (storage, backups) is never cut.
 2. **Escaping**: every value inserted into HTML or SVG goes through `esc()`; CSS selectors through `CSS.escape()`.
 3. **Content Security Policy** (`index.html`): only the app's `.js` files can run; no third-party origin is contacted. `media-src blob:` only lets the metronome play the near-silent loop it builds in memory (lock-screen player).
 

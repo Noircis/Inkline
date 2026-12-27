@@ -1,7 +1,8 @@
 // Tests for the chord keyboard (2.8.5): effect of the keys, iReal-style display.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { applyChordKey, splitChord, MAX_SLOTS } from '../js/chord-keys.js';
+import { applyChordKey, splitChord } from '../js/chord-keys.js';
+import { SLOTS_MAX } from '../js/model.js';
 import { chordParts, chordTones, chordOk } from '../js/chords.js';
 import { toIRealMusic } from '../js/ireal.js';
 
@@ -38,7 +39,7 @@ test('bass, detailed pad, two chords per measure', () => {
   assert.deepEqual(type(['D', 'q:-7', '␣', 'G', 'q:7']), ['D-7', 'G7']);
   assert.deepEqual(type(['C', '␣']), ['C', '']); // next slot pending
   // No more than 4 slots; ␣ on an empty slot does nothing.
-  assert.equal(type(['C', '␣', 'D', '␣', 'E', '␣', 'F', '␣', 'G']).length, MAX_SLOTS);
+  assert.equal(type(['C', '␣', 'D', '␣', 'E', '␣', 'F', '␣', 'G']).length, SLOTS_MAX);
   assert.deepEqual(type(['␣']), []);
 });
 

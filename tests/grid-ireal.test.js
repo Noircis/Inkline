@@ -39,6 +39,7 @@ const blues = {
 
 test('gridTokens: fast input', () => {
   assert.deepEqual(gridTokens('cm7 / f7 NC'), ['Cm7', '', 'F7', 'n']);
+  assert.deepEqual(gridTokens('C D E F G'), ['C', 'D', 'E', 'F']); // four slots at most
   assert.ok(chordOk('Bb13#11') && !chordOk('H7'));
 });
 

@@ -32,7 +32,7 @@
 
 import { t } from './i18n.js';
 import { esc } from './util.js';
-import { mlen } from './model.js';
+import { mlen, SLOTS_MAX } from './model.js';
 import { chordHtml, chordParts } from './chords.js';
 import { degreeText, keyAt, hasAnalysis, isChord, nextChord, linkShapes } from './analysis.js';
 
@@ -81,7 +81,8 @@ export function keyLabel(k) {
  * - `/` → empty slot (continues the previous chord);
  * - `n`, `NC`, `N.C.` → *no chord*;
  * - `%` → measure repeat;
- * - the first letter is capitalized (`bb7` → `Bb7`), handy on a phone keyboard.
+ * - the first letter is capitalized (`bb7` → `Bb7`), handy on a phone keyboard;
+ * - at most {@link module:model.SLOTS_MAX|SLOTS_MAX} slots: that is what a measure can hold.
  *
  * @example
  * gridTokens('cm7 / f7 NC')  // ['Cm7', '', 'F7', 'n']
@@ -94,6 +95,7 @@ export function gridTokens(txt) {
     .trim()
     .split(/[\s,]+/)
     .filter(Boolean)
+    .slice(0, SLOTS_MAX)
     .map((tok) => {
       if (/^(n|nc|n\.c\.?)$/i.test(tok)) return 'n';
       if (tok === '/') return '';

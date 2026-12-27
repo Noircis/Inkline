@@ -205,7 +205,7 @@ export function newSheetsOnly(fresh, existing) {
 export function sheetCopy(sheet) {
   const caption = [sheet.title, sheet.sheet.composer].filter(Boolean).join(' · ');
   const copies = sheet.blocks.map((b) => {
-    const c = sanitizeBlock({ ...b, id: uid() });
+    const c = sanitizeBlock({ ...b, id: uid() }, { own: true });
     delete c.fold;
     return c;
   });

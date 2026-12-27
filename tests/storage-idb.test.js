@@ -179,3 +179,30 @@ test('practice settings (2.36): subdivision, first notes per time signature and 
   assert.equal(m.gen.sub, '8');
   assert.deepEqual(m.gen.starts, { '4/4|16': [3, 15], '4/4': [7] });
 });
+
+test('own data is never cut (2.40.1): long title and text, many blocks, notes and folders', async () => {
+  const text = (id, t = '') => ({ id, type: 'text', text: t });
+  const notes = {
+    long: note('long', 'T'.repeat(500), { blocks: [text('t', 'x'.repeat(30000))] }),
+    many: note('many', '', { blocks: Array.from({ length: 300 }, (_, k) => text('b' + k)) }),
+  };
+  for (let k = 0; k < 5100; k++) notes['n' + k] = note('n' + k, '');
+  const folders = {};
+  for (let k = 0; k < 250; k++) folders['f' + k] = { id: 'f' + k, name: 'F', color: 'blue', created: 1 };
+
+  const s1 = await freshStorage();
+  await s1.loadAll();
+  await s1.flushSave(notes);
+  await s1.saveFolders(folders);
+  const back = await (await freshStorage()).loadAll();
+  assert.deepEqual(back.notes, notes);
+  assert.deepEqual(back.folders, folders);
+
+  // Same rule for a backup; a note received from someone else stays bounded.
+  const restored = {};
+  s1.importFile(restored, s1.backupJson(notes, folders), {});
+  assert.deepEqual(restored, notes);
+  const got = {};
+  s1.importFile(got, s1.noteFileJson(note('x', 'T'.repeat(99999))));
+  assert.equal(Object.values(got)[0].title.length, 1000);
+});
