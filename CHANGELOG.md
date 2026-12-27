@@ -4,6 +4,18 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.40.4] - 2026-12-27
+
+### Fixed
+
+- **Write mode on a crowded line** (small screen, large zoom, short notes): a tap on the note next to the cursor could write a note instead of moving the cursor. The blue zone is now as narrow as the gap drawn on the line.
+- A control character pasted in a text or a chord symbol no longer makes the image or PDF export fail.
+
+### Technical
+
+- The hit test of the staff is a pure function, `layout.hitAt`, and its zones are shared with the drag zones (`layout.writeZone`).
+- Axiom tests A11 to A13 (`tests/axioms/drawing.test.js`), and the same taps in a browser at 50, 100 and 140 % (`tests/e2e/axioms.spec.js`).
+
 ## [2.40.3] - 2026-12-27
 
 ### Fixed

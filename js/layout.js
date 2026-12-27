@@ -177,11 +177,14 @@ const RHYTHM_H = 92;
  * @property {number} left Room on the left of every line (the brace, with several staves).
  * @property {?number} insertSys Line of the insertion cursor (if it is placed before a note).
  * @property {?number} insertX X of the insertion cursor, `null` if it is at the end of the staff.
+ * @property {number} insertW Width of the gap opened for the cursor: less than {@link INSERT_GAP}
+ *   on a compressed line.
  * @property {number} appendSys Line of the add zone.
  * @property {number|null} appendX X of the add zone, `null` if the pattern
  *   ends with a final barline.
  * @property {boolean} appendGap The add zone is a narrow gap among the notes of the other staves
  *   (the staff being edited is shorter than they are), not the end of the line.
+ * @property {number} appendW Width of that gap (0 at the end of the line).
  * @property {boolean} ended The last measure ends with a final barline.
  * @property {number} SH Height of a line in px (every staff).
  * @property {number} height Total height in px.
@@ -392,7 +395,7 @@ function stretchFactor(sys, W, isLast, ended, justify = false, perLine = 0) {
  * @param {boolean} justify
  * @param {?{m: number, on: number}} tail Narrow add zone.
  * @param {number} perLine Fixed measures per line, 0 for automatic.
- * @returns {{pos: Array.<ItemPos[]>, bars: Array.<{sys: number, x: number, type: string}>, starts: Array.<{sys: number, x: number}>, measureCount: number, mrects: Array.<{sys: number, x0: number, x1: number}>, insert: ?{sys: number, x: number}, tailAt: ?{sys: number, x: number}}}
+ * @returns {{pos: Array.<ItemPos[]>, bars: Array.<{sys: number, x: number, type: string}>, starts: Array.<{sys: number, x: number}>, measureCount: number, mrects: Array.<{sys: number, x0: number, x1: number}>, insert: ?{sys: number, x: number, w: number}, tailAt: ?{sys: number, x: number, w: number}}}
  */
 function placeSystems(systems, parts, W, ended, justify, tail, perLine) {
   const pos = parts.map(() => []);
@@ -429,7 +432,7 @@ function placeSystems(systems, parts, W, ended, justify, tail, perLine) {
         if (col.gap) {
           // Insertion cursor or add zone before this column: open a gap.
           const gap = col.gap * Math.min(1, sc);
-          const at = { sys: si, x: x + gap / 2 };
+          const at = { sys: si, x: x + gap / 2, w: gap };
           const isTail = !!tail && tail.m === mi && Math.abs(col.on - tail.on) < EPS;
           if (isTail) tailAt = at;
           else insert = at;
@@ -596,9 +599,11 @@ export function layout(b, W, active = false, insertAt = null, part = 0, fmt = DE
     left,
     insertSys: insert ? insert.sys : null,
     insertX: insert ? insert.x : null,
+    insertW: insert ? insert.w : 0,
     appendSys,
     appendX,
     appendGap: !!tailAt,
+    appendW: tailAt ? tailAt.w : 0,
     ended,
     SH,
     height: systems.length * SH,
@@ -647,6 +652,64 @@ export function bandAt(L, y) {
   let k = L.parts.findIndex((p) => inner >= p.off && inner < p.off + p.H);
   if (k < 0) k = inner < L.parts[0].off ? 0 : L.parts.length - 1;
   return { sys, k };
+}
+
+/** Width (px) of the clef zone, at the start of each line: a tap there opens the staff menu. */
+const CLEF_ZONE = 30;
+/** Room (px) on the left of the add zone at the end of the staff. */
+const APPEND_LEFT = 14;
+
+/**
+ * Where a note can be written with the finger, in a line: the gap of the cursor, or of the add
+ * zone, or everything after the last note. Shared by the hit test and the drag zones.
+ * @param {Layout} L
+ * @param {'insert'|'append'} zone
+ * @returns {?{sys: number, x0: number, x1: number}} `null` without such a zone. `x1` may be infinite.
+ */
+export function writeZone(L, zone) {
+  const x = zone === 'insert' ? L.insertX : L.appendX;
+  if (x == null) return null;
+  const sys = zone === 'insert' ? L.insertSys : L.appendSys;
+  const w = zone === 'insert' ? L.insertW : L.appendW;
+  // A little wider than the gap drawn, without reaching the next note.
+  const half = (w / 2) * (1 + 4 / INSERT_GAP);
+  return w ? { sys, x0: x - half, x1: x + half } : { sys, x0: x - APPEND_LEFT, x1: Infinity };
+}
+
+/**
+ * What a tap touches (layout units).
+ * @typedef {Object} Hit
+ * @property {number} sys Line.
+ * @property {number} k Staff.
+ * @property {SystemGeom} g Geometry of the staff **being edited** on that line.
+ * @property {boolean} mine The staff touched is the one being edited.
+ * @property {number} hit Item touched on the staff being edited, -1 if none.
+ * @property {boolean} inInsert In the gap of the insertion cursor.
+ * @property {boolean} inAppend In the add zone.
+ * @property {boolean} onClef On the clef, at the start of the line.
+ */
+
+/**
+ * Hit testing: what is at a point of the drawing.
+ * @param {Layout} L
+ * @param {number} x
+ * @param {number} y
+ * @returns {Hit}
+ */
+export function hitAt(L, x, y) {
+  const { sys, k } = bandAt(L, y);
+  const mine = k === L.part;
+  const within = (z) => mine && !!z && z.sys === sys && x >= z.x0 && x <= z.x1;
+  return {
+    sys,
+    k,
+    g: geom(L, sys),
+    mine,
+    hit: mine ? L.pos.findIndex((p) => p.sys === sys && x >= p.x0 && x < p.x1) : -1,
+    inInsert: within(writeZone(L, 'insert')),
+    inAppend: within(writeZone(L, 'append')),
+    onClef: x < L.left + CLEF_ZONE,
+  };
 }
 
 /**

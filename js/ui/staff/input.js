@@ -31,7 +31,7 @@
 import { t } from '../../i18n.js';
 import { state, touch } from '../state.js';
 import { chainStart, chainEnd } from '../../measure-fit.js';
-import { layout, geom, stepFromY, bandAt, INSERT_GAP } from '../../layout.js';
+import { layout, stepFromY, hitAt, writeZone } from '../../layout.js';
 import { pushSnapshot, discardSnapshot } from '../../history.js';
 import { pitchName, stepForDegree } from '../../pitch.js';
 import * as audio from '../../audio.js';
@@ -52,9 +52,6 @@ import { partView } from '../../parts.js';
 import { STEP_MIN, STEP_MAX } from '../../model.js';
 import { toggleHead, moveHeads, moveHead, copyHeads, headsOf, headNear } from '../../noteheads.js';
 import { drawnScale, staffFormat } from '../staff-size.js';
-
-/** Width (px) of the clef zone, at the start of each line: a tap there opens the staff menu. */
-const CLEF_ZONE = 30;
 
 /**
  * Item to insert, built from the input settings.
@@ -162,23 +159,8 @@ function hitTest(block, wrap, cx, cy) {
   const y = (cy - r.top) / zoom;
   const write = state.mode === 'write';
   const ka = activePart(block);
-  const b = partView(block, ka);
   const L = layout(block, W, true, write ? state.cursor : null, ka, staffFormat());
-  const { sys: si, k } = bandAt(L, y);
-  const g = geom(L, si);
-  const mine = k === ka;
-  const hit = mine
-    ? b.items.findIndex((it, i) => L.pos[i].sys === si && x >= L.pos[i].x0 && x < L.pos[i].x1)
-    : -1;
-  const half = INSERT_GAP / 2 + 2;
-  const inAppend =
-    mine &&
-    L.appendX != null &&
-    si === L.appendSys &&
-    (L.appendGap ? Math.abs(x - L.appendX) <= half : x >= L.appendX - 14);
-  const inInsert = mine && L.insertX != null && si === L.insertSys && Math.abs(x - L.insertX) <= half;
-  const onClef = x < L.left + CLEF_ZONE;
-  return { x, y, top: r.top, zoom, L, g, k, mine, onClef, hit, inAppend, inInsert };
+  return { x, y, top: r.top, zoom, L, ...hitAt(L, x, y) };
 }
 
 /**
@@ -397,17 +379,13 @@ export function dragZonesHtml(block, W, zoom = 1) {
       if (L.pos[i]) out += zone(L.pos[i].sys, L.pos[i].x0, L.pos[i].x1);
     return out;
   };
-  const half = INSERT_GAP / 2 + 2;
-  let writeZone = '';
+  let gap = '';
   if (write) {
-    if (L.insertX != null) writeZone = zone(L.insertSys, L.insertX - half, L.insertX + half);
-    else if (L.appendX != null && state.cursor == null)
-      writeZone = L.appendGap
-        ? zone(L.appendSys, L.appendX - half, L.appendX + half)
-        : zone(L.appendSys, L.appendX - 14, W);
+    const z = writeZone(L, L.insertX != null ? 'insert' : 'append');
+    if (z && (L.insertX != null || state.cursor == null)) gap = zone(z.sys, z.x0, z.x1);
   }
-  if (state.input.stack) return noteZones(targetIndex(b)) + writeZone;
-  return write ? writeZone : noteZones(state.sel);
+  if (state.input.stack) return noteZones(targetIndex(b)) + gap;
+  return write ? gap : noteZones(state.sel);
 }
 
 /** Bubble showing the note name during a drag (created on first use). */

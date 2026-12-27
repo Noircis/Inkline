@@ -97,12 +97,21 @@ export function oneLine(v, max) {
 }
 
 /**
+ * Characters that XML forbids, even escaped: control characters and halves of a pair. One of them
+ * in a drawing (pasted in a chord symbol) and the image or PDF export fails.
+ */
+// eslint-disable-next-line no-control-regex
+const NOT_XML = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]|\p{Surrogate}/gu;
+
+/**
  * Escapes a string before inserting it into HTML or SVG built with template
- * strings (protection against tag injection).
+ * strings (protection against tag injection). Characters forbidden in XML are dropped.
  *
  * @param {*} s Value to escape (converted to a string).
  * @returns {string} String safe between tags or inside a double-quoted attribute.
  */
 export function esc(s) {
-  return String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+  return String(s)
+    .replace(NOT_XML, '')
+    .replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 }

@@ -40,7 +40,7 @@
 
 import { t } from './i18n.js';
 import { esc, mod } from './util.js';
-import { layout, geom, yOfStep, HALF_SPACE, KEY_ACC_W, INSERT_GAP } from './layout.js';
+import { layout, geom, yOfStep, HALF_SPACE, KEY_ACC_W } from './layout.js';
 import { beamGroups, tupletGroups } from './rhythm.js';
 import { instrumentOf } from './model.js';
 import { chordParts } from './chords.js';
@@ -759,13 +759,12 @@ function drawAppendZone(L, W, sysCount, on) {
       cursor: `<line class="cursor" x1="${cx}" x2="${cx}" y1="${y1}" y2="${y2}"/>`,
     };
   };
-  const half = INSERT_GAP / 2;
   // Insertion cursor in the middle of the staff: narrow zone in the opened gap.
   if (L.insertX != null && L.insertSys < sysCount)
-    return zone(L.insertSys, L.insertX - half, INSERT_GAP, L.insertX);
+    return zone(L.insertSys, L.insertX - L.insertW / 2, L.insertW, L.insertX);
   if (L.appendX == null || L.appendSys >= sysCount) return { background: '', cursor: '' };
   // The staff being edited is shorter than the others: a narrow gap too.
-  if (L.appendGap) return zone(L.appendSys, L.appendX - half, INSERT_GAP, L.appendX);
+  if (L.appendGap) return zone(L.appendSys, L.appendX - L.appendW / 2, L.appendW, L.appendX);
   return zone(L.appendSys, L.appendX - 6, Math.max(30, W - L.appendX + 6), L.appendX);
 }
 
