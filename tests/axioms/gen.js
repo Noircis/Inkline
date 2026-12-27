@@ -125,8 +125,8 @@ export function forAll(name, draw, prop, { runs = RUNS, valid = () => true } = {
         }
       }
     }
-    error.message = `${name}: seed ${seed}\nreduced to ${JSON.stringify(value).slice(0, 1500)}\n${error.message}`;
-    throw error;
+    const reduced = JSON.stringify(value).slice(0, 1500);
+    throw new Error(`${name}: seed ${seed}\nreduced to ${reduced}\n${error.message}`);
   }
 }
 
@@ -353,6 +353,22 @@ export function grid(r) {
   return b;
 }
 
+/** Is a reduced staff (or list of items) still one the app could hold? */
+export const okItems = (list, time) =>
+  STAFF_TIMES.includes(time) &&
+  Array.isArray(list) &&
+  list.every((it) => Object.hasOwn(DUR, it.d) && (!it.x || it.x.every((h) => Number.isInteger(h.s))));
+
+/** Is a reduced staff block still valid? */
+export const okStaff = (b) =>
+  [b, ...(b.more || [])].every(
+    (p) =>
+      okItems(p.items, b.time) &&
+      ['treble', 'bass', 'rhythm'].includes(p.clef) &&
+      INSTRUMENTS.some((x) => x.key === (p.tr ?? 'C')) &&
+      p.items.every((it) => it.r || p.clef === 'rhythm' || Number.isInteger(it.s)),
+  );
+
 /** A valid text block. */
 export const textBlock = (r) => ({ id: id(r), type: 'text', text: text(r, 80) });
 
@@ -440,4 +456,47 @@ export class MemoryStorage {
   removeItem(k) {
     this.m.delete(k);
   }
+}
+
+/**
+ * Checks that a drawing is well-formed XML, as an image or a PDF export requires: tags closed in
+ * order, attributes quoted and unique, `&` and `<` escaped, no forbidden character, no number gone
+ * wrong. Stricter than `js/xml.js`, which reads damaged files on purpose.
+ * @param {string} xml
+ * @returns {string[]} The texts between the tags.
+ */
+export function wellFormed(xml) {
+  const fail = (why, at) => {
+    throw new Error(`${why}: …${xml.slice(Math.max(0, at - 60), at + 60)}…`);
+  };
+  // eslint-disable-next-line no-control-regex
+  const bad = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.exec(xml);
+  if (bad || !xml.isWellFormed()) fail('forbidden character', bad ? bad.index : 0);
+  const wrong = /\b(NaN|undefined|Infinity|null)\b|\[object/.exec(xml);
+  if (wrong) fail('value gone wrong', wrong.index);
+  const text = /^(?:[^<&]|&(?:amp|lt|gt|quot|#39);)*$/;
+  const tag = /<(\/?)([a-zA-Z][\w-]*)((?:\s+[\w:-]+="[^"<]*")*)\s*(\/?)>/y;
+  const open = [];
+  const texts = [];
+  let at = 0;
+  while (at < xml.length) {
+    const next = xml.indexOf('<', at);
+    const piece = xml.slice(at, next < 0 ? xml.length : next);
+    if (!text.test(piece)) fail('text not escaped', at);
+    if (piece) texts.push(piece);
+    if (next < 0) break;
+    tag.lastIndex = next;
+    const m = tag.exec(xml);
+    if (!m) fail('broken tag', next);
+    const names = [...m[3].matchAll(/([\w:-]+)="([^"]*)"/g)].map((a) => {
+      if (!text.test(a[2])) fail('attribute not escaped', next);
+      return a[1];
+    });
+    if (new Set(names).size !== names.length) fail('attribute given twice', next);
+    if (m[1] && open.pop() !== m[2]) fail('tag closed out of order', next);
+    if (!m[1] && !m[4]) open.push(m[2]);
+    at = tag.lastIndex;
+  }
+  if (open.length) fail(`tags left open (${open})`, xml.length);
+  return texts;
 }

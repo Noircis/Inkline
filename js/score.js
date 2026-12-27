@@ -27,6 +27,7 @@ import { qlen } from './model.js';
 import { segmentMeasures, swingWarp } from './rhythm.js';
 import { resolvePitches } from './pitch.js';
 import { partsOf, partView } from './parts.js';
+import { playOrder } from './play-order.js';
 
 /** Barline strength: the strongest one of a measure is drawn. */
 const BAR_RANK = { single: 0, double: 1, rep: 2, final: 3 };
@@ -94,49 +95,12 @@ export function scoreMeasures(b) {
 }
 
 /**
- * Playback order of the measures, repeats and endings unrolled. Same rules as the chord chart's
- * {@link module:grid.gridPlayOrder|gridPlayOrder}:
- * - an end repeat met for the first time goes back to the last start repeat (or to the start,
- *   or to the measure after the previous repeat), for a 2nd pass; the second time it goes on;
- * - on the 2nd pass, a measure starting the 1st ending jumps straight to the 2nd ending (when
- *   there is one; otherwise the 1st ending is played again).
+ * Playback order of the measures, repeats and endings unrolled ({@link module:play-order}).
  * @param {Array.<ScoreMeasure>} measures
  * @returns {number[]} Measure indices, possibly repeated.
  */
 export function scorePlayOrder(measures) {
-  const order = [];
-  let i = 0;
-  let rs = 0;
-  let pass = 1;
-  const done = new Set();
-  while (i < measures.length && order.length < 4000) {
-    const m = measures[i];
-    if (m.rs && i !== rs) {
-      rs = i;
-      pass = 1;
-    }
-    if (m.end === 1 && pass === 2) {
-      const j = measures.findIndex((x, k) => k > i && x.end === 2);
-      if (j > 0) {
-        i = j;
-        pass = 1;
-        continue;
-      }
-    }
-    order.push(i);
-    if (m.type === 'rep') {
-      if (!done.has(i)) {
-        done.add(i);
-        i = rs;
-        pass = 2;
-        continue;
-      }
-      rs = i + 1;
-      pass = 1;
-    }
-    i++;
-  }
-  return order;
+  return playOrder(measures.map((m) => ({ rs: m.rs, end: m.end, rep: m.type === 'rep' })));
 }
 
 /**
@@ -225,20 +189,31 @@ export function partEnd(measures, k, ML) {
  * quarters). In jazz, a sixteenth-note passage in a swing tune is played straight (as in "double
  * time"): only beats written in eighths are swung.
  *
+ * A beat cut by the start or the end of a measure is also played straight, unless the cut is on the
+ * offbeat eighth of a beat without triplets.
+ *
  * @param {Array.<{start: number, end: number, tup: boolean}>} notes
- * @returns {Set.<number>} Indices of the beats (in quarter notes from the start of playback).
+ * @param {Array.<{from: number, to: number}>} measures
+ * @returns {Set.<number>} Indices of the beats.
  */
-function straightBeats(notes) {
+function straightBeats(notes, measures) {
   const out = new Set();
+  const beatOf = (t) => Math.floor(t + 1e-9);
   const onGrid = (t) => {
-    const r = t - Math.floor(t + 1e-9);
+    const r = t - beatOf(t);
     return Math.abs(r) < 1e-6 || Math.abs(r - 0.5) < 1e-6 || Math.abs(r - 1) < 1e-6;
   };
+  const withTriplets = new Set();
   notes.forEach((n) => {
-    if (n.tup) return;
-    if (!onGrid(n.start)) out.add(Math.floor(n.start + 1e-9));
-    if (!onGrid(n.end)) out.add(Math.floor(n.end + 1e-9));
+    if (n.tup) withTriplets.add(beatOf(n.start));
+    else [n.start, n.end].forEach((t) => !onGrid(t) && out.add(beatOf(t)));
   });
+  measures.forEach((m) =>
+    [m.from, m.to].forEach((t) => {
+      const cut = t - beatOf(t) > 1e-6;
+      if (cut && (!onGrid(t) || withTriplets.has(beatOf(t)))) out.add(beatOf(t));
+    }),
+  );
   return out;
 }
 
@@ -246,14 +221,16 @@ function straightBeats(notes) {
  * Builds the list of sound events of a block.
  *
  * Steps:
- * 1. playback order of the measures, repeats unrolled ({@link scorePlayOrder}), and the start of
- *    each pass: the sum of the durations of the measures before it;
- * 2. every item of every staff, at the start of its pass plus its place in the measure;
+ * 1. playback order of the measures, repeats unrolled ({@link scorePlayOrder}), each pass laid on a
+ *    grid of beats: a measure starts on a beat, whatever the length of the one before it. The
+ *    exception is a **pickup** (an incomplete first measure): it ends on a beat, so that a pickup
+ *    eighth is an offbeat (2.40.3);
+ * 2. every item of every staff, at its place on that grid;
  * 3. ties, staff by staff: if the item played just before on the same staff is the one right
  *    before in the score and it is tied, its end is extended instead of triggering a new note;
  * 4. swing: {@link module:rhythm.swingWarp|swingWarp} is applied beat by beat, **only to beats
  *    written in eighths** ({@link straightBeats}). Triplet notes are never warped (already
- *    ternary). Swing is not applied in compound time (x/8).
+ *    ternary). Swing is not applied in compound time (x/8). The passes are then put end to end.
  *
  * @param {module:model~StaffBlock} b
  * @returns {{events: Array.<ScoreEvent>, total: number, passes: Array.<ScorePass>}} Events sorted by
@@ -265,12 +242,16 @@ export function scoreEvents(b) {
   const order = scorePlayOrder(measures);
   const pitches = parts.map((_, k) => resolvePitches(partView(b, k)));
 
-  // Step 1: start of each pass.
-  const passStart = [];
-  let total = 0;
+  // Step 1: first beat of each pass on the grid of beats, and where the measure starts from it.
+  const grid = [];
+  let beats = 0;
   order.forEach((m) => {
-    passStart.push(total);
-    total = snap(total + measures[m].len);
+    const { len } = measures[m];
+    const whole = Math.ceil(len - EPS);
+    // A pickup ends on a beat; any other measure starts on one.
+    const from = snap(beats + (m === 0 && measures.length > 1 ? whole - len : 0));
+    grid.push({ from, to: snap(from + len) });
+    beats += whole;
   });
 
   // Step 2: every item, staff by staff within each pass (so each staff stays in time order).
@@ -280,7 +261,7 @@ export function scoreEvents(b) {
       if (!pm) return;
       pm.idx.forEach((i, j) => {
         const it = parts[k].items[i];
-        const start = snap(passStart[pass] + pm.on[j]);
+        const start = snap(grid[pass].from + pm.on[j]);
         raw.push({
           k,
           i,
@@ -295,10 +276,18 @@ export function scoreEvents(b) {
     });
   });
 
-  // Step 4 prepared: the warp of a time.
+  // Step 4 prepared: the warp of a position on the grid of beats, then the time of each pass.
   const swing = b.swing && !b.time.endsWith('/8');
-  const straight = swing ? straightBeats(raw) : new Set();
+  const straight = swing ? straightBeats(raw, grid) : new Set();
   const warp = (t, tup) => (swing && !tup && !straight.has(Math.floor(t + 1e-9)) ? swingWarp(t) : t);
+  const passStart = [];
+  let total = 0;
+  grid.forEach((g) => {
+    passStart.push(total);
+    total = snap(total + warp(g.to, false) - warp(g.from, false));
+  });
+  /** Time of a position of a pass. */
+  const timeOf = (pass, t, tup) => snap(passStart[pass] + warp(t, tup) - warp(grid[pass].from, false));
 
   // Step 3: events and ties.
   const lastIdx = parts.map(() => -2); // item played last on each staff
@@ -312,8 +301,8 @@ export function scoreEvents(b) {
       k: r.k,
       i: r.i,
       pass: r.pass,
-      start: warp(r.start, r.tup),
-      end: warp(r.end, r.tup),
+      start: timeOf(r.pass, r.start, r.tup),
+      end: timeOf(r.pass, r.end, r.tup),
       midi: midis.length ? midis[0] : null,
       midis,
       rest: !!r.it.r,
@@ -333,8 +322,8 @@ export function scoreEvents(b) {
   events.sort((p, q) => p.start - q.start || p.k - q.k);
   return {
     events,
-    total: warp(total, false),
-    passes: order.map((m, pass) => ({ m, start: warp(passStart[pass], false) })),
+    total,
+    passes: order.map((m, pass) => ({ m, start: passStart[pass] })),
   };
 }
 
@@ -351,7 +340,8 @@ export function scoreEvents(b) {
  * The chord symbols of a block along its playback: each one sounds from the note (or rest) it is
  * written on until the next symbol, or the end. When two staves have a symbol at the same time,
  * the first staff's is kept. Repeats are unrolled like the notes, since the spans come from the
- * sound events.
+ * sound events. A tied note does not restart the chord that is sounding, but it can bring a new one
+ * (the harmony often changes under a held note).
  * @param {module:model~StaffBlock} b
  * @param {Array.<ScoreEvent>} events From {@link scoreEvents} or {@link scoreSegment}.
  * @param {number} total End of the playback, in quarter notes.
@@ -363,9 +353,9 @@ export function chordTimeline(b, events, total) {
   const out = [];
   events.forEach((ev) => {
     const c = parts[ev.k].items[ev.i].c;
-    if (!c || ev.held) return;
+    if (!c) return;
     const last = out[out.length - 1];
-    if (last && Math.abs(last.start - ev.start) < EPS) return;
+    if (last && (Math.abs(last.start - ev.start) < EPS || (ev.held && last.name === c))) return;
     out.push({ name: c, k: ev.k, start: ev.start, end: total });
   });
   out.sort((p, q) => p.start - q.start);

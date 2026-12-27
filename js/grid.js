@@ -33,6 +33,7 @@
 import { t } from './i18n.js';
 import { esc } from './util.js';
 import { mlen, SLOTS_MAX } from './model.js';
+import { playOrder } from './play-order.js';
 import { chordHtml, chordParts } from './chords.js';
 import { degreeText, keyAt, hasAnalysis, isChord, nextChord, linkShapes } from './analysis.js';
 
@@ -138,54 +139,14 @@ export function slotDurations(k, time) {
 }
 
 /**
- * Playback order of the measures, with repeats and endings.
- *
- * State machine with three variables:
- * - `rsI`: index of the last start repeat (0 by default);
- * - `pass`: 1st or 2nd pass through the current repeat;
- * - `jumped`: end repeats already taken.
- *
- * Transitions:
- * - a new `rs` measure (other than the one just jumped to) opens a repeat:
- *   `pass = 1`;
- * - on the 2nd pass, a measure starting the 1st ending jumps straight to the
- *   2nd ending;
- * - an end repeat not yet taken goes back to `rsI` with `pass = 2`;
- * - a final barline stops playback.
+ * Playback order of the measures, repeats and endings unrolled ({@link module:play-order}). A
+ * final barline stops the playback.
  *
  * @param {module:model~GridMeasure[]} M
  * @returns {number[]} Sequence of measure indices.
  */
 export function gridPlayOrder(M) {
-  const order = [];
-  let i = 0;
-  let rsI = 0;
-  let pass = 1;
-  const jumped = new Set();
-  while (i < M.length && order.length < 2000) {
-    const m = M[i];
-    if (m.rs && i !== rsI) {
-      rsI = i;
-      pass = 1;
-    }
-    if (m.ending === 1 && pass === 2) {
-      const j = M.findIndex((x, k) => k > i && x.ending === 2);
-      if (j > 0) {
-        i = j;
-        continue;
-      }
-    }
-    order.push(i);
-    if (m.re && !jumped.has(i)) {
-      jumped.add(i);
-      i = rsI;
-      pass = 2;
-      continue;
-    }
-    if (m.fin) break;
-    i++;
-  }
-  return order;
+  return playOrder(M.map((m) => ({ rs: m.rs, end: m.ending, rep: m.re, stop: m.fin })));
 }
 
 /**

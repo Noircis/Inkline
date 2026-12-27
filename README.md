@@ -63,7 +63,8 @@ js/
   util.js             helpers (uid, mod, escaping…)
   model.js            data types (@typedef) and factories
   pitch.js            staff position ↔ MIDI pitch, accidentals, ties
-  rhythm.js           measures, triplets, beams, repeats, swing
+  rhythm.js           measures, triplets, beams, swing
+  play-order.js       order of the measures: repeats and endings unrolled (staves and charts)
   score.js            several staves: merged measures, sound events (chords, staves), segments
   parts.js            staves of a block: list, view of one staff as a block, add, move, remove
   noteheads.js        chords: notes of an item, seconds beside the stem, accidental columns

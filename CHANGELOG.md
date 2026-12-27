@@ -4,6 +4,24 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.40.3] - 2026-12-27
+
+### Fixed
+
+- **Repeats and endings**: a chart and a staff with the same signs are now played the same way.
+  - On a chart, an end repeat without a start repeat goes back to the measure after the previous repeat (`A :| B :|` was played A A B A B, it is A A B B); three endings are played one after the other (the 2nd one came back in place of the 3rd).
+  - A 1st ending whose 2nd ending belongs to another repeat no longer skips the measures in between.
+  - A long chart with many repeats stopped before its end.
+- **Swing after a pickup**: an incomplete first measure shifted the swing of the whole tune (the notes on the beat were played as offbeats). Beats now start with the measure; a pickup eighth is an offbeat.
+- **Chord symbols** written on a tied note are played: the harmony often changes under a held note. Imported scores write several chords over one note this way.
+- An accidental no longer holds after the start of a 1st or 2nd ending, which opens a new measure.
+- Changing the instrument of a staff: a chord split at a barline was moved twice; two notes of a chord could end up on the same position, and one was lost; the highest notes could go off the staff.
+
+### Technical
+
+- New pure module `play-order`, shared by `score` and `grid`. `rhythm.staffPlayOrder` (unused) is gone.
+- Axiom tests A6 to A10 and A23 (`tests/axioms/music.test.js`): pitches, measures, play order, sound events.
+
 ## [2.40.2] - 2026-12-27
 
 ### Fixed

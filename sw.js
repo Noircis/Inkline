@@ -27,7 +27,7 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.40.2';
+const CACHE = 'inkline-2.40.3';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
@@ -74,6 +74,7 @@ const CORE = [
   './js/util.js',
   './js/model.js',
   './js/pitch.js',
+  './js/play-order.js',
   './js/rhythm.js',
   './js/layout.js',
   './js/render-staff.js',

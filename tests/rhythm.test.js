@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { qlen } from '../js/model.js';
-import { segmentMeasures, tupletGroups, beamGroups, staffPlayOrder, swingWarp } from '../js/rhythm.js';
+import { segmentMeasures, tupletGroups, beamGroups, swingWarp } from '../js/rhythm.js';
 import { scoreEvents } from '../js/score.js';
 
 const n = (d, extra = {}) => ({ d, s: 4, ...extra });
@@ -74,11 +74,6 @@ test('beamGroups: in 6/8, grouping by dotted quarter', () => {
     [0, 1, 2],
     [3, 4, 5],
   ]);
-});
-
-test('staffPlayOrder: the repeat is played twice', () => {
-  const items = [n('q'), n('q', { rs: true }), n('q', { bar: 'rep' }), n('q')];
-  assert.deepEqual(staffPlayOrder(items), [0, 1, 2, 1, 2, 3]);
 });
 
 test('swingWarp: the offbeat eighth falls at 2/3 of the beat', () => {

@@ -6,7 +6,6 @@
  * - splitting into measures ({@link module:rhythm.segmentMeasures|segmentMeasures}),
  * - grouping triplets ({@link module:rhythm.tupletGroups|tupletGroups}),
  * - grouping beams ({@link module:rhythm.beamGroups|beamGroups}),
- * - playback order with repeats ({@link module:rhythm.staffPlayOrder|staffPlayOrder}),
  * - swing ({@link module:rhythm.swingWarp|swingWarp}).
  *
  * The sound events of a block (several staves, chords) are computed by
@@ -229,38 +228,6 @@ export function beamGroups(items, time, meter) {
     flush();
   });
   return groups;
-}
-
-/**
- * Playback order of items, repeats unrolled.
- *
- * Items are walked through while remembering the last start repeat `rs`.
- * On reaching an end repeat (`bar: 'rep'`) for the first time, playback goes
- * back to the start repeat; the second time it continues. The `done` set
- * remembers the end repeats already taken.
- *
- * A guard of 4000 items prevents any infinite loop on inconsistent data.
- *
- * @param {module:model~StaffItem[]} items
- * @returns {number[]} Sequence of indices, possibly with repetitions.
- */
-export function staffPlayOrder(items) {
-  const order = [];
-  let rs = 0;
-  const done = new Set();
-  for (let i = 0; i < items.length && order.length < 4000; i++) {
-    const it = items[i];
-    if (it.rs) rs = i;
-    order.push(i);
-    if (it.bar === 'rep') {
-      if (!done.has(i)) {
-        done.add(i);
-        i = rs - 1;
-      } // -1 because the loop does i++
-      else rs = i + 1;
-    }
-  }
-  return order;
 }
 
 /**
