@@ -1,0 +1,123 @@
+{
+  "app": "carnet-portees",
+  "version": 2,
+  "exported": 1762200000000,
+  "notes": {
+    "v200": {
+      "id": "v200",
+      "title": "Note of 2.0",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "a7",
+          "type": "text",
+          "text": "Bridge: more space"
+        }
+      ],
+      "folder": "fjazz",
+      "pinned": true,
+      "created": 1762200000000
+    },
+    "v220": {
+      "id": "v220",
+      "title": "Note of 2.2",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "a8",
+          "type": "staff",
+          "clef": "treble",
+          "time": "4/4",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "q",
+              "s": 4
+            }
+          ],
+          "fold": "closed"
+        },
+        {
+          "id": "g2",
+          "type": "grid",
+          "time": "4/4",
+          "key": "Bb",
+          "style": "Medium Swing",
+          "tempo": 120,
+          "measures": [
+            {
+              "ch": ["Bb7"],
+              "sec": "A",
+              "rs": true
+            },
+            {
+              "ch": ["Eb7", "", "Edim7"]
+            },
+            {
+              "ch": ["%"],
+              "ending": 1,
+              "re": true
+            },
+            {
+              "ch": ["n"],
+              "ending": 2,
+              "dbl": true
+            },
+            {
+              "ch": ["Cm7", "F7"],
+              "fin": true
+            }
+          ],
+          "fold": "open"
+        }
+      ],
+      "created": 1762200000000
+    },
+    "v280": {
+      "id": "v280",
+      "title": "Note of 2.8",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "b2",
+          "type": "staff",
+          "clef": "treble",
+          "time": "7/8",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "q",
+              "dot": true,
+              "s": 4
+            },
+            {
+              "d": "h",
+              "s": 4
+            }
+          ],
+          "tr": "Bb",
+          "groups": [3, 2, 2]
+        }
+      ],
+      "folder": "fjazz",
+      "cats": ["cblues"],
+      "created": 1762200000000
+    }
+  },
+  "folders": {
+    "fjazz": {
+      "id": "fjazz",
+      "name": "Jazz",
+      "color": "red",
+      "created": 1762200000000,
+      "cats": [
+        {
+          "id": "cblues",
+          "name": "Blues"
+        }
+      ]
+    }
+  }
+}

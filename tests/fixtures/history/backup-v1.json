@@ -1,0 +1,192 @@
+{
+  "app": "carnet-portees",
+  "version": 1,
+  "exported": 1762200000000,
+  "notes": {
+    "v100": {
+      "id": "v100",
+      "title": "Note of 1.0",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "a1",
+          "type": "text",
+          "text": "Bridge: more space"
+        },
+        {
+          "id": "a2",
+          "type": "staff",
+          "clef": "treble",
+          "time": "4/4",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "q",
+              "s": 3,
+              "c": "Bb7"
+            },
+            {
+              "d": "8",
+              "s": 4,
+              "a": -1
+            },
+            {
+              "d": "8",
+              "r": true
+            },
+            {
+              "d": "h",
+              "dot": true,
+              "s": -6,
+              "bar": "double"
+            },
+            {
+              "d": "16",
+              "s": 14,
+              "a": 1,
+              "bar": "final"
+            }
+          ]
+        },
+        {
+          "id": "a3",
+          "type": "staff",
+          "clef": "rhythm",
+          "time": "4/4",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "8"
+            },
+            {
+              "d": "8",
+              "dot": true
+            },
+            {
+              "d": "16"
+            },
+            {
+              "d": "q",
+              "r": true
+            }
+          ]
+        }
+      ]
+    },
+    "v120": {
+      "id": "v120",
+      "title": "Note of 1.2",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "g1",
+          "type": "grid",
+          "time": "4/4",
+          "key": "Bb",
+          "style": "Medium Swing",
+          "tempo": 120,
+          "measures": [
+            {
+              "ch": ["Bb7"],
+              "sec": "A",
+              "rs": true
+            },
+            {
+              "ch": ["Eb7", "", "Edim7"]
+            },
+            {
+              "ch": ["%"],
+              "ending": 1,
+              "re": true
+            },
+            {
+              "ch": ["n"],
+              "ending": 2,
+              "dbl": true
+            },
+            {
+              "ch": ["Cm7", "F7"],
+              "fin": true
+            }
+          ]
+        },
+        {
+          "id": "a4",
+          "type": "staff",
+          "clef": "treble",
+          "time": "4/4",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "q",
+              "s": 2,
+              "rs": true
+            },
+            {
+              "d": "w",
+              "s": 4,
+              "bar": "rep"
+            }
+          ]
+        }
+      ]
+    },
+    "v140": {
+      "id": "v140",
+      "title": "Note of 1.4",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "a5",
+          "type": "staff",
+          "clef": "treble",
+          "time": "4/4",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "8",
+              "s": 4,
+              "tup": 3
+            },
+            {
+              "d": "8",
+              "s": 5,
+              "tup": 3
+            },
+            {
+              "d": "8",
+              "s": 6,
+              "tup": 3
+            },
+            {
+              "d": "q",
+              "s": 4,
+              "tie": true
+            },
+            {
+              "d": "h",
+              "s": 4
+            }
+          ]
+        }
+      ]
+    },
+    "v170": {
+      "id": "v170",
+      "title": "Note of 1.7",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "a6",
+          "type": "text",
+          "text": "Bridge: more space"
+        }
+      ],
+      "created": 1762200000000
+    }
+  }
+}

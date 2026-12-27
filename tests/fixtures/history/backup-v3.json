@@ -1,0 +1,260 @@
+{
+  "app": "carnet-portees",
+  "version": 3,
+  "exported": 1762200000000,
+  "notes": {
+    "v217": {
+      "id": "v217",
+      "title": "Note of 2.17",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "b3",
+          "type": "staff",
+          "clef": "treble",
+          "time": "4/4",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "w",
+              "s": 2,
+              "x": [
+                {
+                  "s": 4
+                },
+                {
+                  "s": 6,
+                  "a": -1
+                }
+              ]
+            }
+          ],
+          "more": [
+            {
+              "clef": "bass",
+              "items": [
+                {
+                  "d": "w",
+                  "s": 3
+                }
+              ],
+              "ks": 2
+            }
+          ]
+        }
+      ],
+      "created": 1762200000000
+    },
+    "v226": {
+      "id": "v226",
+      "title": "Note of 2.26",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "g3",
+          "type": "grid",
+          "time": "4/4",
+          "key": "Bb",
+          "style": "Medium Swing",
+          "tempo": 120,
+          "measures": [
+            {
+              "ch": ["Dm7", "G7"],
+              "an": [
+                {
+                  "d": 2,
+                  "ln": "br"
+                },
+                {
+                  "d": 5,
+                  "ln": "ar"
+                }
+              ],
+              "ak": "C"
+            },
+            {
+              "ch": ["CMaj7"],
+              "an": [
+                {
+                  "d": 1
+                }
+              ]
+            }
+          ]
+        }
+      ],
+      "created": 1762200000000
+    },
+    "v233": {
+      "id": "v233",
+      "title": "Note of 2.33",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "b4",
+          "type": "staff",
+          "clef": "treble",
+          "time": "4/4",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "q",
+              "s": 4
+            }
+          ],
+          "click": {
+            "on": true,
+            "countIn": false
+          }
+        }
+      ],
+      "created": 1762200000000
+    },
+    "v237": {
+      "id": "v237",
+      "title": "Note of 2.37",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "b5",
+          "type": "staff",
+          "clef": "treble",
+          "time": "4/4",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "w",
+              "s": 4,
+              "rs": true
+            },
+            {
+              "d": "w",
+              "s": 4,
+              "end": 1,
+              "bar": "rep"
+            },
+            {
+              "d": "w",
+              "s": 5,
+              "end": 2,
+              "bar": "final"
+            }
+          ]
+        }
+      ],
+      "sheet": {
+        "composer": "Trad.",
+        "book": "Session",
+        "key": "G"
+      },
+      "created": 1762200000000
+    },
+    "v239": {
+      "id": "v239",
+      "title": "Note of 2.39",
+      "updated": 1762200001000,
+      "blocks": [
+        {
+          "id": "b6",
+          "type": "staff",
+          "clef": "treble",
+          "time": "4/4",
+          "tempo": 132,
+          "swing": true,
+          "items": [
+            {
+              "d": "q",
+              "s": 4,
+              "c": "C6"
+            }
+          ],
+          "noComp": true
+        }
+      ],
+      "created": 1762200000000
+    }
+  },
+  "folders": {
+    "fjazz": {
+      "id": "fjazz",
+      "name": "Jazz",
+      "color": "red",
+      "created": 1762200000000,
+      "cats": [
+        {
+          "id": "cblues",
+          "name": "Blues"
+        }
+      ]
+    }
+  },
+  "programs": {
+    "p1": {
+      "id": "p1",
+      "name": "Morning",
+      "created": 1762200000000,
+      "updated": 1762200000005,
+      "items": [
+        {
+          "id": "i1",
+          "kind": "text",
+          "text": "Long notes",
+          "minutes": 5
+        },
+        {
+          "id": "i2",
+          "kind": "note",
+          "note": "v200"
+        },
+        {
+          "id": "i3",
+          "kind": "block",
+          "note": "v260",
+          "block": "b1"
+        },
+        {
+          "id": "i4",
+          "kind": "exercise",
+          "title": "Exercise 482",
+          "staff": {
+            "id": "b7",
+            "type": "staff",
+            "clef": "rhythm",
+            "time": "4/4",
+            "tempo": 132,
+            "swing": true,
+            "items": [
+              {
+                "d": "q"
+              },
+              {
+                "d": "q",
+                "r": true
+              }
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "sessions": {
+    "s1": {
+      "id": "s1",
+      "program": "p1",
+      "name": "Morning",
+      "start": 1762200000000,
+      "end": 1762200600000,
+      "items": [
+        {
+          "item": "i1",
+          "label": "Long notes",
+          "seconds": 300,
+          "tempo": 90
+        }
+      ]
+    }
+  }
+}

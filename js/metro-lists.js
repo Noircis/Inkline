@@ -27,6 +27,7 @@
  *   the step's duration decides.
  */
 
+import { isId } from './util.js';
 import { sanitizeMetro, presetPart, applyPreset, PRESET_NAME_MAX, cleanPresetName } from './metronome.js';
 
 /** Most lists, and most steps in a list. */
@@ -73,8 +74,6 @@ export const LIST_ENDS = Object.freeze(['stop', 'loop']);
 /** Default duration of a new step. */
 export const DEFAULT_DURATION = Object.freeze({ kind: 'min', n: 5 });
 
-const ID_RE = /^[a-z0-9]{1,32}$/;
-
 /**
  * Validates a step duration.
  * @param {*} r
@@ -94,11 +93,11 @@ function sanitizeDuration(r) {
  */
 export function sanitizeList(r) {
   if (!r || typeof r !== 'object') return null;
-  const id = typeof r.id === 'string' && ID_RE.test(r.id) ? r.id : null;
+  const id = isId(r.id) ? r.id : null;
   const name = cleanPresetName(r.name);
   if (!id || !name) return null;
   const steps = (Array.isArray(r.steps) ? r.steps : [])
-    .filter((x) => x && typeof x === 'object' && typeof x.preset === 'string' && ID_RE.test(x.preset))
+    .filter((x) => x && typeof x === 'object' && isId(x.preset))
     .slice(0, STEPS_MAX)
     .map((x) => ({
       preset: x.preset,

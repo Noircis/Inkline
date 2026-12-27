@@ -4,6 +4,21 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.40.2] - 2026-12-27
+
+### Fixed
+
+- A crafted file could stop an import, or the opening of the notebook, with an error (an object where a text was expected). It is now read like any other wrong value.
+- Two blocks of a note with the same id (in an edited or merged file): the second one gets a new id, so that editing one no longer changes the other.
+- A name cut at its maximum length keeps no trailing space. A sheet book named `constructor` no longer breaks the library.
+- A backup refused because it holds no note adds nothing: its folders were added anyway.
+
+### Technical
+
+- **Axiom tests** (`tests/axioms`): rules that must always hold, checked on random data from a seeded generator (`gen.js`), with the smallest failing example printed. This version: data and file formats. `tests/fixtures/history` holds a note of each format since 1.0 and a backup of each version.
+- `scripts/fetch-corpus.mjs` downloads the OpenEWLD corpus into `tests/corpus` (ignored by git).
+- `util`: `isId`, `cut`, `oneLine`, shared by every validator.
+
 ## [2.40.1] - 2026-12-27
 
 ### Fixed

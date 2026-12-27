@@ -57,6 +57,7 @@
  * on the next write.
  */
 
+import { isId } from './util.js';
 import { sanitizeNote, sanitizeNotes, sanitizeFolders } from './sanitize.js';
 import { SORT_KEYS } from './search.js';
 import { openDb, getAll, write, STORES } from './db.js';
@@ -508,6 +509,9 @@ export function importFile(notes, text, folders = {}, practice = { programs: {},
     return { kind: 'note', count: 1, firstId: n.id };
   }
   const incoming = sanitizeNotes(d && d.notes ? d.notes : d, OWN);
+  // Refused before anything is added: a file is imported whole or not at all.
+  const hasPractice = !!(d && (d.programs || d.sessions));
+  if (!Object.keys(incoming).length && !hasPractice) throw new Error('aucune note');
   if (d && d.folders) {
     Object.values(sanitizeFolders(d.folders, OWN)).forEach((f) => {
       // Folder already there: add the categories it is missing (2.8.6),
@@ -521,7 +525,6 @@ export function importFile(notes, text, folders = {}, practice = { programs: {},
       if (!here) folders[f.id] = f;
     });
   }
-  const hasPractice = !!(d && (d.programs || d.sessions));
   if (hasPractice) mergePractice(practice, d);
   let count = 0;
   let firstId = null;
@@ -533,7 +536,6 @@ export function importFile(notes, text, folders = {}, practice = { programs: {},
       firstId = firstId || n.id;
     }
   });
-  if (!count && !Object.keys(incoming).length && !hasPractice) throw new Error('aucune note');
   return { kind: 'backup', count, firstId };
 }
 
@@ -748,7 +750,7 @@ function sortsOf(r) {
   Object.keys(r)
     .slice(0, 300)
     .forEach((k) => {
-      if (/^[a-z0-9]{1,32}$/.test(k) && SORT_KEYS.includes(r[k])) out[k] = r[k];
+      if (isId(k) && SORT_KEYS.includes(r[k])) out[k] = r[k];
     });
   return out;
 }
@@ -784,14 +786,10 @@ export function getMeta() {
       firstUse: num(m.firstUse),
       lastExport: num(m.lastExport),
       listView: views.includes(m.listView) ? m.listView : undefined,
-      folder: typeof m.folder === 'string' && /^[a-z0-9]{1,32}$/.test(m.folder) ? m.folder : undefined,
+      folder: isId(m.folder) ? m.folder : undefined,
       sorts: sortsOf(m.sorts),
       lang: ['auto', 'en', 'fr'].includes(m.lang) ? m.lang : undefined,
-      catSel: dictOf(
-        m.catSel,
-        /^[a-z0-9]{1,32}$/,
-        (v) => typeof v === 'string' && /^[a-z0-9]{1,32}$/.test(v),
-      ),
+      catSel: dictOf(m.catSel, /^[a-z0-9]{1,32}$/, isId),
       catFold: dictOf(m.catFold, /^[a-z0-9]{1,32}:[a-z0-9]{1,32}$/, (v) => v === true),
       dataVersion: num(m.dataVersion),
       storage: m.storage === 'idb' ? 'idb' : undefined,

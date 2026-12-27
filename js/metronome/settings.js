@@ -7,6 +7,7 @@
  * re-exports everything.
  */
 
+import { isId, oneLine } from '../util.js';
 import {
   DENS,
   JAZZ,
@@ -426,10 +427,7 @@ export function sameAsStored(s, stored) {
  * @returns {string}
  */
 export function cleanPresetName(name) {
-  return String(name || '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, PRESET_NAME_MAX);
+  return oneLine(name, PRESET_NAME_MAX);
 }
 
 /**
@@ -443,7 +441,7 @@ export function sanitizePresets(r) {
   const out = [];
   for (const p of r) {
     if (!p || typeof p !== 'object') continue;
-    const id = typeof p.id === 'string' && /^[a-z0-9]{1,32}$/.test(p.id) ? p.id : null;
+    const id = isId(p.id) ? p.id : null;
     const name = cleanPresetName(p.name);
     if (!id || !name || seen.has(id)) continue;
     seen.add(id);

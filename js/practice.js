@@ -17,7 +17,7 @@
  * visited is simply absent from the session.
  */
 
-import { uid } from './util.js';
+import { uid, isId, cut, oneLine } from './util.js';
 import { sanitizeBlock } from './sanitize.js';
 import { sanitizeMetro, presetPart, TEMPO_MIN, TEMPO_MAX } from './metronome.js';
 
@@ -89,18 +89,7 @@ export const ITEM_KINDS = Object.freeze(['text', 'note', 'block', 'exercise']);
 // ---------- Validation ----------
 
 const isStr = (v) => typeof v === 'string';
-const isId = (v) => isStr(v) && /^[a-z0-9]{1,32}$/.test(v);
 const isTime = (v) => typeof v === 'number' && Number.isFinite(v) && v > 0;
-
-/**
- * Cleans a typed name: one line, trimmed, bounded.
- * @param {*} v
- * @param {number} max
- * @returns {string}
- */
-function line(v, max) {
-  return isStr(v) ? v.replace(/\s+/g, ' ').trim().slice(0, max) : '';
-}
 
 /**
  * Validates an item; `null` if unusable.
@@ -112,7 +101,7 @@ function sanitizeItem(r) {
   /** @type {PracticeItem} */
   const it = { id: isId(r.id) ? r.id : uid(), kind: r.kind };
   if (r.kind === 'text') {
-    it.text = isStr(r.text) ? r.text.trim().slice(0, ITEM_TEXT_MAX) : '';
+    it.text = isStr(r.text) ? cut(r.text, ITEM_TEXT_MAX) : '';
     if (!it.text) return null;
   }
   if (r.kind === 'note' || r.kind === 'block') {
@@ -129,7 +118,7 @@ function sanitizeItem(r) {
     if (!b || (b.type !== 'staff' && b.type !== 'grid')) return null;
     if (b.type === 'staff') it.staff = /** @type {module:model~StaffBlock} */ (b);
     else it.grid = /** @type {module:model~GridBlock} */ (b);
-    it.title = line(r.title, PROGRAM_NAME_MAX);
+    it.title = oneLine(r.title, PROGRAM_NAME_MAX);
   }
   if (Number.isInteger(r.minutes) && r.minutes >= 1 && r.minutes <= MINUTES_MAX) it.minutes = r.minutes;
   if (r.metro && typeof r.metro === 'object') it.metro = presetPart(sanitizeMetro(r.metro));
@@ -154,7 +143,7 @@ export function sanitizeProgram(r) {
   });
   return {
     id: r.id,
-    name: line(r.name, PROGRAM_NAME_MAX),
+    name: oneLine(r.name, PROGRAM_NAME_MAX),
     created,
     updated: isTime(r.updated) ? Math.max(r.updated, created) : created,
     items,
@@ -191,7 +180,7 @@ export function sanitizeSession(r) {
           /** @type {SessionEntry} */
           const out = {
             item: e.item,
-            label: line(e.label, ITEM_TEXT_MAX),
+            label: oneLine(e.label, ITEM_TEXT_MAX),
             seconds: Number.isFinite(e.seconds) ? Math.max(0, Math.min(86400, Math.round(e.seconds))) : 0,
           };
           if (Number.isFinite(e.tempo) && e.tempo >= TEMPO_MIN && e.tempo <= TEMPO_MAX)
@@ -202,7 +191,7 @@ export function sanitizeSession(r) {
   return {
     id: r.id,
     program: r.program,
-    name: line(r.name, PROGRAM_NAME_MAX),
+    name: oneLine(r.name, PROGRAM_NAME_MAX),
     start: r.start,
     end: isTime(r.end) ? Math.max(r.end, r.start) : r.start,
     items,
@@ -235,7 +224,7 @@ export function sanitizeSessions(r) {
  */
 export function newProgram(name) {
   const now = Date.now();
-  return { id: uid(), name: line(name, PROGRAM_NAME_MAX), created: now, updated: now, items: [] };
+  return { id: uid(), name: oneLine(name, PROGRAM_NAME_MAX), created: now, updated: now, items: [] };
 }
 
 /**

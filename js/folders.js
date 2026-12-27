@@ -24,7 +24,7 @@
  * {@link module:folders.UNFILED|UNFILED} (unfiled notes).
  */
 
-import { uid } from './util.js';
+import { uid, oneLine } from './util.js';
 
 /** "All notes" selection of the folder bar. */
 export const ALL = 'all';
@@ -104,10 +104,7 @@ export function newFolder(name, color = 'blue') {
  * @returns {string} Possibly empty string.
  */
 export function cleanFolderName(name, max = FOLDER_NAME_MAX) {
-  return String(name || '')
-    .replace(/\s+/g, ' ')
-    .trim()
-    .slice(0, max);
+  return oneLine(name, max);
 }
 
 /**

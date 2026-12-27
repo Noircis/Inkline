@@ -97,18 +97,18 @@ export function keyName(key) {
  * @returns {Array.<BookGroup>}
  */
 export function groupByBook(sheets, query = '') {
-  /** @type {Object.<string, Array.<module:model~Note>>} */
-  const by = {};
+  /** @type {Map.<string, Array.<module:model~Note>>} */
+  const by = new Map(); // not an object: a book may be named "constructor"
   sheets
     .filter((n) => matchSheet(n, query))
     .forEach((n) => {
       const b = n.sheet.book || '';
-      (by[b] = by[b] || []).push(n);
+      by.set(b, [...(by.get(b) || []), n]);
     });
   const cmp = (a, b) => a.localeCompare(b, undefined, { sensitivity: 'base', numeric: true });
-  return Object.keys(by)
+  return [...by.keys()]
     .sort((a, b) => (!a ? 1 : !b ? -1 : cmp(a, b)))
-    .map((book) => ({ book, sheets: by[book].sort((p, q) => cmp(p.title, q.title)) }));
+    .map((book) => ({ book, sheets: by.get(book).sort((p, q) => cmp(p.title, q.title)) }));
 }
 
 /**

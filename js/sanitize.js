@@ -23,7 +23,7 @@
  * files.
  */
 
-import { uid, clamp } from './util.js';
+import { uid, clamp, isId, cut, oneLine } from './util.js';
 import {
   DUR,
   TIME_SIGNATURES,
@@ -40,9 +40,6 @@ import { HEADS_MAX } from './noteheads.js';
 import { PARTS_MAX } from './parts.js';
 import { sanitizeMeasureAnalysis, sanitizeAreaKey } from './analysis.js';
 import { sanitizeClick } from './block-click.js';
-
-/** Accepted format for an id: lowercase alphanumeric, 1 to 32 characters. */
-const ID_RE = /^[a-z0-9]{1,32}$/;
 
 /** iReal key: letter, optional accidental, `-` for minor. */
 const KEY_RE = /^[A-G][b#]?-?$/;
@@ -120,7 +117,9 @@ const FOLDS = ['open', 'closed'];
 const isStr = (v) => typeof v === 'string';
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 const str = (v, max) => (isStr(v) ? v.slice(0, max) : '');
-const id = (v) => (isStr(v) && ID_RE.test(v) ? v : uid());
+/** Staff position in range (`+ 0`: never -0). */
+const step = (v) => clamp(Math.round(v), STEP_MIN, STEP_MAX) + 0;
+const id = (v) => (isId(v) ? v : uid());
 
 /**
  * Validates a staff item.
@@ -129,18 +128,19 @@ const id = (v) => (isStr(v) && ID_RE.test(v) ? v : uid());
  * @returns {module:model~StaffItem|null} `null` if the item is unusable.
  */
 function item(r, rhythm) {
-  if (!r || !Object.prototype.hasOwnProperty.call(DUR, r.d)) return null;
+  if (!r || !isStr(r.d) || !Object.hasOwn(DUR, r.d)) return null;
   /** @type {module:model~StaffItem} */
   const it = { d: r.d };
   if (r.dot === true) it.dot = true;
   if (r.r === true) it.r = true;
-  else if (!rhythm) it.s = isNum(r.s) ? clamp(Math.round(r.s), STEP_MIN, STEP_MAX) : 4;
+  else if (!rhythm) it.s = isNum(r.s) ? step(r.s) : 4;
   if (!it.r && (r.a === -1 || r.a === 0 || r.a === 1)) it.a = r.a;
   if (!it.r && !rhythm && Array.isArray(r.x)) {
     const x = extraHeads(r.x, it.s);
     if (x.length) it.x = x;
   }
-  if (isStr(r.c) && r.c.trim()) it.c = str(r.c, CHORD_MAX);
+  const c = isStr(r.c) ? cut(r.c, CHORD_MAX) : '';
+  if (c) it.c = c;
   if (['single', 'double', 'final', 'rep'].includes(r.bar)) it.bar = r.bar;
   if (r.rs === true) it.rs = true;
   if (r.end === 1 || r.end === 2) it.end = r.end;
@@ -162,7 +162,7 @@ function extraHeads(r, own) {
   const out = [];
   r.slice(0, HEADS_MAX * 2).forEach((h) => {
     if (!h || !isNum(h.s) || out.length >= HEADS_MAX - 1) return;
-    const s = clamp(Math.round(h.s), STEP_MIN, STEP_MAX);
+    const s = step(h.s);
     if (seen.has(s)) return;
     seen.add(s);
     /** @type {module:model~ExtraHead} */
@@ -278,7 +278,7 @@ export function sanitizeBlock(r, opt) {
       time,
       tempo,
       key: isStr(r.key) && KEY_RE.test(r.key) ? r.key : 'C',
-      style: isStr(r.style) && r.style.trim() ? str(r.style, STYLE_MAX) : 'Medium Swing',
+      style: oneLine(r.style, STYLE_MAX) || 'Medium Swing',
       measures: measures.length ? measures : [{ ch: [] }],
     };
     if (FOLDS.includes(r.fold)) grid.fold = r.fold;
@@ -305,11 +305,13 @@ export function sanitizeNote(r, opt = {}) {
     .slice(0, lim.blocks)
     .map((b) => sanitizeBlock(b, opt))
     .filter(Boolean);
-  if (opt.freshIds)
-    blocks.forEach((b) => {
-      b.id = uid();
-      delete b.fold; // the collapsed display belongs to whoever receives the note
-    });
+  // A block is found by its id: two blocks of a note never share one.
+  const seen = new Set();
+  blocks.forEach((b) => {
+    if (opt.freshIds || seen.has(b.id)) b.id = uid();
+    seen.add(b.id);
+    if (opt.freshIds) delete b.fold; // the collapsed display belongs to whoever receives the note
+  });
   /** @type {module:model~Note} */
   const note = {
     id: opt.freshIds ? uid() : id(r.id),
@@ -327,18 +329,18 @@ export function sanitizeNote(r, opt = {}) {
   if (r.sheet && typeof r.sheet === 'object') {
     note.sheet = {};
     ['composer', 'book', 'key'].forEach((k) => {
-      const v = str(r.sheet[k], SHEET_FIELD_MAX).replace(/\n/g, ' ').trim();
+      const v = oneLine(r.sheet[k], SHEET_FIELD_MAX);
       if (v) note.sheet[k] = v;
     });
   }
   // Filing (2.0). A received note (freshIds) arrives unfiled and not
   // pinned: its filing belongs to whoever receives it.
   if (!opt.freshIds && !note.sheet) {
-    if (isStr(r.folder) && ID_RE.test(r.folder)) {
+    if (isId(r.folder)) {
       note.folder = r.folder;
       // Categories (2.8.6): ids, no duplicates, bounded.
       if (Array.isArray(r.cats)) {
-        const cats = [...new Set(r.cats.filter((c) => isStr(c) && ID_RE.test(c)))].slice(0, MAX_CATS);
+        const cats = [...new Set(r.cats.filter((c) => isId(c)))].slice(0, MAX_CATS);
         if (cats.length) note.cats = cats;
       }
     }
@@ -389,7 +391,7 @@ function sanitizeFolder(r) {
     const cats = [];
     r.cats.slice(0, MAX_CATS).forEach((c) => {
       const cn = c && isStr(c.name) ? cleanFolderName(c.name, CAT_NAME_MAX) : '';
-      if (!cn || !c || !isStr(c.id) || !ID_RE.test(c.id) || seen.has(c.id)) return;
+      if (!cn || !c || !isId(c.id) || seen.has(c.id)) return;
       seen.add(c.id);
       cats.push({ id: c.id, name: cn });
     });

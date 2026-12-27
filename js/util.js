@@ -62,6 +62,41 @@ export function snap(x) {
 }
 
 /**
+ * Is it a valid id: 1 to 32 lowercase letters and digits? `constructor` is refused: things are
+ * kept in objects by id, and every object already has that one.
+ * @param {*} v
+ * @returns {boolean}
+ */
+export function isId(v) {
+  return typeof v === 'string' && /^[a-z0-9]{1,32}$/.test(v) && v !== 'constructor';
+}
+
+/**
+ * Trims a text and bounds its length. What is left has no outer space either, so that cutting it
+ * again changes nothing, and no half of a two-unit character (emoji).
+ * @param {string} s
+ * @param {number} max
+ * @returns {string}
+ */
+export function cut(s, max) {
+  return s
+    .trim()
+    .slice(0, max)
+    .replace(/[\ud800-\udbff]$/, '')
+    .trim();
+}
+
+/**
+ * Cleans a typed name: one line, spaces reduced, bounded ({@link cut}).
+ * @param {*} v
+ * @param {number} max
+ * @returns {string} Empty if it is not a text.
+ */
+export function oneLine(v, max) {
+  return typeof v === 'string' ? cut(v.replace(/\s+/g, ' '), max) : '';
+}
+
+/**
  * Escapes a string before inserting it into HTML or SVG built with template
  * strings (protection against tag injection).
  *
