@@ -2,7 +2,60 @@
 
 Étapes 1 à 3. Aucun code de l'appli n'a changé. Référence : 2.41.0.
 
-Sommaire : [tour 2](#tour-2--c-affinée-le-tempo-se-glisse) · [tour 1, directions](#trois-directions) · [images](#images) · [diagnostic](#diagnostic) · [tableau des options](#toutes-les-options) · [recherche](#recherche)
+Sommaire : [tour 3, C2](#tour-3--c2-retenue) · [tour 2](#tour-2--c-affinée-le-tempo-se-glisse) · [tour 1, directions](#trois-directions) · [images](#images) · [diagnostic](#diagnostic) · [tableau des options](#toutes-les-options) · [recherche](#recherche)
+
+## Tour 3 : C2 retenue
+
+Trois retouches depuis le tour 2 :
+
+- **Le doigt ne cache plus le tempo** : pendant le glissé, l'en-tête affiche le nombre en grand.
+- **Les pas de 5 reviennent** : les nombres au-dessus et au-dessous du tempo sont à +5 et −5. On les touche pour y aller. Ils montrent aussi qu'on peut glisser. Le glissé reste au BPM près.
+- **Toutes les feuilles sont dessinées** avec la barre de C2.
+
+### L'écran
+
+<a href="c2-arret-light.png"><img src="c2-arret-light.png" width="24%" alt="Arrêt"></a>
+<a href="c2-lecture-light.png"><img src="c2-lecture-light.png" width="24%" alt="Lecture"></a>
+<a href="c2-glisse-light.png"><img src="c2-glisse-light.png" width="24%" alt="Glissé"></a>
+<a href="c2-compose-light.png"><img src="c2-compose-light.png" width="24%" alt="7/8"></a>
+<a href="c2-travail-light.png"><img src="c2-travail-light.png" width="24%" alt="Montée et silences"></a>
+<a href="c2-poly-light.png"><img src="c2-poly-light.png" width="24%" alt="Polyrythme"></a>
+<a href="c2-note-light.png"><img src="c2-note-light.png" width="24%" alt="Depuis une note"></a>
+<a href="c2-liste-light.png"><img src="c2-liste-light.png" width="24%" alt="Une liste joue"></a>
+
+### Les feuilles
+
+<a href="c2-mesure-4-light.png"><img src="c2-mesure-4-light.png" width="24%" alt="Mesure 4/4"></a>
+<a href="c2-mesure-light.png"><img src="c2-mesure-light.png" width="24%" alt="Mesure 7/8"></a>
+<a href="c2-subdivision-light.png"><img src="c2-subdivision-light.png" width="24%" alt="Subdivision"></a>
+<a href="c2-son-light.png"><img src="c2-son-light.png" width="24%" alt="Son"></a>
+<a href="c2-montee-light.png"><img src="c2-montee-light.png" width="24%" alt="Montée"></a>
+<a href="c2-silences-light.png"><img src="c2-silences-light.png" width="24%" alt="Silences"></a>
+<a href="c2-polyrythme-light.png"><img src="c2-polyrythme-light.png" width="24%" alt="Polyrythme"></a>
+<a href="c2-options-light.png"><img src="c2-options-light.png" width="24%" alt="Options"></a>
+<a href="c2-presets-light.png"><img src="c2-presets-light.png" width="24%" alt="Presets"></a>
+<a href="c2-listes-light.png"><img src="c2-listes-light.png" width="24%" alt="Listes"></a>
+<a href="c2-edition-light.png"><img src="c2-edition-light.png" width="24%" alt="Édition de liste"></a>
+
+### Sombre
+
+<a href="c2-arret-dark.png"><img src="c2-arret-dark.png" width="24%" alt="Arrêt"></a>
+<a href="c2-glisse-dark.png"><img src="c2-glisse-dark.png" width="24%" alt="Glissé"></a>
+<a href="c2-travail-dark.png"><img src="c2-travail-dark.png" width="24%" alt="Travail"></a>
+<a href="c2-presets-dark.png"><img src="c2-presets-dark.png" width="24%" alt="Presets"></a>
+
+### Tablette et PC
+
+<a href="c2-arret-light-tablet.png"><img src="c2-arret-light-tablet.png" width="32%" alt="Tablette"></a>
+<a href="c2-travail-dark-tablet.png"><img src="c2-travail-dark-tablet.png" width="32%" alt="Tablette sombre"></a>
+<a href="c2-compose-light-pc.png"><img src="c2-compose-light-pc.png" width="32%" alt="PC"></a>
+
+### Découpage proposé pour le code
+
+1. Mini-barre : corrige le bug des boutons hors de l'écran, seule, sans attendre le reste.
+2. Écran principal : cadran, glissé, barre du bas, tuiles.
+3. Feuilles : Mesure, Subdivision, Son, Travail, Options, Presets et listes.
+4. Tablette et PC : deux colonnes.
 
 ## Tour 2 : C affinée, le tempo se glisse
 

@@ -175,6 +175,8 @@ button{border:0;background:none;padding:0;color:inherit;font:inherit}
 .pl .pre{padding:0}.pl .pre small{font-size:var(--t-xs)}
 @media (max-width:380px){.pl .stp{width:48px}.pl .tap{width:56px;min-width:56px}}
 .pl .rd .i{width:32px;height:32px}
+.hd.live{justify-content:center;gap:8px;color:var(--accent);font-size:var(--g-l)}
+.hd.live .num,.wide .hd.live .num{font-size:46px}
 /* Tablet and PC: what you play on the left, the settings on the right */
 @media (min-width:700px){
 .app.wide{max-width:1040px;max-height:860px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr auto;column-gap:24px;padding:0 16px}

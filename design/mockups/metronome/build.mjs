@@ -433,7 +433,7 @@ function dial(s, key, slide) {
   }).join('');
   const n = s.n;
   const inner = slide
-    ? `<text class="nb" x="180" y="117">${n + 1}</text><text class="nb" x="180" y="263">${n - 1}</text><path class="cv" d="M170 86l10-9 10 9M170 279l10 9 10-9"/>`
+    ? `<text class="nb" x="180" y="117">${Math.min(400, n + 5)}</text><text class="nb" x="180" y="263">${Math.max(20, n - 5)}</text><path class="cv" d="M170 86l10-9 10 9M170 279l10 9 10-9"/>`
     : `<text class="mk" x="180" y="${poly ? 128 : 122}">${s.mark}</text>`;
   return `<svg class="dial${s.drag ? ' drag' : ''}" viewBox="0 0 360 360" aria-hidden="true">${levels.map(beat).join('')}${hits}${inner}<text class="big${slide ? ' sm' : ''}" x="180" y="${slide ? 212 : 220}">${slide ? `<tspan class="un">${s.u.replace(/<[^>]+>/g, '')}</tspan>` : ''}${n}</text>${slide ? '' : `<text class="un" x="180" y="260">${s.u.replace(/<[^>]+>/g, '')}</text>`}</svg>`;
 }
@@ -458,11 +458,15 @@ const big = (s) =>
   `<div class="stage${s.drag ? ' drag' : ''}"><div class="tn"><span class="unit">${s.u}</span><span class="num">${s.n}</span></div><div class="mark">${s.mark}</div></div>`;
 const head2 = `<header class="hd">${ib(I.down, 'Réduire')}<h1>Métronome</h1>${ib(I.tune, 'Options')}</header>`;
 
+/** While the finger hides the number, the header shows it. */
+const headDrag = (s) =>
+  `<header class="hd live">${s.u}<span class="num">${s.n}</span><span class="mark">${s.mark}</span></header>`;
+
 const DOCKS = { c1: dock1, c2: dock2, c3: dock1 };
 const page2 = (v, key) => {
   const s = STATES[key];
   const top = v === 'c1' ? s.b + big(s) : `<div class="ring">${dial(s, key, v === 'c2')}</div>`;
-  return `<div class="app c wide ${v}">${v === 'c2' ? head2 : headC}<div class="left">${top}${cards(s)}${tilesC(s)}</div>${sideC(s)}${DOCKS[v](s)}</div>`;
+  return `<div class="app c wide ${v}">${v !== 'c2' ? headC : s.drag ? headDrag(s) : head2}<div class="left">${top}${cards(s)}${tilesC(s)}</div>${sideC(s)}${DOCKS[v](s)}</div>`;
 };
 const sheet2 = (v, s, title, body) => sheetC(s, title, body).replace(dockC(s), () => DOCKS[v](s));
 
@@ -470,6 +474,42 @@ for (const v of ['c1', 'c2', 'c3']) {
   for (const k of Object.keys(DIAL)) PAGES[`${v}-${k}`] = page2(v, k);
   PAGES[`${v}-mesure`] = sheet2(v, seven, 'Mesure', mesure7());
 }
+
+// Round 3: c2 is chosen, every sheet with its own bottom bar.
+const gapSheet = () =>
+  seg(['Montée', 'Silences', 'Polyrythme'], 1) +
+  list(...gapFields()) +
+  `<p class="hint">Les lumières continuent pendant le silence, en gris.</p>`;
+const polySheet = () =>
+  seg(['Montée', 'Silences', 'Polyrythme'], 2) +
+  list(
+    field('Polyrythme', sw(true), '3 coups sur 1 mesure, contre 4 temps'),
+    field('Coups', sel('3')),
+    field('Sur', sel('1 mesure')),
+    field('Son', sel('Bois')),
+    blk(
+      'Volume du coup 1',
+      beats([[4, 3, 3]], { sel: 0 }) +
+        `<div style="height:8px"></div>` +
+        seg(['Muet', '1', '2', '3', 'Fort'], 4),
+      'choisis un coup',
+    ),
+  );
+const gapB = '<div style="height:10px"></div>';
+const mesure4 = () => list(meterChoice(0), blk('Temps joués', seg(JAZZ, 0)), levelEditor(1, 4));
+const SHEETS = {
+  'mesure-4': [{ ...stop, b: beats(FOUR, { sel: 0 }) }, 'Mesure', mesure4()],
+  subdivision: [stop, 'Subdivision et swing', subdivBody()],
+  son: [stop, 'Son', sonBody()],
+  montee: [S.travail, 'Travail', seg(['Montée', 'Silences', 'Polyrythme'], 0) + list(...rampFields())],
+  silences: [S.travail, 'Travail', gapSheet()],
+  polyrythme: [S.poly, 'Travail', polySheet()],
+  options: [stop, 'Options', optionsBody()],
+  presets: [stop, 'Presets', seg(['Presets', 'Listes'], 0) + gapB + saveForm() + presetRows()],
+  listes: [stop, 'Presets', seg(['Presets', 'Listes'], 1) + gapB + listRows()],
+  edition: [stop, 'Échauffement', listEdit()],
+};
+for (const [k, [s, title, body]] of Object.entries(SHEETS)) PAGES[`c2-${k}`] = sheet2('c2', s, title, body);
 
 const WIDE = /-(arret|travail|compose)$|^x-mini-4-4$/;
 for (const [name, body] of Object.entries(PAGES))
