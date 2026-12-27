@@ -290,7 +290,7 @@ function renderSettings() {
       const el = /** @type {HTMLElement} */ (b);
       update({ [el.dataset.row]: rows[el.dataset.row].values[Number(el.dataset.v)] });
       app
-        .querySelectorAll(`[data-row="${el.dataset.row}"]`)
+        .querySelectorAll(`[data-row="${CSS.escape(el.dataset.row)}"]`)
         .forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     }),
   );

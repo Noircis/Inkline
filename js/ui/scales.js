@@ -320,7 +320,7 @@ function renderScales() {
     const key = b.dataset.sc;
     updateScale({ [key]: NUMERIC.has(key) ? Number(b.dataset.v) : b.dataset.v });
     app
-      .querySelectorAll(`[data-sc="${key}"]`)
+      .querySelectorAll(`[data-sc="${CSS.escape(key)}"]`)
       .forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     if (key === 'family') {
       // Another family: other modes (the first one if the mode chosen does not exist there).

@@ -235,7 +235,7 @@ export function gridHtml(b, selI, playI, limit = 0, an = null) {
       `<span class="gcs">${inner}</span></button>`;
   });
   if (!ended && M.length === all.length)
-    h += '<button type="button" class="gm add" data-gm="add" aria-label="Ajouter une mesure">+</button>';
+    h += `<button type="button" class="gm add" data-gm="add" aria-label="${esc(t('grid.addMeasure'))}">+</button>`;
   if (showAn) h += '<svg class="glinks" aria-hidden="true"></svg>';
   return h + '</div>';
 }

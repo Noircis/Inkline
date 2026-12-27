@@ -155,6 +155,9 @@ const seg = (key, values, cur, text) =>
     )
     .join('')}</div>`;
 
+/** Name of a tune to listen to: its title, or a text to translate (`#key`). */
+const exampleName = (x) => (x.startsWith('#') ? t('cad.examples.' + x.slice(1)) : x);
+
 /** Card of a cadence. */
 function renderCard() {
   silence();
@@ -171,7 +174,7 @@ function renderCard() {
   <section class="opt cad-card">
     <p class="cad-name">${esc(t('cad.items.' + c.id))}</p>
     <div class="cad-grid" data-grid="${b.id}">${gridHtml(b, null, null, 0, s.analysis ? { style: analysisStyle() } : null)}</div>
-    ${c.cf ? `<p class="hint">${esc(t('cad.cf', { tunes: c.cf.join(', ') }))}</p>` : ''}
+    ${c.cf ? `<p class="hint">${esc(t('cad.cf', { tunes: c.cf.map(exampleName).join(', ') }))}</p>` : ''}
     <div class="dg-transport">
       <button type="button" class="btn primary" id="cadPlay">&#9654; ${esc(t('cad.listen'))}</button>
       <button type="button" class="btn" id="cadLoop" aria-pressed="${player.loop}">🔁 ${esc(t('dict.loop'))}</button>

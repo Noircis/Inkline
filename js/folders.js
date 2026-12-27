@@ -25,6 +25,7 @@
  */
 
 import { uid, oneLine } from './util.js';
+import { t } from './i18n.js';
 
 /** "All notes" selection of the folder bar. */
 export const ALL = 'all';
@@ -84,14 +85,14 @@ export const NO_CAT = 'none';
 
 /**
  * Creates a folder.
- * @param {string} name
+ * @param {string} name "Folder", in the current language, if there is nothing left once cleaned.
  * @param {string} [color='blue']
  * @returns {Folder}
  */
 export function newFolder(name, color = 'blue') {
   return {
     id: uid(),
-    name: cleanFolderName(name) || 'Dossier',
+    name: cleanFolderName(name) || t('home.folder'),
     color: COLOR_KEYS.includes(color) ? color : 'blue',
     created: Date.now(),
   };

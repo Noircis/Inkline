@@ -95,6 +95,9 @@ Main files by size/importance: `render-staff.js`, `layout.js`, `score.js`, `stor
 
 ## Tests
 
+- Axioms: `AXIOMS.md` lists the rules that are always true; `tests/axioms/*.test.js` proves them (random data with a
+  printed seed, corpus, static analysis). A new field, module, text or HTML template is checked by them: when one
+  falls, fix the code, or correct the rule in `AXIOMS.md` if it was wrong.
 - Unit: `tests/*.test.js` with `node:test` + `node:assert/strict`, importing pure modules directly.
   IndexedDB tests use `fake-indexeddb`. New pure logic should come with a unit test.
 - E2E: `tests/e2e/*.spec.js`, shared helpers in `tests/e2e/helpers.js` (`openApp`, `newNoteWith`,

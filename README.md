@@ -36,6 +36,7 @@ The project is set up for **Visual Studio Code** (`.vscode/` folder, shared in t
 ## Tests and continuous integration
 
 - **Unit tests** (`tests/*.test.js`, `npm test`): the pure modules (rhythm, layout, fitting into measures, chords, iReal, storage, translations…), including a randomized test of measure fitting.
+- **Axioms** (`tests/axioms/*.test.js`, run by `npm test`): rules that are always true, checked on random data, on real files and on the code itself. The list is in [AXIOMS.md](AXIOMS.md).
 - **Interface tests** (`tests/e2e/*.spec.js`, `npm run test:e2e`): Playwright drives a real Chromium in phone format and replays the important flows (staff input, modes, measure fitting, folders, categories, search, backup, collapsed blocks, sharing, practice, measure selection, chord keyboard, chords and several staves, English interface, offline). Tap coordinates are computed by the app's layout engine: the tests do not depend on pixels. The server starts on its own (`scripts/dev.mjs --static`).
 - **Continuous integration** (`.github/workflows/check.yml`): on every push, GitHub runs `npm run check` then the interface tests. Results are in the repository's **Actions** tab, and as a green check or red cross next to each commit. On failure, screenshots and traces are attached to the report.
 
@@ -163,6 +164,7 @@ js/
     options.js        Settings screen: language, display, folders, backup, import, iReal, about
     list-view.js      list displays: Cards, Mosaic, List
 tests/                unit tests of the pure modules
+tests/axioms/         axioms: rules always true, see AXIOMS.md
 tests/e2e/            interface tests (Playwright)
 docs/                 generated documentation (npm run docs)
 ```

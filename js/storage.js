@@ -501,7 +501,7 @@ export function importFile(notes, text, folders = {}, practice = { programs: {},
   const d = JSON.parse(text);
   if (d && d.kind === 'note' && d.note) {
     const n = sanitizeNote(d.note, { freshIds: true });
-    if (!n) throw new Error('note invalide');
+    if (!n) throw new Error('invalid note');
     // The received note keeps its original creation date; it is "modified"
     // now (it moves to the top of the list).
     n.updated = Date.now();
@@ -511,7 +511,7 @@ export function importFile(notes, text, folders = {}, practice = { programs: {},
   const incoming = sanitizeNotes(d && d.notes ? d.notes : d, OWN);
   // Refused before anything is added: a file is imported whole or not at all.
   const hasPractice = !!(d && (d.programs || d.sessions));
-  if (!Object.keys(incoming).length && !hasPractice) throw new Error('aucune note');
+  if (!Object.keys(incoming).length && !hasPractice) throw new Error('no note');
   if (d && d.folders) {
     Object.values(sanitizeFolders(d.folders, OWN)).forEach((f) => {
       // Folder already there: add the categories it is missing (2.8.6),

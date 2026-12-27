@@ -176,6 +176,7 @@ export default {
     needName: 'Donne un nom au dossier.',
   },
   grid: {
+    addMeasure: 'Ajouter une mesure',
     badChord: 'accord non reconnu',
     delete: 'Suppr.',
     endingN: { one: '{n}re fin', other: '{n}e fin' },
@@ -353,6 +354,11 @@ export default {
     cf: 'À écouter : {tunes}',
     chain: 'Enchaîner les tonalités',
     chains: { chromatic: 'Chromatique', fourths: 'Quintes', none: 'Non', random: 'Hasard' },
+    examples: {
+      bebopAnatole: 'Anatole be-bop',
+      neapolitan: 'Sixte napolitaine',
+      rhythmBridge: 'I Got Rhythm (pont)',
+    },
     families: {
       iiVI: 'II-V-I majeur, mineur et mélange',
       anatole: "L'Anatole et ses variantes",

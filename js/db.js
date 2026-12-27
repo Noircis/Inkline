@@ -61,7 +61,7 @@ function done(req) {
 export function openDb(name = DB_NAME) {
   return new Promise((resolve, reject) => {
     if (typeof indexedDB === 'undefined') {
-      reject(new Error('IndexedDB indisponible'));
+      reject(new Error('IndexedDB unavailable'));
       return;
     }
     const req = indexedDB.open(name, DB_VERSION);
@@ -122,7 +122,7 @@ export function write(db, batches, strict = false) {
     const tx = db.transaction(names, 'readwrite', { durability: strict ? 'strict' : 'default' });
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error);
-    tx.onabort = () => reject(tx.error || new Error('transaction annulée'));
+    tx.onabort = () => reject(tx.error || new Error('transaction aborted'));
     names.forEach((name) => {
       const st = tx.objectStore(name);
       const b = batches[name];

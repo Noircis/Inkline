@@ -327,7 +327,7 @@ async function rasterize(svg, w, h) {
  */
 const toBlob = (canvas, type, quality) =>
   new Promise((res, rej) =>
-    canvas.toBlob((b) => (b ? res(b) : rej(new Error('export impossible'))), type, quality),
+    canvas.toBlob((b) => (b ? res(b) : rej(new Error('export failed'))), type, quality),
   );
 
 /**

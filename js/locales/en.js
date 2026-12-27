@@ -171,6 +171,7 @@ export default {
     needName: 'Give the folder a name.',
   },
   grid: {
+    addMeasure: 'Add a bar',
     badChord: 'chord not recognized',
     delete: 'Delete',
     endingN: { one: 'ending {n}', other: 'ending {n}' },
@@ -348,6 +349,11 @@ export default {
     cf: 'Listen to: {tunes}',
     chain: 'Chain the keys',
     chains: { chromatic: 'Chromatic', fourths: 'Fifths', none: 'No', random: 'Random' },
+    examples: {
+      bebopAnatole: 'Bebop anatole',
+      neapolitan: 'Neapolitan sixth',
+      rhythmBridge: 'I Got Rhythm (bridge)',
+    },
     families: {
       iiVI: 'Major, minor and mixed II-V-I',
       anatole: 'The Anatole and its variants',

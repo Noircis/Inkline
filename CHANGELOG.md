@@ -4,6 +4,18 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.40.6] - 2026-12-27
+
+### Fixed
+
+- **English interface**: a few texts were still in French: the name of the "add a bar" button for screen readers, and three examples in the cadence cards.
+
+### Technical
+
+- `AXIOMS.md`: the rules that are always true of Inkline, each with its test.
+- Axiom tests A17 to A21 (`tests/axioms/project.test.js`): languages, escaping of every value put in the page (its origin is followed through the whole app), offline cache, layers, documentation.
+- Three selectors built from page data go through `CSS.escape()`. Internal error messages are in English.
+
 ## [2.40.5] - 2026-12-27
 
 ### Fixed

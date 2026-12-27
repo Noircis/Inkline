@@ -215,7 +215,7 @@ test('A1 A2: reduced cases found by the axioms (2.40.2)', () => {
   // A file refused for having no note adds no folder either.
   const folders = {};
   const file = JSON.stringify({ notes: {}, folders: { f: { id: 'f', name: 'Jazz' } } });
-  assert.throws(() => importFile({}, file, folders), /aucune note/);
+  assert.throws(() => importFile({}, file, folders), /no note/);
   assert.deepEqual(folders, {});
 });
 

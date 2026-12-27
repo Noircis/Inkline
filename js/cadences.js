@@ -21,7 +21,7 @@ import { pickWeighted } from './ear.js';
  * @property {string} id Key (also of the translations: `cad.items.<id>`).
  * @property {string} family Id of its family.
  * @property {string} chart In C, iReal notation, measures separated by `/`.
- * @property {Array.<string>} [cf] Tunes to listen to.
+ * @property {Array.<string>} [cf] Tunes to listen to: titles, or `#key` for a text of `cad.examples`.
  */
 
 /**
@@ -52,17 +52,12 @@ export const CADENCES = Object.freeze(
     ['minor', 'iiVI', 'Dh7 / G7alt / C-7'],
     ['mixed', 'iiVI', 'Dh7 / G7alt / C^7'],
     ['anatole', 'anatole', 'C^7 / A-7 / D-7 / G7 / E-7 / A-7 / D-7 / G7'],
-    [
-      'secDom',
-      'anatole',
-      'C^7 / A7 / D7 / G7 / E7 / A7 / D7 / G7',
-      ['I Got Rhythm (pont)', 'Sweet Georgia Brown'],
-    ],
+    ['secDom', 'anatole', 'C^7 / A7 / D7 / G7 / E7 / A7 / D7 / G7', ['#rhythmBridge', 'Sweet Georgia Brown']],
     ['chromDom', 'anatole', 'C^7 / Eb7 / Ab7 / Db7 / Bb7 / Eb7 / Ab7 / Db7'],
     ['bothDom', 'anatole', 'C^7 / Eb7 / D7 / G7 / E7 / A7 / Ab7 / G7'],
     ['relII', 'anatole', 'C^7 / Eh7 A7 / D7 / Dh7 G7 / C^7'],
     ['relIIb', 'anatole', 'C^7 / Eb-7 Ab7 / D-7 G7 / C^7'],
-    ['ladybird', 'ladybird', 'C^7 / Eb^7 / Ab^7 / Db^7 / C^7', ['Lady Bird', 'Anatole be-bop']],
+    ['ladybird', 'ladybird', 'C^7 / Eb^7 / Ab^7 / Db^7 / C^7', ['Lady Bird', '#bebopAnatole']],
     ['ivm6', 'plagal', 'C^7 / F-6 / C^7', ['All of You']],
     ['bVII7', 'plagal', 'C^7 / Bb7 / C^7'],
     ['ivbVII', 'plagal', 'C^7 / F-7 Bb7 / C^7'],
@@ -72,7 +67,7 @@ export const CADENCES = Object.freeze(
     ['clicheMaj7', 'cliche', 'C- / C-^7 / C-7 / C-6', ['My Funny Valentine']],
     ['clicheS5', 'cliche', 'C- / C-#5 / C-6 / C-7', ['Charade', 'Israel']],
     ['mixolydian', 'modal', 'D-7 Bb7 / C^7'],
-    ['phrygian', 'modal', 'Db^7 / C^7', ['Sixte napolitaine']],
+    ['phrygian', 'modal', 'Db^7 / C^7', ['#neapolitan']],
     ['dorian', 'modal', 'Ah7 G-7 / C^7'],
     ['dimPassing', 'dim', 'C^7 C#o7 / D-7 D#o7 / E-7 A7 / D-7 G7 / C^7'],
   ].map(([id, family, chart, cf]) =>

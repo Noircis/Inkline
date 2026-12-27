@@ -106,7 +106,7 @@ function renderRgrid() {
       const value = el.dataset.rg === 'perBar' ? Number(raw) : raw;
       updateRgrid({ [el.dataset.rg]: value });
       app
-        .querySelectorAll(`[data-rg="${el.dataset.rg}"]`)
+        .querySelectorAll(`[data-rg="${CSS.escape(el.dataset.rg)}"]`)
         .forEach((x) => x.setAttribute('aria-checked', String(x === b)));
     }),
   );
