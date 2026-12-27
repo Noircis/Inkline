@@ -51,28 +51,35 @@ import {
 } from '../../metronome.js';
 import { esc } from '../../util.js';
 import { CROSS, PENCIL } from '../icons.js';
-import { activeTools, dockHtml } from './pages.js';
-import { M, SUB_KEYS, TOOLS } from './store.js';
+import { activeTools, dockHtml, wideHtml } from './pages.js';
+import { M, SUB_KEYS, TOOLS, isWide } from './store.js';
 
 // ---------- Frame ----------
 
 /**
  * A sub-page: the beats and the tempo, the panel (title, close, content),
- * the bottom bar.
+ * the bottom bar. On a wide screen, the panel is beside the dial.
  * @param {string} page
  * @param {string} body
  * @returns {string}
  */
 export function pageHtml(page, body) {
   const tool = TOOLS.includes(page);
-  return `<div class="metro-main sub">
-<div class="mtop">${page === 'meter' ? pulsesHtml() : lightsHtml()}
-<div class="mtempo" id="mTempo" role="button" tabindex="0" aria-label="${esc(t('metro.tempoZone'))}"><span class="mglyph">${unitGlyph(M.s)}</span><span id="mTempoVal">${M.s.tempo}</span></div></div>
-<div class="mpanel">
-<header class="metro-head"><h2>${esc(t('metro.page.' + (tool ? 'work' : page)))}</h2><span class="grow"></span><button type="button" class="btn ghost icon-btn" data-m="back" aria-label="${esc(t('metro.close'))}">${CROSS}</button></header>
+  // The main page of a wide screen shows the time signature: nothing to close.
+  const close =
+    M.view === 'main'
+      ? ''
+      : `<button type="button" class="btn ghost icon-btn" data-m="back" aria-label="${esc(t('metro.close'))}">${CROSS}</button>`;
+  const panel = `<div class="mpanel">
+<header class="metro-head"><h2>${esc(t('metro.page.' + (tool ? 'work' : page)))}</h2><span class="grow"></span>${close}</header>
 <div class="mscroll">${tool ? toolTabs(page) : ''}
 ${body}</div>
-</div>
+</div>`;
+  if (isWide()) return wideHtml(panel);
+  return `<div class="metro-main sub">
+<div class="mtop">${page === 'meter' ? pulsesHtml(true) : lightsHtml()}
+<div class="mtempo" id="mTempo" role="button" tabindex="0" aria-label="${esc(t('metro.tempoZone'))}"><span class="mglyph">${unitGlyph(M.s)}</span><span id="mTempoVal">${M.s.tempo}</span></div></div>
+${panel}
 ${dockHtml()}
 </div>`;
 }
@@ -239,9 +246,10 @@ function barHtml(attr, v, label, n, sel, cls = '') {
 
 /**
  * The pulses of the bar, by group, in rows a finger can use.
+ * @param {boolean} lights They are the lights too (at the top of a phone).
  * @returns {string}
  */
-function pulsesHtml() {
+function pulsesHtml(lights) {
   const levels = editableLevels();
   const sel = selection('levels').i;
   const rows = barRows(M.s);
@@ -253,7 +261,7 @@ function pulsesHtml() {
       i + 1,
       i === sel,
     );
-  return `<div class="mbars${grouped(M.s.den) ? ' grouped' : ''}${rows.length > 1 ? ' many' : ''}" id="mBeats">${rows
+  return `<div class="mbars${grouped(M.s.den) ? ' grouped' : ''}${rows.length > 1 ? ' many' : ''}"${lights ? ' id="mBeats"' : ''}>${rows
     .map(
       (r) =>
         `<div class="mbrow">${r.map((g) => `<div class="mgrp" style="--n:${g.length}">${g.map(bar).join('')}</div>`).join('')}</div>`,
@@ -378,7 +386,8 @@ function meterBody() {
     { v: 'once', label: t('metro.jazzOne') },
   ];
   let second =
-    levelEditor('levels', t('metro.pickPulse')) + block(t('metro.played'), choice('jazz', modes, M.s.jazz));
+    levelEditor('levels', t('metro.pickPulse'), isWide() ? pulsesHtml(false) : '') +
+    block(t('metro.played'), choice('jazz', modes, M.s.jazz));
   if (M.s.jazz === 'once')
     second += field(
       t('metro.onceBeat'),

@@ -11,7 +11,7 @@ import { t } from '../../i18n.js';
 import { SWING_MIN, dialSvg, polyRatio, swingApplies, tempoMarking, unitGlyph } from '../../metronome.js';
 import { esc } from '../../util.js';
 import { CHEVRON_DOWN, CHEVRON_RIGHT, PLAY, SAVED, STOP, TUNE } from '../icons.js';
-import { M, SUB_KEYS, TOOLS } from './store.js';
+import { M, SUB_KEYS, TOOLS, isWide } from './store.js';
 import { targetHtml } from './targets.js';
 
 /**
@@ -53,6 +53,9 @@ export function activeTools() {
 function tilesHtml() {
   const tools = activeTools();
   const swung = swingApplies(M.s) && M.s.swing > SWING_MIN;
+  // On a wide screen, the panel of one of them is always open.
+  const wide = isWide();
+  const shown = M.view === 'main' ? 'meter' : TOOLS.includes(M.view) ? 'work' : M.view;
   const tiles = [
     ['meter', `${M.s.num}/${M.s.den}`, M.s.jazz !== 'off'],
     ['subdiv', swung ? t('metro.swing') : t('metro.subTiles.' + SUB_KEYS[M.s.subdiv]), M.s.subdiv !== 'none'],
@@ -62,7 +65,7 @@ function tilesHtml() {
   return `<div class="mtiles">${tiles
     .map(
       ([p, v, act]) =>
-        `<button type="button" class="mtile${act ? ' act' : ''}" data-page="${esc(p)}"><small class="mitem-lbl">${esc(t('metro.tiles.' + p))}</small><span class="mitem-val">${esc(v)}</span></button>`,
+        `<button type="button" class="mtile${act ? ' act' : ''}" data-page="${esc(p)}"${wide && p === shown ? ' aria-current="true"' : ''}><small class="mitem-lbl">${esc(t('metro.tiles.' + p))}</small><span class="mitem-val">${esc(v)}</span></button>`,
     )
     .join('')}</div>`;
 }
@@ -91,15 +94,21 @@ function toolsHtml() {
 }
 
 /**
- * Main page: the dial, what is going on, the tiles, and the bottom bar.
+ * Header: fold, title, tempo marking, options. During a drag, the tempo.
  * @returns {string}
  */
-export function mainHtml() {
+function headHtml() {
   const mark = esc(tempoMarking(M.s.tempo));
-  return `<div class="metro-main">
-<header class="metro-head"><button type="button" class="btn ghost icon-btn" data-m="close" aria-label="${esc(t('metro.collapse'))}">${CHEVRON_DOWN}</button><h2>${esc(t('metro.title'))}</h2><span class="grow"></span><span class="mt-mark" id="mMark">${mark}</span><button type="button" class="btn ghost icon-btn" data-page="options" aria-label="${esc(t('metro.page.options'))}">${TUNE}</button>
-<div class="mlive" aria-hidden="true"><span class="mglyph">${unitGlyph(M.s)}</span><span class="mlive-val" id="mLive">${M.s.tempo}</span><span id="mLiveMark">${mark}</span></div></header>
-<div class="metro-stage">
+  return `<header class="metro-head"><button type="button" class="btn ghost icon-btn" data-m="close" aria-label="${esc(t('metro.collapse'))}">${CHEVRON_DOWN}</button><h2>${esc(t('metro.title'))}</h2><span class="grow"></span><span class="mt-mark" id="mMark">${mark}</span><button type="button" class="btn ghost icon-btn" data-page="options" aria-label="${esc(t('metro.page.options'))}">${TUNE}</button>
+<div class="mlive" aria-hidden="true"><span class="mglyph">${unitGlyph(M.s)}</span><span class="mlive-val" id="mLive">${M.s.tempo}</span><span id="mLiveMark">${mark}</span></div></header>`;
+}
+
+/**
+ * The dial, and what is going on: settings loaded, note, list, practice tools.
+ * @returns {string}
+ */
+function stageHtml() {
+  return `<div class="metro-stage">
 <div class="mdial">${dialSvg(M.s, {
     pulse: (n, l) => t('metro.pulseN', { n, l }),
     zone: t('metro.tempoZone'),
@@ -109,9 +118,35 @@ ${M.banner ? `<div class="mbanner" role="status"><span>${esc(M.banner.text)}</sp
 ${targetHtml()}
 ${lists.lineHtml()}
 ${toolsHtml()}
-</div>
+</div>`;
+}
+
+/**
+ * Main page on a phone: the dial, what is going on, the tiles, the bottom bar.
+ * @returns {string}
+ */
+export function mainHtml() {
+  return `<div class="metro-main">
+${headHtml()}
+${stageHtml()}
 ${tilesHtml()}
 ${dockHtml()}
+</div>`;
+}
+
+/**
+ * Every page on a wide screen (2.44): what is played on the left, always the
+ * same; the tiles and a panel of settings on the right.
+ * @param {string} panel HTML of the panel.
+ * @returns {string}
+ */
+export function wideHtml(panel) {
+  return `<div class="metro-main wide">
+${headHtml()}
+<div class="mleft">${stageHtml()}
+${dockHtml()}</div>
+<div class="mright">${tilesHtml()}
+${panel}</div>
 </div>`;
 }
 

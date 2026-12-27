@@ -35,7 +35,7 @@ import { closeOverlay } from '../nav.js';
 import { syncWake } from './display.js';
 import { editableLevels, swingLabel } from './panels.js';
 import { replace, save, savePresets, scheduleConfigure, setTempo, update } from './settings.js';
-import { openPage, openSheet, render } from './sheet.js';
+import { openSheet, render, showPage } from './sheet.js';
 import { DRAG_PX, LEVEL_PX, M, SLOP, sheet } from './store.js';
 import { saveToTarget, target } from './targets.js';
 
@@ -114,7 +114,7 @@ function selectBar(bar) {
  * @param {number} lv 0 to 4.
  */
 function setLevel(lv) {
-  const { field, i } = M.sel || { field: PAGE_FIELDS[M.view], i: 0 };
+  const { field, i } = M.sel || { field: PAGE_FIELDS[M.view] || 'levels', i: 0 };
   M.sel = { field, i };
   update(levelPatch(field, i, (v) => lv || (v > 0 ? -v : v)));
 }
@@ -125,15 +125,6 @@ const PAGE_FIELDS = /** @type {Object.<string, ('levels'|'subLevels'|'poly')>} *
   subdiv: 'subLevels',
   poly: 'poly',
 });
-
-/** The presets, from the bottom bar: a page of its own, or in place of the one open. */
-function showPresets() {
-  if (M.view === 'main') return openPage('presets');
-  if (M.view === 'presets') return closeOverlay();
-  if (M.view === 'list') return closeOverlay(); // back to the lists
-  M.view = 'presets';
-  render();
-}
 
 /** Adds a tap to the tap tempo series. */
 export function tap() {
@@ -167,7 +158,7 @@ export function onClick(e) {
   if (d.m === 'play' || d.m === 'stop') return togglePlay();
   if (d.m === 'minus') return setTempo(M.s.tempo - 1);
   if (d.m === 'plus') return setTempo(M.s.tempo + 1);
-  if (d.m === 'presets') return showPresets();
+  if (d.m === 'presets') return showPage('presets');
   if (d.m === 'undo' && M.banner) {
     M.s = M.banner.prev;
     M.banner = null;
@@ -188,8 +179,8 @@ export function onClick(e) {
     M.view = M.tool; // same place in the history: back returns to the main page
     return render();
   }
-  if (d.work || d.page === 'work') return openPage(M.tool);
-  if (d.page) return openPage(d.page);
+  if (d.work || d.page === 'work') return showPage(M.tool);
+  if (d.page) return showPage(d.page);
   if (d.load) {
     const p = M.presets.find((x) => x.id === d.load);
     if (p) {

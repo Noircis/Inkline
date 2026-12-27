@@ -87,6 +87,18 @@ export const SUB_KEYS = { none: 'none', 8: 's8', 3: 's3', 16: 's16', 5: 's5', 6:
 /** Practice tools: pages of the "Practice" tile, in the order of their tabs. */
 export const TOOLS = ['ramp', 'gap', 'poly'];
 
+/**
+ * Room for the dial and the settings side by side (2.44): a tablet, a
+ * computer, a phone on its side. The same condition is in `css/metronome.css`.
+ */
+export const WIDE = window.matchMedia('(min-width: 700px), (min-width: 560px) and (max-height: 480px)');
+
+/**
+ * Is the metronome drawn in two columns?
+ * @returns {boolean}
+ */
+export const isWide = () => WIDE.matches;
+
 /** Tempo drag: pixels per BPM. */
 export const DRAG_PX = 6;
 

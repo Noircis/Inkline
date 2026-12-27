@@ -15,6 +15,8 @@
  *   and opens a **sub-page**: a panel between the beats and the bottom bar,
  *   so that the tempo and Start stay in reach. A sub-page has its own history entry: Android's
  *   back button returns to the main page.
+ * - On a wide screen (2.44), the dial stays on the left and the pages open in
+ *   a panel on the right, the time signature first.
  * - Collapsed while playing, the metronome becomes a **mini-bar** at the
  *   bottom of every screen (above an open palette): beat lights, tempo − +,
  *   stop, expand. Its height is reserved (`--metro-h`) so it never hides

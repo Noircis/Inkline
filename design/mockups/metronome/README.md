@@ -2,7 +2,33 @@
 
 Étapes 1 à 3. Aucun code de l'appli n'a changé. Référence : 2.41.0.
 
-Sommaire : [tour 4, subdivision](#tour-4--la-subdivision-sur-le-cadran) · [tour 3, C2](#tour-3--c2-retenue) · [tour 2](#tour-2--c-affinée-le-tempo-se-glisse) · [tour 1, directions](#trois-directions) · [images](#images) · [diagnostic](#diagnostic) · [tableau des options](#toutes-les-options) · [recherche](#recherche)
+Sommaire : [dans l’appli](#dans-lappli--avant-et-après) · [tour 4, subdivision](#tour-4--la-subdivision-sur-le-cadran) · [tour 3, C2](#tour-3--c2-retenue) · [tour 2](#tour-2--c-affinée-le-tempo-se-glisse) · [tour 1, directions](#trois-directions) · [images](#images) · [diagnostic](#diagnostic) · [tableau des options](#toutes-les-options) · [recherche](#recherche)
+
+## Dans l’appli : avant et après
+
+Codé en quatre versions, avec le cercle intérieur (C2a) : 2.41.1 mini-barre, 2.42.0 écran principal, 2.43.0 feuilles, 2.44.0 tablette et PC.
+
+|                    | Avant (2.41.0)                                                                                                                                   | Après (2.44.0)                                                                                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Arrêt              | <a href="avant/phone-light/metronome.png"><img src="avant/phone-light/metronome.png" width="100%" alt="Arrêt, avant"></a>                        | <a href="apres/phone-light/metronome.png"><img src="apres/phone-light/metronome.png" width="100%" alt="Arrêt, après"></a>                        |
+| Swing              | <a href="avant/phone-light/metronome-swing.png"><img src="avant/phone-light/metronome-swing.png" width="100%" alt="Swing, avant"></a>            | <a href="apres/phone-light/metronome-swing.png"><img src="apres/phone-light/metronome-swing.png" width="100%" alt="Swing, après"></a>            |
+| 7/8                | <a href="avant/phone-light/metronome-7-8.png"><img src="avant/phone-light/metronome-7-8.png" width="100%" alt="7/8, avant"></a>                  | <a href="apres/phone-light/metronome-7-8.png"><img src="apres/phone-light/metronome-7-8.png" width="100%" alt="7/8, après"></a>                  |
+| Montée et silences | <a href="avant/phone-light/metronome-work.png"><img src="avant/phone-light/metronome-work.png" width="100%" alt="Montée et silences, avant"></a> | <a href="apres/phone-light/metronome-work.png"><img src="apres/phone-light/metronome-work.png" width="100%" alt="Montée et silences, après"></a> |
+| Polyrythme         | <a href="avant/phone-light/metronome-poly.png"><img src="avant/phone-light/metronome-poly.png" width="100%" alt="Polyrythme, avant"></a>         | <a href="apres/phone-light/metronome-poly.png"><img src="apres/phone-light/metronome-poly.png" width="100%" alt="Polyrythme, après"></a>         |
+| Mini-barre en 12/8 | <a href="avant/phone-light/mini-12-8.png"><img src="avant/phone-light/mini-12-8.png" width="100%" alt="Mini-barre en 12/8, avant"></a>           | <a href="apres/phone-light/mini-12-8.png"><img src="apres/phone-light/mini-12-8.png" width="100%" alt="Mini-barre en 12/8, après"></a>           |
+
+### Les feuilles
+
+<a href="apres/phone-light/metronome-meter.png"><img src="apres/phone-light/metronome-meter.png" width="24%" alt="Mesure"></a>
+<a href="apres/phone-light/metronome-meter-7-8.png"><img src="apres/phone-light/metronome-meter-7-8.png" width="24%" alt="Mesure 7/8"></a>
+<a href="apres/phone-light/metronome-subdiv.png"><img src="apres/phone-light/metronome-subdiv.png" width="24%" alt="Subdivision"></a>
+<a href="apres/phone-light/metronome-practice.png"><img src="apres/phone-light/metronome-practice.png" width="24%" alt="Travail"></a>
+
+### Sombre, tablette, PC
+
+<a href="apres/phone-dark/metronome-swing.png"><img src="apres/phone-dark/metronome-swing.png" width="24%" alt="Sombre"></a>
+<a href="apres/tablet-light/metronome-work.png"><img src="apres/tablet-light/metronome-work.png" width="32%" alt="Tablette"></a>
+<a href="apres/pc-light/metronome-7-8.png"><img src="apres/pc-light/metronome-7-8.png" width="40%" alt="PC"></a>
 
 ## Tour 4 : la subdivision sur le cadran
 

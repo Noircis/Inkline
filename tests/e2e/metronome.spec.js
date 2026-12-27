@@ -641,3 +641,68 @@ test('sub-pages: the tempo and Start stay, a volume is chosen then set, a click 
   await page.goBack();
   await expect(sheet(page)).toBeHidden();
 });
+
+for (const [w, h] of [
+  [1440, 900],
+  [820, 1180],
+  [844, 390],
+  [640, 360],
+])
+  test(`wide screen ${w}×${h}: the dial and the settings side by side`, async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.setViewportSize({ width: w, height: h });
+    await openApp(page);
+    await page.click('[data-metro-open]');
+    const check = async () => {
+      for (const sel of ['#mTempoVal', '.metro-play', '[data-m="tap"]', '.mpanel h2', '[data-page="work"]']) {
+        const box = await page.locator(sel).boundingBox();
+        expect(box.y, sel).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height, sel).toBeLessThanOrEqual(h);
+        expect(box.x + box.width, sel).toBeLessThanOrEqual(w);
+      }
+      for (const sel of ['.mscroll', '.metro-stage'])
+        expect(await page.locator(sel).evaluate((el) => el.scrollWidth - el.clientWidth), sel).toBe(0);
+    };
+    const title = page.locator('.mpanel h2');
+    // The time signature is open from the start: nothing to close.
+    await expect(title).toHaveText('Mesure');
+    await expect(page.locator('[data-m="back"]')).toHaveCount(0);
+    await check();
+    await page.click('[data-page="meter"]');
+    await expect(title).toHaveText('Mesure');
+    // The tiles replace the panel; back returns to the first one, whatever was seen.
+    for (const [p, name] of [
+      ['subdiv', 'Subdivision'],
+      ['sound', 'Son'],
+      ['work', 'Travail'],
+    ]) {
+      await page.click(`.mtile[data-page="${p}"]`);
+      await expect(title).toHaveText(name);
+      await expect(page.locator('.mtile[aria-current]')).toHaveAttribute('data-page', p);
+      await check();
+    }
+    await page.goBack();
+    await expect(title).toHaveText('Mesure');
+    // Dial and panel show the same volume.
+    await page.locator('.mbar[data-mbar="1"]').click();
+    await page.check('[data-k="level"][value="0"]');
+    await expect(page.locator('.sg[data-mbar="1"]')).toHaveClass(/off/);
+    await page.click('.metro-play');
+    await expect(page.locator('.sg.on')).toHaveCount(1, { timeout: 3000 });
+    await page.click('.metro-play');
+    // A list, two pages deep, then turned to a narrow screen.
+    await page.click('[data-m="presets"]');
+    await page.click('[data-ltab="lists"]');
+    await page.click('[data-lnew]');
+    await expect(title).toHaveText('Liste');
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.mtop')).toBeVisible();
+    await expect(title).toHaveText('Liste');
+    await page.goBack();
+    await expect(page.locator('[data-lnew]')).toBeVisible();
+    await page.goBack();
+    await expect(page.locator('.mtiles')).toBeVisible();
+    await page.goBack();
+    await expect(sheet(page)).toBeHidden();
+    expect(errors).toEqual([]);
+  });

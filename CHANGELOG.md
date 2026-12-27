@@ -4,6 +4,12 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.44.0] - 2026-12-27
+
+### Changed
+
+- **Metronome on a tablet, a computer or a phone on its side**: the dial, the tempo and Start stay on the left, the settings are on the right. The time signature is open from the start; a tile replaces it with another page.
+
 ## [2.43.0] - 2026-12-27
 
 ### Changed

@@ -8,11 +8,11 @@
 import * as engine from '../../metro-engine.js';
 import * as lists from './lists.js';
 import { t } from '../../i18n.js';
-import { openOverlay } from '../nav.js';
+import { closeOverlay, openOverlay } from '../nav.js';
 import { paintLights, renderMini } from './display.js';
 import { mainHtml } from './pages.js';
 import { PAGE_BODIES, pageHtml, presetsHtml } from './panels.js';
-import { M, notify, sheet } from './store.js';
+import { M, WIDE, isWide, notify, sheet } from './store.js';
 import { loadTargetSettings } from './targets.js';
 
 /**
@@ -68,13 +68,12 @@ export function openPage(page) {
  * @returns {function()} Puts them back.
  */
 function keepPlace() {
-  const scroller = sheet.querySelector('.mscroll, .metro-stage');
-  const top = scroller && drawn === M.view ? scroller.scrollTop : 0;
+  const scrollers = () => [...sheet.querySelectorAll('.mscroll, .metro-stage')];
+  const tops = drawn === M.view ? scrollers().map((x) => x.scrollTop) : [];
   const el = /** @type {HTMLInputElement} */ (document.activeElement);
   const k = sheet.contains(el) && drawn === M.view ? el.dataset.k : '';
   return () => {
-    const next = sheet.querySelector('.mscroll, .metro-stage');
-    if (next) next.scrollTop = top;
+    scrollers().forEach((x, i) => (x.scrollTop = tops[i] || 0));
     if (!k) return;
     const same = [...sheet.querySelectorAll('[data-k]')].find((x) => {
       const c = /** @type {HTMLInputElement} */ (x);
@@ -87,6 +86,23 @@ function keepPlace() {
 /** Page drawn last. */
 let drawn = '';
 
+/**
+ * Shows a sub-page from the main page, or in place of the one open (back
+ * then returns to the main page).
+ * @param {string} page
+ */
+export function showPage(page) {
+  // The time signature is the main page of a wide screen.
+  const home = page === 'meter' && isWide();
+  if (M.view === 'main') return home ? undefined : openPage(page);
+  if (home || (page === 'presets' && M.view !== 'list' && page === M.view)) return closeOverlay();
+  if (page === 'presets' && M.view === 'list') return closeOverlay(); // back to the lists
+  M.view = page;
+  M.editing = null;
+  M.sel = null;
+  render();
+}
+
 /** Redraws the sheet (current page) and the mini-bar. */
 export function render() {
   if (M.sheetOpen) {
@@ -94,7 +110,9 @@ export function render() {
     const restore = keepPlace();
     sheet.innerHTML =
       M.view === 'main'
-        ? mainHtml()
+        ? isWide()
+          ? pageHtml('meter', PAGE_BODIES.meter())
+          : mainHtml()
         : M.view === 'presets'
           ? presetsHtml()
           : M.view === 'lists'
@@ -110,3 +128,8 @@ export function render() {
   renderMini();
   notify();
 }
+
+// The screen was turned, or the window resized: one column or two.
+WIDE.addEventListener('change', () => {
+  if (M.sheetOpen) render();
+});
