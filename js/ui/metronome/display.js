@@ -8,8 +8,17 @@
 import * as engine from '../../metro-engine.js';
 import * as lists from './lists.js';
 import { t } from '../../i18n.js';
-import { LEVEL_MAX, meterLabel, pulseLevels, rampBars, unitGlyph } from '../../metronome.js';
+import {
+  LEVEL_MAX,
+  clickAt,
+  meterLabel,
+  pulseLevels,
+  pulseSeconds,
+  rampBars,
+  unitGlyph,
+} from '../../metronome.js';
 import { esc } from '../../util.js';
+import { paintTempo } from './settings.js';
 import { CHEVRON_UP, STOP } from '../icons.js';
 import { M, flashEl, mini, sheet } from './store.js';
 
@@ -42,8 +51,16 @@ export function renderMini() {
 }
 
 /**
- * Lights the sounding pulse in the sheet and the mini-bar.
- * @param {?{k: number, beat: number, bar: number, level: number}} p
+ * Click of the subdivision sounding (0: the pulse itself), on the audio clock.
+ * @param {{into: number, tempo: number}} p
+ * @returns {number}
+ */
+const clickOf = (p) => clickAt(M.s, p.into / pulseSeconds(M.s, p.tempo));
+
+/**
+ * Lights the sounding pulse in the sheet and the mini-bar, and on the dial
+ * the click of the subdivision.
+ * @param {?{k: number, beat: number, bar: number, level: number, into: number, tempo: number}} p
  */
 export function paintLights(p) {
   const silent = !!p && p.silent;
@@ -55,6 +72,10 @@ export function paintLights(p) {
     box.querySelectorAll(sel).forEach((el, i) => el.classList.toggle('on', !!p && i === p.beat));
     box.classList.toggle('silent-bar', silent);
   }
+  const click = p ? `${p.beat}.${clickOf(p)}` : '';
+  sheet
+    .querySelectorAll('[data-click]')
+    .forEach((el) => el.classList.toggle('on', /** @type {SVGElement} */ (el).dataset.click === click));
   const pb = sheet.querySelector('#mPoly');
   if (pb) {
     const hit = p && p.poly ? p.poly.hit : -1;
@@ -70,8 +91,7 @@ export function paintLights(p) {
  * @param {{bar: number, tempo: number}} p
  */
 function showRamp(p) {
-  const val = sheet.querySelector('#mTempoVal');
-  if (val) val.textContent = String(p.tempo);
+  paintTempo(p.tempo);
   const mt = mini.querySelector('.mm-tempo');
   if (mt) mt.textContent = `\u2934 ${unitGlyph(M.s)} ${p.tempo}`;
   const fill = /** @type {HTMLElement} */ (sheet.querySelector('#mRampFill'));
@@ -90,7 +110,9 @@ function loop() {
   if (p && p.tempo) M.liveTempo = p.tempo;
   lists.tick(p, sheet, mini);
   const pk = p && p.poly ? p.poly.k : null;
-  if (p && p.k === M.lastK && pk !== M.lastPolyK) paintLights(p);
+  const click = p && M.sheetOpen ? clickOf(p) : 0;
+  if (p && p.k === M.lastK && (pk !== M.lastPolyK || click !== M.lastClick)) paintLights(p);
+  M.lastClick = click;
   M.lastPolyK = pk;
   if (p && p.k !== M.lastK) {
     const first = M.lastK === null;

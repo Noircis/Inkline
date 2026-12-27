@@ -24,11 +24,14 @@ test.beforeEach(async ({ context }) => {
 
 const sheet = (page) => page.locator('#metroSheet');
 const mini = (page) => page.locator('#metroMini');
-const row = (page, p) => page.locator(`[data-page="${p}"] .mitem-val`);
+/** Value of a tile, or of the line of a practice tool that is on. */
+const row = (page, p) => page.locator(`[data-page="${p}"] .mitem-val, [data-work="${p}"] .mitem-val`);
+const TOOLS = ['ramp', 'gap', 'poly'];
 
 /** Opens a sub-page from the main page of the sheet. */
 async function goPage(page, p) {
-  await page.click(`[data-page="${p}"]`);
+  await page.click(`[data-page="${TOOLS.includes(p) ? 'work' : p}"]`);
+  if (TOOLS.includes(p)) await page.click(`[data-wtab="${p}"]`);
   await expect(sheet(page).locator('h2')).not.toHaveText('Métronome');
 }
 
@@ -50,7 +53,7 @@ test('from a note: bars, tempo, start, mini-bar, back closes the sheet', async (
   await expect(page.locator('[data-mbar]')).toHaveCount(4);
   await expect(page.locator('[data-mbar="0"]')).toHaveAttribute('aria-label', 'Pulsation 1, niveau 4');
   await expect(row(page, 'meter')).toHaveText('4/4');
-  await expect(row(page, 'jazz')).toHaveText('Aucun');
+  await expect(row(page, 'work')).toHaveText('Aucun');
 
   // Tap a bar: off, then on again at the same level.
   await page.click('[data-mbar="1"]');
@@ -114,10 +117,7 @@ test('time signature page: menus, groups, shortcuts, tempo unit', async ({ page 
   await expect(page.locator('input[data-k="unit"][value="group"]')).toBeChecked();
   await page.click('[data-m="back"]');
   await expect(row(page, 'meter')).toHaveText('6/8');
-  await expect(page.locator('.mt-unit')).toHaveText('♩. =');
-  // The main page draws the group limits, without the split buttons.
-  await expect(page.locator('[data-mcut]')).toHaveCount(0);
-  await expect(page.locator('.mgap.cut')).toHaveCount(1);
+  await expect(page.locator('.dial .un')).toHaveText('♩.');
   await goPage(page, 'subdiv');
   await expect(page.locator('[data-msub]')).toHaveCount(0); // no subdivision in /8
 });
@@ -141,13 +141,13 @@ test('subdivision page: per-click bars and swing; jazz once per bar with silence
   await page.locator('[data-k="swing"]').fill('67');
   await expect(page.locator('#mSwingVal')).toHaveText('ternaire');
   await page.click('[data-m="back"]');
-  await expect(row(page, 'subdiv')).toHaveText('Croches · Swing ternaire');
+  await expect(row(page, 'subdiv')).toHaveText('Swing');
 
-  await goPage(page, 'jazz');
+  await goPage(page, 'meter');
   await page.check('input[data-k="jazz"][value="once"]');
   await expect(page.locator('[data-k="twoBars"]')).toHaveCount(0); // now in Silences
   await page.click('[data-m="back"]');
-  await expect(row(page, 'jazz')).toHaveText('1 fois par mesure');
+  await expect(page.locator('[data-mbar].off')).toHaveCount(3);
   await goPage(page, 'gap');
   await page.check('input[data-k="gapMode"][value="bars"]');
   await page.selectOption('[data-k="gap.on"]', '1');
@@ -184,20 +184,20 @@ test('slide on a bar: the level snaps to the steps 0 to 4', async ({ page }) => 
 test('jazz 2 and 4 only in even x/4; sound and options; settings survive a reload', async ({ page }) => {
   await openApp(page);
   await page.click('[data-metro-open]');
-  await goPage(page, 'jazz');
+  await goPage(page, 'meter');
   await page.check('input[data-k="jazz"][value="24"]');
   await page.click('[data-m="back"]');
   await expect(page.locator('[data-mbar].off')).toHaveCount(2);
   await goPage(page, 'meter');
   await page.selectOption('[data-k="num"]', '3');
   await page.click('[data-m="back"]');
-  await goPage(page, 'jazz');
+  await goPage(page, 'meter');
   await expect(page.locator('input[data-k="jazz"][value="24"]')).toHaveCount(0);
   await page.click('[data-m="back"]');
   await goPage(page, 'meter');
   await page.selectOption('[data-k="num"]', '4');
   await page.click('[data-m="back"]');
-  await goPage(page, 'jazz');
+  await goPage(page, 'meter');
   await page.check('input[data-k="jazz"][value="24"]');
   await page.click('[data-m="back"]');
   await goPage(page, 'sound');
@@ -206,13 +206,14 @@ test('jazz 2 and 4 only in even x/4; sound and options; settings survive a reloa
   await goPage(page, 'options');
   await page.check('input[data-k="flash"]');
   await page.click('[data-m="back"]');
-  await expect(row(page, 'options')).toHaveText('Flash, Écran allumé');
   await steps(page, -1, 5);
   await page.reload();
   await page.click('[data-metro-open]');
   await expect(page.locator('#mTempoVal')).toHaveText('115');
-  await expect(row(page, 'jazz')).toHaveText('2 et 4');
+  await expect(page.locator('[data-mbar].off')).toHaveCount(2);
   await expect(row(page, 'sound')).toHaveText('Bois');
+  await goPage(page, 'options');
+  await expect(page.locator('input[data-k="flash"]')).toBeChecked();
 });
 
 test('TAP button, tap on the number, drag on the number, hold +', async ({ page }) => {
@@ -260,7 +261,7 @@ test('presets: save, load, rename, delete', async ({ page }) => {
   await openApp(page);
   await page.click('[data-metro-open]');
   await steps(page, -1, 5);
-  await goPage(page, 'jazz');
+  await goPage(page, 'meter');
   await page.check('input[data-k="jazz"][value="24"]');
   await page.click('[data-m="back"]');
   await page.click('[data-m="presets"]');
@@ -311,8 +312,8 @@ test.describe('English', () => {
     await openApp(page);
     await page.click('[data-metro-open]');
     await expect(sheet(page).locator('h2')).toHaveText('Metronome');
-    await expect(page.locator('[data-page="meter"] .mitem-lbl')).toHaveText('Time signature');
-    await expect(page.locator('.metro-play')).toHaveText('▶ Start');
+    await expect(page.locator('[data-page="meter"] .mitem-lbl')).toHaveText('Meter');
+    await expect(page.locator('.metro-play')).toHaveAttribute('aria-label', 'Start');
     await expect(page.locator('[data-m="tap"]')).toHaveText('TAP');
     await page.click('[data-m="presets"]');
     await expect(page.locator('#mpSave button')).toHaveText('Save');
@@ -327,7 +328,8 @@ test('random silences: bars rendered ahead, chunk after chunk; lights in grey', 
   await page.check('input[data-k="gapMode"][value="random"]');
   await page.selectOption('[data-k="gap.pct"]', '90');
   await page.click('[data-m="back"]');
-  await expect(row(page, 'gap')).toHaveText('Hasard 90 %');
+  await expect(row(page, 'gap')).toHaveText('90 %');
+  await expect(page.locator('[data-work="gap"] small')).toHaveText('Hasard');
   await page.click('.metro-play');
   // 12 s ahead in chunks of about 4 s: several renders, none of them a loop.
   await expect.poll(() => page.evaluate(() => window.__renders.length)).toBeGreaterThan(2);
@@ -361,7 +363,7 @@ test('tempo ramp: the number follows, then the metronome stops at the end', asyn
   await expect(page.locator('.mhint').last()).toHaveText('300 → 320 en 3 mesures');
   await page.click('[data-m="back"]');
   await expect(row(page, 'ramp')).toHaveText('300 → 320');
-  await expect(page.locator('.mramp')).toBeVisible();
+  await expect(page.locator('#mRampFill')).toHaveCount(1);
   await page.click('.metro-play');
   await expect(page.locator('#mTempoVal')).toHaveText('320', { timeout: 4000 });
   // Three bars of 2/4 (about 1.2 s), then it stops; the tempo is back at the start.
@@ -397,7 +399,7 @@ test('block button, long press: metronome at the tempo, time signature and swing
   await longPress(page, '.block.active [data-metro-block]');
   await page.click('[data-a="open"]');
   await expect(page.locator('#mTempoVal')).toHaveText('120');
-  await expect(row(page, 'subdiv')).toHaveText('Croches · Swing ternaire');
+  await expect(row(page, 'subdiv')).toHaveText('Swing');
   expect(errors).toEqual([]);
 });
 
@@ -442,7 +444,7 @@ test('polyrhythm: 3 over 2 bars, its lights, a longer cycle; lock-screen loop', 
   const errors = collectErrors(page);
   await openApp(page);
   await page.click('[data-metro-open]');
-  await expect(row(page, 'poly')).toHaveText('Aucun');
+  await expect(page.locator('[data-work]')).toHaveCount(0);
   await goPage(page, 'poly');
   await page.check('[data-k="polyOn"]');
   await page.selectOption('[data-k="poly.bars"]', '2');
@@ -490,4 +492,91 @@ for (const [num, den] of [
     }
     await mini(page).locator('[data-m="stop"]').click();
     await expect(mini(page)).toBeHidden();
+  });
+
+test('dial: +5 and −5, the header during a drag, the pulses and the tempo from the keyboard', async ({
+  page,
+}) => {
+  await openApp(page);
+  await page.click('[data-metro-open]');
+  const val = page.locator('#mTempoVal');
+  await page.locator('#mUp').click();
+  await expect(val).toHaveText('125');
+  await expect(page.locator('#mUp')).toHaveText('130');
+  await page.locator('#mDown').click();
+  await page.locator('#mDown').click();
+  await expect(val).toHaveText('115');
+  // Drag: the header shows the tempo, then the title again.
+  const box = await page.locator('#mTempo').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 30, { steps: 5 });
+  await expect(page.locator('.mlive')).toBeVisible();
+  await expect(page.locator('#mLive')).toHaveText('120');
+  await expect(page.locator('#mLiveMark')).toHaveText('Allegro');
+  await page.mouse.up();
+  await expect(page.locator('.mlive')).toBeHidden();
+  await page.locator('[data-mbar="3"]').focus();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-mbar="3"]')).toHaveClass(/off/);
+});
+
+test('dial: the ring of clicks follows the subdivision, a muted click is empty', async ({ page }) => {
+  await openApp(page);
+  await page.click('[data-metro-open]');
+  await expect(page.locator('[data-click]')).toHaveCount(0);
+  await steps(page, -1, 60);
+  await goPage(page, 'subdiv');
+  await page.click('[data-msub="3"]');
+  await page.click('[data-msubbar="0"]');
+  await page.click('[data-m="back"]');
+  await expect(page.locator('[data-click]')).toHaveCount(12);
+  await expect(page.locator('[data-click="0.1"]')).toHaveClass(/off/);
+  await page.click('.metro-play');
+  // At 60 BPM, each click of the first pulse is lit for a third of a second, one at a time.
+  for (const c of ['1.0', '1.1', '1.2', '2.0'])
+    await expect(page.locator('[data-click].on')).toHaveAttribute('data-click', c, { timeout: 5000 });
+  await page.click('.metro-play');
+});
+
+for (const [w, h] of [
+  [390, 844],
+  [360, 640],
+])
+  test(`main page at ${w}×${h}: tempo and Start on the screen in every state`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    await openApp(page);
+    await newNoteWith(page, 'text');
+    const check = async () => {
+      for (const sel of [
+        '#mTempoVal',
+        '.metro-play',
+        '[data-m="tap"]',
+        '[data-step="1"]',
+        '[data-step="-1"]',
+      ]) {
+        const box = await page.locator(sel).boundingBox();
+        expect(box.y, sel).toBeGreaterThanOrEqual(0);
+        expect(box.y + box.height, sel).toBeLessThanOrEqual(h);
+        expect(box.x + box.width, sel).toBeLessThanOrEqual(w);
+        if (sel !== '#mTempoVal') expect(Math.min(box.width, box.height), sel).toBeGreaterThanOrEqual(44);
+      }
+      const stage = page.locator('.metro-stage');
+      expect(await stage.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    };
+    await page.click('[data-metro-open]');
+    await check();
+    await goPage(page, 'ramp');
+    await page.check('[data-k="rampOn"]');
+    await page.click('[data-wtab="gap"]');
+    await page.check('input[data-k="gapMode"][value="bars"]');
+    await page.click('[data-wtab="poly"]');
+    await page.check('[data-k="polyOn"]');
+    await page.goBack(); // the three tools are one page
+    await expect(row(page, 'work')).toHaveText('3 actifs');
+    await expect(page.locator('[data-work]')).toHaveCount(3);
+    await check();
+    await page.click('.metro-play');
+    await check();
+    await page.click('.metro-play');
   });

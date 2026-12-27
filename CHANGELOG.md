@@ -4,6 +4,21 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.42.0] - 2026-12-27
+
+### Changed
+
+- **Metronome: a new main page**, on one screen without scrolling. The bar is a dial: each beat fills with its volume and lights up when it sounds. The tempo is in the middle.
+- **Tempo**: slide up or down in the middle of the dial; the header shows the number your finger hides. The numbers above and below are 5 BPM away: tap one to go there.
+- **Subdivision on the dial**: a ring inside shows every click, and lights them one by one. With swing, the second eighth moves to its real place. A muted click is empty.
+- **Bottom bar**: TAP, −, Start or Stop, + and the presets, always in reach.
+- **Four tiles** instead of eight rows: time signature, subdivision, sound, practice. The ramp, the silences and the polyrhythm share the Practice page; each one that is on has its line under the dial. "2 and 4" and "once per bar" are on the time signature page, the options in the header.
+- To set the volume of a beat, slide it away from the center or towards it.
+
+### Fixed
+
+- At the bottom of the metronome, Start covered some of the rows.
+
 ## [2.41.1] - 2026-12-27
 
 ### Changed

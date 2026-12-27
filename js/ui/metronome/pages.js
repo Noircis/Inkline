@@ -30,6 +30,7 @@ import {
   audible,
   canCountGroups,
   canTwoFour,
+  dialSvg,
   groupChoices,
   groupHeads,
   grouped,
@@ -46,7 +47,8 @@ import {
   unitGlyph,
 } from '../../metronome.js';
 import { esc } from '../../util.js';
-import { M, PAGES, SUB_KEYS } from './store.js';
+import { CHEVRON_DOWN, CHEVRON_RIGHT, PLAY, SAVED, STOP, TUNE } from '../icons.js';
+import { M, SUB_KEYS, TOOLS } from './store.js';
 import { targetHtml } from './targets.js';
 
 /**
@@ -57,7 +59,8 @@ import { targetHtml } from './targets.js';
  */
 export function pageHtml(page, body) {
   return `<div class="metro-wrap">
-<header class="metro-head"><button type="button" class="btn ghost" data-m="back">&#8249; ${esc(t('metro.title'))}</button><span class="grow"></span><h2>${esc(t('metro.page.' + page))}</h2></header>
+<header class="metro-head"><button type="button" class="btn ghost" data-m="back">&#8249; ${esc(t('metro.title'))}</button><span class="grow"></span><h2>${esc(t('metro.page.' + (TOOLS.includes(page) ? 'work' : page)))}</h2></header>
+${TOOLS.includes(page) ? toolTabs(page) : ''}
 ${body}
 </div>`;
 }
@@ -127,85 +130,128 @@ function barsHtml(opt = {}) {
 }
 
 /**
- * Short value shown on each row of the main page.
+ * Short value of a setting, shown on the main page.
  * @param {string} page
  * @returns {string}
  */
 function rowValue(page) {
   switch (page) {
-    case 'meter':
-      return meterLabel(M.s);
-    case 'subdiv':
-      return (
-        t(M.s.subdiv === 'none' ? 'metro.subNone' : 'metro.subs.' + SUB_KEYS[M.s.subdiv]) +
-        (swingApplies(M.s) && M.s.swing > SWING_MIN
-          ? ' · ' + t('metro.swing') + ' ' + swingLabel(M.s.swing)
-          : '')
-      );
     case 'sound':
       return t('metro.sounds.' + M.s.sound);
-    case 'jazz':
-      return t(M.s.jazz === '24' ? 'metro.jazz24' : M.s.jazz === 'once' ? 'metro.jazzOnce' : 'metro.jazzOff');
     case 'gap':
       if (M.s.gap.mode === 'bars') return `${M.s.gap.on} + ${M.s.gap.off}`;
-      if (M.s.gap.mode === 'random')
-        return `${t('metro.gapModes.random')} ${t('metro.pctN', { n: M.s.gap.pct })}`;
+      if (M.s.gap.mode === 'random') return t('metro.pctN', { n: M.s.gap.pct });
       if (M.s.gap.mode === 'grow')
         return `${t('metro.pctN', { n: M.s.gap.from })} → ${t('metro.pctN', { n: M.s.gap.to })}`;
       return t('metro.gapModes.off');
     case 'ramp':
-      return M.s.ramp.on ? `${M.s.tempo} → ${M.s.ramp.to}` : t('metro.optionsNone');
+      return `${M.s.tempo} → ${M.s.ramp.to}`;
     case 'poly':
-      return M.s.poly.on ? polyRatio(M.s) : t('metro.polyOff');
-    default: {
-      const on = ['vibrate', 'flash', 'wake'].filter((k) => M.s[k]).map((k) => t('metro.' + k));
-      return on.length ? on.join(', ') : t('metro.optionsNone');
-    }
+      return polyRatio(M.s);
+    default:
+      return '';
   }
 }
 
 /**
- * Main page: lights and levels, tempo, the rows to the sub-pages, Start.
+ * Tools of the "Practice" tile that are on.
+ * @returns {Array.<string>} Pages of {@link TOOLS}.
+ */
+function activeTools() {
+  return TOOLS.filter((k) => (k === 'gap' ? M.s.gap.mode !== 'off' : M.s[k].on));
+}
+
+/**
+ * The four tiles under the dial: what is set, and the way to change it.
+ * @returns {string}
+ */
+function tilesHtml() {
+  const tools = activeTools();
+  const swung = swingApplies(M.s) && M.s.swing > SWING_MIN;
+  const tiles = [
+    ['meter', `${M.s.num}/${M.s.den}`, M.s.jazz !== 'off'],
+    ['subdiv', swung ? t('metro.swing') : t('metro.subTiles.' + SUB_KEYS[M.s.subdiv]), M.s.subdiv !== 'none'],
+    ['sound', rowValue('sound'), false],
+    ['work', tools.length ? t('metro.activeN', { n: tools.length }) : t('metro.workNone'), tools.length > 0],
+  ];
+  return `<div class="mtiles">${tiles
+    .map(
+      ([p, v, act]) =>
+        `<button type="button" class="mtile${act ? ' act' : ''}" data-page="${esc(p)}"><small class="mitem-lbl">${esc(t('metro.tiles.' + p))}</small><span class="mitem-val">${esc(v)}</span></button>`,
+    )
+    .join('')}</div>`;
+}
+
+/**
+ * The practice tools that are on: their settings, and for a ramp how far it
+ * is. One has a line; several share it, so that the dial stays large. A tap
+ * opens the page of the tool.
+ * @returns {string}
+ */
+function toolsHtml() {
+  const detail = {
+    ramp: () =>
+      `${M.s.ramp.to >= M.s.tempo ? '+' : '−'}${M.s.ramp.step} / ${t('metro.barsN', { n: M.s.ramp.every })}`,
+    gap: () => (M.s.gap.mode === 'off' ? '' : t('metro.gapModes.' + M.s.gap.mode)),
+    poly: () => t('metro.sounds.' + M.s.poly.sound),
+  };
+  const tools = activeTools();
+  const html = tools
+    .map(
+      (k) =>
+        `<div class="mctx"><button type="button" class="mctx-row" data-work="${k}"><span class="mctx-lbl">${esc(t('metro.page.' + k))} <small>${esc(detail[k]())}</small></span><span class="mitem-val">${esc(rowValue(k))}</span>${CHEVRON_RIGHT}</button>${k === 'ramp' ? '<span class="mramp-bar" aria-hidden="true"><span id="mRampFill"></span></span>' : ''}</div>`,
+    )
+    .join('');
+  return html ? `<div class="mtoolrow${tools.length > 1 ? ' many' : ''}">${html}</div>` : '';
+}
+
+/**
+ * Main page: the dial, what is going on, the tiles, and the bottom bar.
  * @returns {string}
  */
 export function mainHtml() {
-  const on = engine.isRunning();
-  const step = (n) =>
-    `<button type="button" class="btn icon-btn mstep" data-step="${n}" aria-label="${esc(t('metro.stepN', { n: n > 0 ? '+' + n : String(n) }))}">${n > 0 ? '+' : '&minus;'}</button>`;
-  const rows = PAGES.map(
-    (p) =>
-      `<li><button type="button" class="mitem" data-page="${p}"><span class="mitem-lbl">${esc(t('metro.page.' + p))}</span><span class="mitem-val">${esc(rowValue(p))}</span><span class="mitem-go" aria-hidden="true">&#8250;</span></button></li>`,
-  ).join('');
-  return `<div class="metro-wrap">
-<header class="metro-head"><button type="button" class="btn icon-btn" data-m="close" aria-label="${esc(t('metro.collapse'))}">&#x2304;</button><h2>${esc(t('metro.title'))}</h2><span class="grow"></span><button type="button" class="btn icon-btn" data-m="presets" aria-label="${esc(t('metro.presets'))}">&#9733;</button></header>
+  const mark = esc(tempoMarking(M.s.tempo));
+  return `<div class="metro-main">
+<header class="metro-head"><button type="button" class="btn ghost icon-btn" data-m="close" aria-label="${esc(t('metro.collapse'))}">${CHEVRON_DOWN}</button><h2>${esc(t('metro.title'))}</h2><span class="grow"></span><span class="mt-mark" id="mMark">${mark}</span><button type="button" class="btn ghost icon-btn" data-page="options" aria-label="${esc(t('metro.page.options'))}">${TUNE}</button>
+<div class="mlive" aria-hidden="true"><span class="mglyph">${unitGlyph(M.s)}</span><span class="mlive-val" id="mLive">${M.s.tempo}</span><span id="mLiveMark">${mark}</span></div></header>
+<div class="metro-stage">
+<div class="mdial">${dialSvg(M.s, {
+    pulse: (n, l) => t('metro.pulseN', { n, l }),
+    zone: t('metro.tempoZone'),
+    poly: `${t('metro.polyLights')} ${M.s.poly.on ? polyRatio(M.s) : ''}`,
+  })}</div>
 ${M.banner ? `<div class="mbanner" role="status"><span>${esc(M.banner.text)}</span><button type="button" class="btn ghost" data-m="undo">${esc(t('metro.undo'))}</button></div>` : ''}
-${barsHtml()}
-${polyLightsHtml()}
-<div class="metro-tempo-row">
-<button type="button" class="mtap" data-m="tap">${esc(t('metro.tap'))}</button>
-<div class="metro-tempo" id="mTempo" role="button" tabindex="0" aria-label="${esc(t('metro.tempoZone'))}"><span class="mt-unit">${unitGlyph(M.s)} =</span> <span id="mTempoVal" class="mt-val">${M.s.tempo}</span><div id="mMark" class="mt-mark">${esc(tempoMarking(M.s.tempo))}</div></div>
-<div class="metro-steps">${step(-1)}${step(1)}</div>
-</div>
-${M.s.ramp.on ? `<div class="mramp" aria-hidden="true"><span>&#10548; <span class="mglyph">${unitGlyph(M.s)}</span> ${M.s.tempo} → ${M.s.ramp.to}</span><span class="mramp-bar"><span id="mRampFill"></span></span></div>` : ''}
-${lists.lineHtml()}
-<ul class="mlist">${rows}</ul>
 ${targetHtml()}
-<button type="button" class="btn primary metro-play${on ? ' on' : ''}" data-m="play">${on ? '&#9632; ' + esc(t('metro.stop')) : '&#9654; ' + esc(t('metro.start'))}</button>
+${lists.lineHtml()}
+${toolsHtml()}
+</div>
+${tilesHtml()}
+${dockHtml()}
 </div>`;
 }
 
 /**
- * Lights of the polyrhythm hits, under the bars (when it is on).
+ * The bottom bar: TAP, − and +, Start in the middle, the presets.
  * @returns {string}
  */
-function polyLightsHtml() {
-  if (!M.s.poly.on) return '';
-  const dots = M.s.poly.levels
-    .map(
-      (v) => `<span class="mpoly-dot${v > 0 ? '' : ' off'}" style="--lv:${audible(v) / LEVEL_MAX}"></span>`,
-    )
-    .join('');
-  return `<div class="mpoly" id="mPoly" role="img" aria-label="${esc(t('metro.polyLights') + ' ' + polyRatio(M.s))}"><span class="mpoly-ratio">${esc(polyRatio(M.s))}</span>${dots}</div>`;
+function dockHtml() {
+  const on = engine.isRunning();
+  const step = (n) =>
+    `<button type="button" class="btn mstep" data-step="${n}" aria-label="${esc(t('metro.stepN', { n: n > 0 ? '+' + n : String(n) }))}">${n > 0 ? '+' : '&minus;'}</button>`;
+  return `<div class="mdock"><button type="button" class="btn mtap" data-m="tap">${esc(t('metro.tap'))}</button>${step(-1)}<button type="button" class="btn primary metro-play${on ? ' on' : ''}" data-m="play" aria-label="${esc(t(on ? 'metro.stop' : 'metro.start'))}">${on ? STOP : PLAY}</button>${step(1)}<button type="button" class="btn ghost mpre" data-m="presets">${SAVED}<small>${esc(t('metro.presets'))}</small></button></div>`;
+}
+
+/**
+ * Choice between the three practice tools, at the top of their pages.
+ * @param {string} on Tool shown.
+ * @returns {string}
+ */
+function toolTabs(on) {
+  const active = activeTools();
+  return `<div class="seg mtabs mtools" role="tablist">${TOOLS.map(
+    (k) =>
+      `<button type="button" role="tab" data-wtab="${k}" aria-selected="${k === on}">${esc(t('metro.page.' + k))}${active.includes(k) ? '<i class="mon" aria-hidden="true"></i>' : ''}</button>`,
+  ).join('')}</div>`;
 }
 
 /**
@@ -245,7 +291,7 @@ ${barsHtml({ cuts: true })}
       `<label class="mcheck"><input type="radio" name="mUnit" data-k="unit" value="${u}"${M.s.unit === u ? ' checked' : ''}> <span class="mglyph">${unitGlyph({ ...M.s, unit: u })}</span> ${esc(t(u === 'group' ? 'metro.unitGroup' : 'metro.unitPulse'))}</label>`;
     rows += `<div class="mrow"><span class="mlbl">${esc(t('metro.tempoCounts'))}</span><div class="mrow-sub">${radio('pulse')}${radio('group')}</div></div>`;
   }
-  return rows ? html + `<div class="metro-rows">${rows}</div>` : html;
+  return `${html}${rows ? `<div class="metro-rows">${rows}</div>` : ''}<h3 class="msec">${esc(t('metro.played'))}</h3>${jazzBody()}`;
 }
 
 /**
@@ -297,7 +343,7 @@ function soundBody() {
 }
 
 /**
- * Jazz page: off, 2 and 4, once per bar (with its beat and "every other bar").
+ * Beats played (time signature page): all, 2 and 4, or a single one.
  * @returns {string}
  */
 function jazzBody() {
@@ -435,7 +481,6 @@ export const PAGE_BODIES = {
   meter: meterBody,
   subdiv: subdivBody,
   sound: soundBody,
-  jazz: jazzBody,
   poly: polyBody,
   gap: gapBody,
   ramp: rampBody,

@@ -10,13 +10,15 @@ import { sanitizeMetro, METRO_DEFAULTS } from '../../metronome.js';
 
 /**
  * State of the interface, shared by the modules of the folder.
- * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, editing: ?string, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number}}
+ * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, tool: string, editing: ?string, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number, lastClick: number}}
  */
 export const M = {
   s: sanitizeMetro(getMeta().metro || METRO_DEFAULTS),
   presets: getMeta().metroPresets || [],
-  /** Sheet page: `main`, one of {@link PAGES}, `presets`, `lists` or `list` (2.23). */
+  /** Sheet page: `main`, a sub-page, `presets`, `lists` or `list` (2.23). */
   view: 'main',
+  /** Practice tool shown last (page of the "Practice" tile). */
+  tool: 'ramp',
   /** Preset being renamed (id). */
   editing: null,
   /** Tap tempo series (ms). */
@@ -45,6 +47,8 @@ export const M = {
   repeat: 0,
   /** Last polyrhythm hit lit. */
   lastPolyK: null,
+  /** Last click of the subdivision lit. */
+  lastClick: 0,
 };
 
 /**
@@ -78,8 +82,8 @@ document.body.append(sheet, mini, flashEl);
 /** Subdivision → dictionary key suffix (keys cannot hold dots). */
 export const SUB_KEYS = { none: 'none', 8: 's8', 3: 's3', 16: 's16', 5: 's5', 6: 's6', 7: 's7' };
 
-/** Sub-pages of the sheet, in the order of the rows. */
-export const PAGES = ['meter', 'subdiv', 'sound', 'jazz', 'poly', 'gap', 'ramp', 'options'];
+/** Practice tools: pages of the "Practice" tile, in the order of their tabs. */
+export const TOOLS = ['ramp', 'gap', 'poly'];
 
 /** Tempo drag: pixels per BPM. */
 export const DRAG_PX = 6;

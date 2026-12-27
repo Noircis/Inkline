@@ -53,6 +53,7 @@ import {
 } from '../../metro-lists.js';
 import * as engine from '../../metro-engine.js';
 import { confirmTap } from '../common.js';
+import { CROSS, SKIP_BACK, SKIP_NEXT } from '../icons.js';
 
 /**
  * What the sheet hands to this module.
@@ -290,7 +291,7 @@ export function lineHtml() {
   if (!st) return '';
   const name = stepName(st, ctx.presets());
   return `<div class="ml-line" role="group" aria-label="${esc(t('lists.playing', { name: l.name }))}">
-<div class="ml-line-row"><button type="button" class="btn icon-btn" data-lprev aria-label="${esc(t('lists.prev'))}">&#9664;</button><span class="ml-pos" id="mlPos">${armed.step + 1}/${l.steps.length}</span><span class="ml-cur" id="mlCur">${esc(name)}</span><span class="ml-left" id="mlLeft">${esc(durationLabel(st.dur))}</span><button type="button" class="btn icon-btn" data-lnext aria-label="${esc(t('lists.next'))}">&#9654;</button><button type="button" class="btn icon-btn" data-lquit aria-label="${esc(t('lists.quit'))}">&#x2715;</button></div>
+<div class="ml-line-row"><button type="button" class="btn icon-btn" data-lprev aria-label="${esc(t('lists.prev'))}">${SKIP_BACK}</button><span class="ml-pos" id="mlPos">${armed.step + 1}/${l.steps.length}</span><span class="ml-cur" id="mlCur">${esc(name)}</span><span class="ml-left" id="mlLeft">${esc(durationLabel(st.dur))}</span><button type="button" class="btn icon-btn" data-lnext aria-label="${esc(t('lists.next'))}">${SKIP_NEXT}</button><button type="button" class="btn icon-btn" data-lquit aria-label="${esc(t('lists.quit'))}">${CROSS}</button></div>
 <div class="ml-progress" aria-hidden="true"><span id="mlFill"></span></div>
 </div>`;
 }

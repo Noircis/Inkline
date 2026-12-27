@@ -7,12 +7,12 @@ const BASE = 'css/base.css';
 const SHEETS = filesIn('css').filter((p) => p.endsWith('.css') && !p.endsWith('fonts.css'));
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 
-/** Sizes that belong to the music: chords, measure numbers, marks of a chart, the big tempo number. */
+/** Sizes that belong to the music: chords, measure numbers, marks of a chart, the tempo and its unit on the dial and in the header. */
 const MUSIC = {
   'css/staff.css': 4,
   'css/grid.css': 11,
   'css/practice.css': 4,
-  'css/metronome.css': 1,
+  'css/metronome.css': 4,
 };
 
 /** Declarations of a property in a stylesheet. */

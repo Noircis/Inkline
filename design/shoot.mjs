@@ -187,7 +187,7 @@ const SCREENS = {
   'metronome-poly': { open: (p) => metroWith(p, POLY, { play: true }) },
   'metronome-meter': { open: (p) => metro(p, '[data-page=meter]') },
   'metronome-sound': { open: (p) => metro(p, '[data-page=sound]') },
-  'metronome-jazz': { open: (p) => metro(p, '[data-page=jazz]') },
+  'metronome-practice': { open: (p) => metroWith(p, WORK, { sub: '[data-page=work]' }) },
   'metronome-presets': { open: (p) => metro(p, '[data-m=presets]') },
 };
 

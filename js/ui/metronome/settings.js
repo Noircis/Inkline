@@ -6,7 +6,7 @@
  */
 
 import * as engine from '../../metro-engine.js';
-import { clampTempo, sanitizeMetro, tempoMarking, unitGlyph } from '../../metronome.js';
+import { clampTempo, neighbours, sanitizeMetro, tempoMarking, unitGlyph } from '../../metronome.js';
 import { setMeta } from '../../storage.js';
 import { M, hooks, mini, notify, sheet } from './store.js';
 
@@ -35,6 +35,27 @@ export function replace(next) {
 }
 
 /**
+ * Writes a tempo on the dial (with the ones around it) and in the header,
+ * where it shows during a drag.
+ * @param {number} v
+ */
+export function paintTempo(v) {
+  const near = neighbours(v);
+  const texts = {
+    mTempoVal: v,
+    mUp: near.up,
+    mDown: near.down,
+    mMark: tempoMarking(v),
+    mLive: v,
+    mLiveMark: tempoMarking(v),
+  };
+  for (const [id, text] of Object.entries(texts)) {
+    const el = sheet.querySelector('#' + id);
+    if (el) el.textContent = String(text);
+  }
+}
+
+/**
  * Changes the tempo without redrawing everything (drag, steps, tap): only the
  * numbers change; the engine gets the new tempo at most every 60 ms.
  * @param {number} bpm
@@ -45,10 +66,7 @@ export function setTempo(bpm, persist = true) {
   if (v === M.s.tempo && !persist) return;
   M.s = { ...M.s, tempo: v };
   if (engine.isRunning() && !M.s.ramp.on) M.liveTempo = v;
-  const val = sheet.querySelector('#mTempoVal');
-  if (val) val.textContent = String(v);
-  const mark = sheet.querySelector('#mMark');
-  if (mark) mark.textContent = tempoMarking(v);
+  paintTempo(v);
   const mt = mini.querySelector('.mm-tempo');
   if (mt) mt.textContent = `${M.s.ramp.on ? '\u2934 ' : ''}${unitGlyph(M.s)} ${v}`;
   const here = sheet.querySelector('.mnote');

@@ -47,6 +47,27 @@ const outline = (d) =>
 /** Chevron up: open what is folded at the bottom of the screen. */
 export const CHEVRON_UP = outline('M6 14.5l6-6 6 6');
 
+/** Chevrons: fold the sheet, go on, go back. */
+export const CHEVRON_DOWN = outline('M6 9.5l6 6 6-6');
+export const CHEVRON_RIGHT = outline('M9 5l7 7-7 7');
+
+/** Sliders: options of a screen. */
+export const TUNE = outline('M4 7h9M17 7h3M4 17h3M11 17h9M15 4.8v4.4M9 14.8v4.4');
+
+/** Lines and a note: presets and lists. */
+export const SAVED = outline('M4 6h11M4 12h11M4 18h7M18 5v9M18 14a2 2 0 1 1-4 0 2 2 0 0 1 4 0z');
+
+/** Previous and next step. */
+export const SKIP_BACK = outline('M17 5v14L7 12zM5 5v14');
+export const SKIP_NEXT = outline('M7 5v14l10-7zM19 5v14');
+
+/** Cross: close, remove. */
+export const CROSS = outline('M6 6l12 12M18 6L6 18');
+
+/** Play: a filled triangle. */
+export const PLAY =
+  '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 4.5v15l12.5-7.5z"/></svg>';
+
 /** Stop: a filled square. */
 export const STOP =
   '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 6h12v12H6z"/></svg>';

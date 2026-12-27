@@ -8,31 +8,22 @@
  *   opens a full-height **sheet** over the current screen. It is an overlay,
  *   not a screen: Android's back button closes it and the screen under it is
  *   left as it was ({@link module:ui/nav.openOverlay|openOverlay}).
- * - The sheet shows only what is used every time; everything else is in
- *   **sub-pages** (time signature, subdivision, sound, jazz, options,
- *   presets), each opened from a row that shows its current value. A
- *   sub-page has its own history entry: Android's back button returns to the
- *   main page.
+ * - The main page (2.42) holds on one screen, without scrolling: the
+ *   **dial** ({@link module:metronome/dial|metronome/dial}), one line per
+ *   practice tool that is on, four **tiles** (time signature, subdivision,
+ *   sound, practice tools) and the bottom bar. A tile shows its current value
+ *   and opens a **sub-page**. A sub-page has its own history entry: Android's
+ *   back button returns to the main page.
  * - Collapsed while playing, the metronome becomes a **mini-bar** at the
  *   bottom of every screen (above an open palette): beat lights, tempo − +,
  *   stop, expand. Its height is reserved (`--metro-h`) so it never hides
  *   content.
  *
- * ```
- * ┌ ⌄  Metronome                 ★ ┐
- * │   ▆ ▂ ▂ ▂                      │  bars = lights; tap: on/off, slide: level
- * │  (TAP)     ♩ = 120      [−][+] │  tap the number too; drag it up/down
- * │             Allegro            │  − + : hold for steps of 5
- * │  Time signature   7/8 2+2+3  › │
- * │  Subdivision      none       › │
- * │  Sound            Click      › │
- * │  Jazz             off        › │
- * │  Options                     › │
- * │        [  ▶  Start  ]          │  stuck to the bottom
- * ```
- *
- * TAP is small and outlined, away from the wide filled Start button, so the
- * two are never confused.
+ * On the dial, a tap on a pulse switches it on or off, sliding away from the
+ * center or towards it sets its level. In the middle, dragging up or down
+ * changes the tempo (the header shows it, since the finger hides the number),
+ * a tap on the number above or below goes there, a tap on the tempo itself
+ * is a tap-tempo tap. − + in the bottom bar: held, steps of 5.
  *
  * Settings are remembered (`meta.metro`), as are the presets
  * (`meta.metroPresets`) and the lists of presets (`meta.metroLists`, 2.23,
@@ -65,7 +56,7 @@ import { t } from '../../i18n.js';
 import { applyPreset, meterLabel, sameAsStored } from '../../metronome.js';
 import { setMeta } from '../../storage.js';
 import { kick, renderMini, syncWake } from './display.js';
-import { onChange, onClick, onInput, onPointerDown, onSubmit, tap, togglePlay } from './events.js';
+import { onChange, onClick, onInput, onPointerDown, onSubmit, tap, toggleBar, togglePlay } from './events.js';
 import { pageHtml } from './pages.js';
 import { save, setTempo } from './settings.js';
 import { openPage, openSheet, render } from './sheet.js';
@@ -84,11 +75,12 @@ sheet.addEventListener('input', onInput);
 sheet.addEventListener('change', onChange);
 sheet.addEventListener('pointerdown', onPointerDown);
 sheet.addEventListener('keydown', (e) => {
-  // The tempo number is a tap zone for the keyboard too.
-  if (/** @type {HTMLElement} */ (e.target).id === 'mTempo' && (e.key === 'Enter' || e.key === ' ')) {
-    e.preventDefault();
-    tap();
-  }
+  // The dial is drawn: its tempo and its pulses are buttons for the keyboard too.
+  const el = /** @type {HTMLElement} */ (e.target);
+  if (!el.closest('svg') || (e.key !== 'Enter' && e.key !== ' ')) return;
+  e.preventDefault();
+  if (el.id === 'mTempo') tap();
+  else if (el.dataset.mbar) toggleBar(el);
 });
 
 // The ♩ button of every screen header (headers are redrawn often).

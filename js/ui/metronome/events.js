@@ -9,6 +9,7 @@ import * as engine from '../../metro-engine.js';
 import * as lists from './lists.js';
 import { t } from '../../i18n.js';
 import {
+  DIAL_STEP,
   LEVEL_MAX,
   PRESETS_MAX,
   applyPreset,
@@ -16,6 +17,7 @@ import {
   cleanPresetName,
   cutOrJoin,
   presetPart,
+  pulseFill,
   sanitizeMetro,
   tapTempo,
   toggleLevel,
@@ -92,7 +94,7 @@ function barLevel(tg) {
  * Switches a bar on or off (it keeps its level).
  * @param {HTMLElement} bar
  */
-function toggleBar(bar) {
+export function toggleBar(bar) {
   const tg = barTarget(bar);
   update(levelPatch(tg.field, tg.i, toggleLevel));
 }
@@ -144,6 +146,12 @@ export function onClick(e) {
       tg.forget();
       render();
     });
+  if (d.work || d.wtab) M.tool = d.work || d.wtab;
+  if (d.wtab) {
+    M.view = M.tool; // same place in the history: back returns to the main page
+    return render();
+  }
+  if (d.work || d.page === 'work') return openPage(M.tool);
   if (d.page) return openPage(d.page);
   if (d.mcut) return replace(withGroups(M.s, cutOrJoin(M.s.groups, Number(d.mcut))));
   if (d.msub) return replace(withSubdiv(M.s, d.msub));
@@ -248,7 +256,7 @@ export function onPointerDown(e) {
   const st = /** @type {HTMLElement} */ (tgt.closest('[data-step]'));
   if (st) return holdStep(Math.sign(Number(st.dataset.step)));
   const bar = /** @type {HTMLElement} */ (tgt.closest('[data-mbar], [data-msubbar], [data-mpolybar]'));
-  if (bar) return dragBar(bar, e);
+  if (bar) return bar.closest('svg') ? dragPulse(bar, e) : dragBar(bar, e);
   const zone = /** @type {HTMLElement} */ (tgt.closest('#mTempo'));
   if (zone) dragTempo(zone, e);
 }
@@ -311,8 +319,51 @@ function dragBar(bar, e) {
 }
 
 /**
- * Tempo number gesture: a tap is a tap-tempo tap (timed at the press); a
- * drag changes the tempo, up = faster, one BPM every {@link DRAG_PX} px.
+ * Gesture on a pulse of the dial: a tap switches it on or off; sliding away
+ * from the center or towards it sets its level, as the fill goes.
+ * @param {HTMLElement} el
+ * @param {PointerEvent} e
+ */
+function dragPulse(el, e) {
+  const { field, i } = barTarget(el);
+  const box = el.closest('svg').getBoundingClientRect();
+  // Direction from the center to the finger: the move is measured along it.
+  const ux = e.clientX - box.x - box.width / 2;
+  const uy = e.clientY - box.y - box.height / 2;
+  const r = Math.hypot(ux, uy) || 1;
+  const start = audible(barLevel({ field, i }));
+  let moved = false;
+  el.setPointerCapture(e.pointerId);
+  const move = (ev) => {
+    const d = ((ev.clientX - e.clientX) * ux + (ev.clientY - e.clientY) * uy) / r;
+    if (!moved && Math.abs(d) < SLOP) return;
+    moved = true;
+    const lv = Math.max(0, Math.min(LEVEL_MAX, start + Math.round(d / LEVEL_PX)));
+    M.s = sanitizeMetro({ ...M.s, ...levelPatch(field, i, () => lv) });
+    el.querySelector('.sf').setAttribute('d', pulseFill(M.s, i, lv));
+    el.classList.toggle('off', lv === 0);
+    el.classList.toggle('low', lv < 2);
+    scheduleConfigure();
+  };
+  const end = () => {
+    el.removeEventListener('pointermove', move);
+    el.removeEventListener('pointerup', end);
+    el.removeEventListener('pointercancel', end);
+    if (moved) {
+      save();
+      render();
+    } else toggleBar(el);
+  };
+  el.addEventListener('pointermove', move);
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
+
+/**
+ * Gesture in the middle of the dial: a drag changes the tempo, up = faster,
+ * one BPM every {@link DRAG_PX} px (the header shows it, the finger hides the
+ * number). A tap on the number above or below goes there; elsewhere it is a
+ * tap-tempo tap (timed at the press).
  * @param {HTMLElement} zone
  * @param {PointerEvent} e
  */
@@ -320,20 +371,27 @@ function dragTempo(zone, e) {
   const y0 = e.clientY;
   const t0 = M.s.tempo;
   const pressed = performance.now();
+  const box = zone.getBoundingClientRect();
+  const side = (e.clientY - box.y) / box.height;
+  const jump = side < 0.27 ? DIAL_STEP : side > 0.73 ? -DIAL_STEP : 0;
+  const head = sheet.querySelector('.metro-head');
   let moved = false;
   zone.setPointerCapture(e.pointerId);
   const move = (ev) => {
     if (!moved && Math.abs(y0 - ev.clientY) < SLOP) return;
     moved = true;
     zone.classList.add('drag');
+    head.classList.add('drag');
     setTempo(t0 + Math.round((y0 - ev.clientY) / DRAG_PX), false);
   };
   const end = () => {
     zone.classList.remove('drag');
+    head.classList.remove('drag');
     zone.removeEventListener('pointermove', move);
     zone.removeEventListener('pointerup', end);
     zone.removeEventListener('pointercancel', end);
     if (moved) setMeta({ metro: M.s });
+    else if (jump) setTempo(M.s.tempo + jump);
     else {
       // Timed at the press, like the TAP button.
       const r = tapTempo(M.taps, pressed);

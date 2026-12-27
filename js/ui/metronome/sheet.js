@@ -74,6 +74,7 @@ export function render() {
             : M.view === 'list'
               ? lists.listPageHtml()
               : pageHtml(M.view, PAGE_BODIES[M.view]());
+    sheet.classList.toggle('main', M.view === 'main');
     M.lastK = null;
     paintLights(engine.position());
   }

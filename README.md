@@ -97,8 +97,9 @@ js/
   random-grid.js      random chord charts: qualities, seeded draw, settings
   scales.js           scales: major, melodic minor and diminished modes, spelling, key signature, degrees, chords
   exercise.js         random rhythm exercises (reproducible draw by number)
-  metronome.js        metronome: any time signature, groups, levels, jazz modes, subdivisions, silences, tempo ramp, polyrhythm, presets, settings from a block or a note (re-exports the three files below)
+  metronome.js        metronome: any time signature, groups, levels, jazz modes, subdivisions, silences, tempo ramp, polyrhythm, presets, settings from a block or a note (re-exports the four files below)
   metronome/
+    dial.js           the dial: one bar as a ring, as SVG (pulses, clicks of the subdivision, polyrhythm, tempo)
     meter.js          time signature, groups, levels, labels, tempo markings, tap tempo
     plan.js           clicks of a bar, polyrhythm, silences, tempo ramp, cycles, chunks
     settings.js       defaults, validation, consistent changes, presets, settings from a block

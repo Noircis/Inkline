@@ -103,3 +103,4 @@
 export * from './metronome/meter.js';
 export * from './metronome/plan.js';
 export * from './metronome/settings.js';
+export * from './metronome/dial.js';

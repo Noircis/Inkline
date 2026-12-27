@@ -14,7 +14,7 @@ import { SUB_CLICKS, audible, pulseLevels, pulseSeconds } from './meter.js';
  * @param {module:metronome~MetroSettings} s
  * @returns {Array.<number>}
  */
-function subOffsets(s) {
+export function subOffsets(s) {
   if (s.subdiv === '8') return [s.swing / 100];
   const n = SUB_CLICKS[s.subdiv] || 1;
   return Array.from({ length: n - 1 }, (_, k) => (k + 1) / n);

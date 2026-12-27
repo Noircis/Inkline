@@ -34,6 +34,9 @@
   font-family: var(--f-display);
   font-size: var(--t-l);
 }
+.metro-head .grow {
+  flex: 1;
+}
 .metro-head .icon-btn {
   font-size: var(--g-m);
 }
@@ -93,9 +96,6 @@
 }
 .mbar.on .fill {
   background: var(--accent);
-}
-.mbars.jazz .mbar {
-  border-color: var(--accent);
 }
 .silent-bar .mm-dot.on {
   background: var(--muted);
@@ -161,39 +161,384 @@
   flex-basis: 14px;
 }
 
-/* Tempo row: TAP (small, outlined) · the number (tap or drag) · − + */
-.metro-tempo-row {
-  display: grid;
-  grid-template-columns: 64px 1fr 64px;
+/* ---------- Main page (2.42): dial, tiles, bottom bar ---------- */
+.metro-sheet.main {
+  overflow: hidden;
+}
+.metro-main {
+  height: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+.metro-main .metro-head {
+  position: relative;
+  flex: none;
+  padding: 0 max(6px, env(safe-area-inset-right, 0px)) 0 max(6px, env(safe-area-inset-left, 0px));
+  gap: 4px;
+}
+.metro-main .metro-head .icon-btn {
+  min-width: var(--tap);
+  justify-content: center;
+}
+.metro-main svg:not(.dial) {
+  width: 22px;
+  height: 22px;
+  flex: none;
+}
+.mt-mark {
+  color: var(--muted);
+}
+/* The tempo in the header during a drag: the finger hides the dial. */
+.mlive {
+  display: none;
+  position: absolute;
+  inset: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--bg);
+  color: var(--accent);
+}
+.metro-head.drag .mlive {
+  display: flex;
+}
+.mlive-val {
+  font-family: var(--f-display);
+  font-size: 46px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+/* On a very low screen, the middle scrolls: the tempo and Start stay. */
+.metro-stage {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 4px 12px;
+}
+.mdial {
+  flex: 1 1 0;
+  min-height: 200px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.dial {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 400px;
+  max-height: 400px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.dial text {
+  text-anchor: middle;
+  font-family: var(--f-body);
+  fill: var(--muted);
+}
+.dial g:focus {
+  outline: none;
+}
+.sg:focus-visible .sb,
+#mTempo:focus-visible .tz {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+.sg {
+  cursor: pointer;
+}
+.sg text {
+  font-size: var(--t-m);
+  font-weight: 700;
+  fill: var(--bg);
+}
+.dense .sg text {
+  font-size: var(--t-xs);
+}
+.sg.low text {
+  fill: var(--ink);
+}
+.sg.off text {
+  fill: var(--muted);
+}
+.sb {
+  fill: var(--surface);
+  stroke: var(--line);
+  stroke-width: 1.5;
+}
+.sf {
+  fill: var(--ink);
+}
+.sg.off .sb {
+  stroke-dasharray: 4 3;
+}
+.sg.on .sb {
+  stroke: var(--accent);
+  stroke-width: 4;
+}
+.sg.on .sf {
+  fill: var(--accent);
+}
+.sc {
+  fill: var(--line);
+  stroke: none;
+}
+.sc.first {
+  fill: var(--ink);
+}
+.sc.off {
+  fill: none;
+  stroke: var(--line);
+}
+.sc.on {
+  fill: var(--accent);
+}
+.sc.off.on {
+  fill: none;
+  stroke: var(--accent);
+}
+.silent-bar .sg.on .sb {
+  stroke: var(--muted);
+}
+.silent-bar .sg.on .sf,
+.silent-bar .sc.on {
+  fill: var(--muted);
+}
+.mpoly-dot {
+  fill: var(--ink);
+}
+.mpoly-dot.off {
+  fill: var(--rule);
+}
+.mpoly-dot.on {
+  fill: var(--accent);
+}
+.silent-bar .mpoly-dot.on {
+  fill: var(--muted);
+}
+#mTempo {
+  cursor: ns-resize;
+}
+.tz {
+  fill: transparent;
+}
+.dial .big {
+  font-family: var(--f-display);
+  font-size: 86px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  fill: var(--ink);
+}
+.dial .un {
+  font-family: var(--f-music);
+  font-size: 30px;
+  font-weight: 400;
+  fill: var(--muted);
+}
+.dial .nb {
+  font-family: var(--f-display);
+  font-size: 32px;
+  font-weight: 600;
+}
+.cv {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.drag .big {
+  fill: var(--accent);
+}
+.drag .cv {
+  stroke: var(--accent);
+}
+#mTempo.hit .tz {
+  animation: metro-tap-dial 0.15s;
+}
+@keyframes metro-tap-dial {
+  from {
+    fill: var(--accent-soft);
+  }
+}
+
+/* What is going on: a practice tool, a list, the settings of a note */
+.metro-stage > :not(.mdial) {
+  flex: none;
+}
+.mctx {
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.mctx-row {
+  display: flex;
   align-items: center;
   gap: 8px;
-}
-.mtap {
-  justify-self: start;
-  width: 60px;
-  height: 44px;
-  border: 1.5px solid var(--line);
-  border-radius: var(--r);
+  width: 100%;
+  min-height: var(--tap);
+  padding: 0 8px 0 12px;
+  border: 0;
   background: none;
   color: var(--ink);
-  font: 700 var(--t-s) var(--f-body);
-  letter-spacing: 0.08em;
+  font: inherit;
+  text-align: left;
+}
+.mctx-lbl {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.mctx-lbl small {
+  font-size: var(--t-s);
+  font-weight: 400;
+  color: var(--muted);
+}
+.mctx .mitem-val {
+  color: var(--accent);
+  font-weight: 600;
+}
+.mctx svg {
+  color: var(--muted);
+}
+.mramp-bar {
+  display: block;
+  height: 5px;
+  background: var(--rule);
+}
+.mramp-bar span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.3s;
+}
+
+.mtoolrow {
+  display: flex;
+  gap: 8px;
+}
+.mtoolrow .mctx {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.many .mctx-row {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  min-height: 48px;
+  padding: 2px 10px;
+}
+.many .mctx-lbl {
+  flex: none;
+  font-size: var(--t-s);
+  font-weight: 400;
+}
+.many .mctx-lbl small,
+.many .mctx-row svg {
+  display: none;
+}
+.many .mitem-val {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mtiles {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  padding: 8px 12px 12px;
+}
+.mtile {
+  min-width: 0;
+  min-height: 60px;
+  padding: 4px 2px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: center;
+}
+.mtile .mitem-lbl,
+.mtile .mitem-val {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mtile .mitem-lbl {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-weight: 400;
+}
+.mtile .mitem-val {
+  font-weight: 600;
+}
+.mtile.act .mitem-val {
+  color: var(--accent);
+}
+
+.mdock {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 10px max(12px, env(safe-area-inset-right, 0px)) calc(14px + env(safe-area-inset-bottom, 0px))
+    max(12px, env(safe-area-inset-left, 0px));
+  border-top: 1px solid var(--rule);
+  background: var(--bg);
+}
+.mdock .btn {
+  flex: 0 1 64px;
+  min-width: 48px;
+  height: 56px;
+  padding: 0;
+  justify-content: center;
   touch-action: manipulation;
   user-select: none;
 }
-.metro-tempo {
-  touch-action: none;
-  user-select: none;
-  text-align: center;
-  padding: 6px 0 4px;
-  border-radius: var(--r-l);
-  cursor: ns-resize;
+.mdock .mstep {
+  flex-basis: 56px;
+  font-size: var(--g-m);
 }
-.metro-tempo.drag {
-  background: var(--accent-soft);
+.mdock .mtap {
+  font-weight: 700;
+  letter-spacing: 0.06em;
 }
-.mtap.hit,
-.metro-tempo.hit {
+.mdock .mpre {
+  flex-direction: column;
+  gap: 0;
+}
+.mpre small {
+  font-size: var(--t-xs);
+}
+.mdock .metro-play {
+  flex: 0 0 80px;
+  height: 80px;
+  border-radius: 50%;
+}
+.mdock .metro-play svg {
+  width: 32px;
+  height: 32px;
+}
+.mtap.hit {
   animation: metro-tap 0.15s;
 }
 @keyframes metro-tap {
@@ -201,40 +546,8 @@
     background: var(--accent-soft);
   }
 }
-.mt-unit {
-  font-family: var(--f-music);
-  font-size: var(--g-l);
-  color: var(--muted);
-  vertical-align: 16px;
-}
-.mt-val {
-  font-family: var(--f-display);
-  font-size: 68px;
-  font-weight: 700;
-  line-height: 1;
-  font-variant-numeric: tabular-nums;
-}
-.mt-mark {
-  color: var(--muted);
-  font-style: italic;
-  font-size: var(--t-m);
-}
-.metro-steps {
-  justify-self: end;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-.mstep {
-  width: 44px;
-  height: var(--tap);
-  justify-content: center;
-  font-size: var(--g-m);
-  touch-action: manipulation;
-  user-select: none;
-}
 
-/* Rows of the main page, and choice lists of the sub-pages */
+/* Choice lists of the sub-pages */
 .mlist {
   list-style: none;
   margin: 0;
@@ -270,18 +583,6 @@
   font-weight: 400;
   font-size: var(--t-xs);
   color: var(--muted);
-}
-.mitem-val {
-  color: var(--muted);
-  text-align: right;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 55%;
-}
-.mitem-go {
-  color: var(--muted);
-  font-size: var(--g-m);
 }
 .mchoices input[type='radio'],
 .mchoices input[type='checkbox']:not(.switch) {
@@ -398,7 +699,7 @@
   font-size: var(--t-s);
   color: var(--muted);
 }
-.metro-play {
+.metro-wrap .metro-play {
   position: sticky;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   box-shadow: var(--shadow);
@@ -618,73 +919,21 @@
   opacity: 0.5;
 }
 
-/* Tempo ramp on the main page: target and progress */
-.mramp {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: -6px;
-  font-size: var(--t-m);
-  color: var(--muted);
-}
-.mramp .mglyph,
-.mrow-inline .mglyph {
-  font-size: var(--g-s);
-}
-.mramp-bar {
-  flex: 1;
-  height: 6px;
-  border-radius: var(--r-s);
-  background: var(--rule);
-  overflow: hidden;
-}
-.mramp-bar span {
-  display: block;
-  height: 100%;
-  width: 0;
-  background: var(--accent);
-  transition: width 0.3s;
-}
-
-/* Polyrhythm (2.15): hit lights on the main page, level bars on its page */
-.mpoly {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  align-items: center;
-  gap: 8px;
-  margin-top: -4px;
-}
-.mpoly-ratio {
-  font-size: var(--t-xs);
-  font-weight: 600;
-  color: var(--muted);
-  margin-right: 4px;
-}
-.mpoly-dot {
-  width: 14px;
-  height: 8px;
-  border-radius: var(--r-s);
-  border: 1.5px solid var(--line);
-  background: color-mix(in srgb, var(--ink) calc(var(--lv, 0) * 100%), var(--surface));
-}
-.mpoly-dot.off {
-  border-style: dashed;
-  background: var(--surface);
-}
-.mpoly-dot.on {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-.mpoly.silent-bar .mpoly-dot.on {
-  background: var(--muted);
-  border-color: var(--muted);
-}
+/* Polyrhythm (2.15): level bars on its page */
 .mpolybars .mbar {
   flex: 0 0 var(--cw, 36px);
 }
 .mpolybars.dim {
   opacity: 0.5;
+}
+.mrow-inline .mglyph {
+  font-size: var(--g-s);
+}
+.msec {
+  margin: 4px 0 -4px;
+  font-size: var(--t-s);
+  font-weight: 600;
+  color: var(--muted);
 }
 
 /* Settings loaded from a block or a note (2.15) */
@@ -717,6 +966,7 @@
 }
 .mnote .btn:not(.icon-btn) {
   flex: 1;
+  justify-content: center;
 }
 .mnote-ok {
   flex: 1;
@@ -728,6 +978,19 @@
 .mtabs {
   grid-template-columns: 1fr 1fr;
   margin-bottom: 14px;
+}
+.mtools {
+  grid-template-columns: repeat(3, 1fr);
+}
+.mtools button {
+  flex-direction: row;
+}
+/* The tool is on */
+.mon {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
 }
 .mtabs button {
   min-height: var(--tap);
@@ -791,8 +1054,7 @@
 }
 /* The line of the main page: ◀ 2/4 Scales 3:20 ▶ ✕ and the progress of the step. */
 .ml-line {
-  margin: 10px 0 4px;
-  padding: 6px 8px 8px;
+  padding: 2px 4px 8px 4px;
   border: 1px solid var(--accent);
   border-radius: var(--r-l);
   background: var(--accent-soft);

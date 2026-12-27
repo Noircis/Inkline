@@ -61,7 +61,7 @@
 import { getAudioContext, stop as stopPlayback, onPlaybackStart } from './audio.js';
 import { cycleEvents, chunkEvents, planBar, pulseSeconds, streams, METRO_DEFAULTS } from './metronome.js';
 import { segmentDone } from './metro-lists.js';
-import { beatAt, swapPoint } from './metro-clock.js';
+import { beatAt, beatTime, swapPoint } from './metro-clock.js';
 
 /** Minimum delay (s) between rendering a new cycle and swapping it in. */
 const LEAD = 0.06;
@@ -860,14 +860,33 @@ export function position() {
     const poly = pm ? { k: pm.k, hit: pm.hit, silent: pm.silent } : null;
     const st = list ? stepAt(now) : null;
     const step = st ? { seg: st.seg, pause: st.pause, elapsed: now - st.t, at: st.t } : null;
-    return { k: m.k, beat: m.beat, bar: m.bar, level: m.level, silent: m.silent, tempo: m.tempo, poly, step };
+    return {
+      k: m.k,
+      beat: m.beat,
+      bar: m.bar,
+      level: m.level,
+      silent: m.silent,
+      tempo: m.tempo,
+      into: now - m.t,
+      poly,
+      step,
+    };
   }
   if (!tl || !marks.length) return null;
   const k = beatAt(tl, now);
   const n = tl.marks.length;
   const m = marks[((k % n) + n) % n];
   return m
-    ? { k, beat: m.beat, bar: m.bar, level: m.level, silent: m.silent, tempo: m.tempo, poly: loopPoly(now) }
+    ? {
+        k,
+        beat: m.beat,
+        bar: m.bar,
+        level: m.level,
+        silent: m.silent,
+        tempo: m.tempo,
+        into: now - beatTime(tl, k),
+        poly: loopPoly(now),
+      }
     : null;
 }
 
