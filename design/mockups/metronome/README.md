@@ -2,7 +2,37 @@
 
 Étapes 1 à 3. Aucun code de l'appli n'a changé. Référence : 2.41.0.
 
-Sommaire : [tour 3, C2](#tour-3--c2-retenue) · [tour 2](#tour-2--c-affinée-le-tempo-se-glisse) · [tour 1, directions](#trois-directions) · [images](#images) · [diagnostic](#diagnostic) · [tableau des options](#toutes-les-options) · [recherche](#recherche)
+Sommaire : [tour 4, subdivision](#tour-4--la-subdivision-sur-le-cadran) · [tour 3, C2](#tour-3--c2-retenue) · [tour 2](#tour-2--c-affinée-le-tempo-se-glisse) · [tour 1, directions](#trois-directions) · [images](#images) · [diagnostic](#diagnostic) · [tableau des options](#toutes-les-options) · [recherche](#recherche)
+
+## Tour 4 : la subdivision sur le cadran
+
+Dans les deux versions, l'angle est le temps qui passe : avec le swing, la deuxième croche se décale vraiment. Sans subdivision, et en /8 ou /16, le cadran reste celui du tour 3.
+
+|          | C2a · Cercle intérieur                                                                  | C2b · Cercle découpé                                                                                         |
+| -------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Le temps | Reste une grande part, allumée pendant tout le temps                                    | Devient la première tranche, seule la tranche qui sonne s'allume                                             |
+| Gagne    | Le temps se lit de loin, on le touche toujours en entier                                | Un seul cercle, le volume de chaque clic se voit                                                             |
+| Coûte    | Le volume des clics ne se voit pas, sauf un clic muet (vide). Chargé avec un polyrythme | Les temps se perdent dès les doubles croches, les tranches sont fines à toucher (environ 34 px en septolets) |
+
+**Recommandation : C2a.** Le temps reste le repère principal, la subdivision un détail. Le volume de chaque clic se règle dans la feuille Subdivision.
+
+### C2a, le cercle intérieur
+
+<a href="c2a-croches-light.png"><img src="c2a-croches-light.png" width="32%" alt="Croches"></a>
+<a href="c2a-swing-light.png"><img src="c2a-swing-light.png" width="32%" alt="Swing"></a>
+<a href="c2a-triolets-dark.png"><img src="c2a-triolets-dark.png" width="32%" alt="Triolets"></a>
+<a href="c2a-doubles-light.png"><img src="c2a-doubles-light.png" width="32%" alt="Doubles croches"></a>
+<a href="c2a-septolets-light.png"><img src="c2a-septolets-light.png" width="32%" alt="Septolets"></a>
+<a href="c2a-poly-light.png"><img src="c2a-poly-light.png" width="32%" alt="Croches et polyrythme"></a>
+
+### C2b, le cercle découpé
+
+<a href="c2b-croches-light.png"><img src="c2b-croches-light.png" width="32%" alt="Croches"></a>
+<a href="c2b-swing-light.png"><img src="c2b-swing-light.png" width="32%" alt="Swing"></a>
+<a href="c2b-triolets-dark.png"><img src="c2b-triolets-dark.png" width="32%" alt="Triolets"></a>
+<a href="c2b-doubles-light.png"><img src="c2b-doubles-light.png" width="32%" alt="Doubles croches"></a>
+<a href="c2b-septolets-light.png"><img src="c2b-septolets-light.png" width="32%" alt="Septolets"></a>
+<a href="c2b-poly-light.png"><img src="c2b-poly-light.png" width="32%" alt="Croches et polyrythme"></a>
 
 ## Tour 3 : C2 retenue
 

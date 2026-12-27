@@ -511,6 +511,62 @@ const SHEETS = {
 };
 for (const [k, [s, title, body]] of Object.entries(SHEETS)) PAGES[`c2-${k}`] = sheet2('c2', s, title, body);
 
+// Round 4: the subdivision on the dial. c2a: a second ring inside. c2b: each beat cut in slices.
+// Around the dial, the angle is the time: with swing, the offbeat really moves.
+const SUBS = {
+  croches: { n: 2, name: 'Croches', beat: 1, click: 1 },
+  swing: { n: 2, at: 0.67, name: 'Swing', beat: 1, click: 1 },
+  triolets: { n: 3, name: 'Triolets', beat: 1, click: 2 },
+  doubles: { n: 4, name: 'Doubles', beat: 1, click: 1 },
+  septolets: { n: 7, name: 'Septolets', beat: 1, click: 3 },
+  poly: { n: 2, name: 'Croches', beat: 1, click: 0, poly: 3, hit: 1 },
+};
+
+/** The dial with its subdivision, `cut` in the beats or on a ring inside. */
+function subDial(s, sub, cut) {
+  const levels = FOUR[0];
+  const step = (2 * Math.PI) / levels.length;
+  const [R0, R1] = cut ? [124, 176] : [130, 176];
+  const time = (k) => (sub.at && k === 1 ? sub.at : k / sub.n);
+  const start = (i) => (i - 0.5) * step;
+  const piece = (cls, r0, r1, a0, a1, lv, label = '') => {
+    const [x, y] = pt(R0 + 15, (a0 + a1) / 2).split(' ');
+    return `<g class="sg${cls}"><path class="sb" d="${arc(r0, r1, a0, a1)}"/><path class="sf" d="${arc(r0, r0 + ((r1 - r0) * lv) / 4, a0, a1)}"/>${label ? `<text x="${x}" y="${Number(y) + 5}">${label}</text>` : ''}</g>`;
+  };
+  const html = levels
+    .map((lv, i) => {
+      const clicks = Array.from({ length: sub.n }, (_, k) => {
+        const a0 = start(i) + time(k) * step + (k ? 0.006 : 0.03);
+        const a1 = start(i) + (k + 1 < sub.n ? time(k + 1) : 1) * step - (k + 1 < sub.n ? 0.006 : 0.03);
+        const on = i === sub.beat && k === sub.click ? ' on' : '';
+        return cut
+          ? piece(`${k ? ' sub' : ''}${on}`, R0, R1, a0, a1, k ? 2 : lv, k ? '' : i + 1)
+          : piece(` in${k ? ' sub' : ''}${on}`, 108, 124, a0, a1, 4);
+      }).join('');
+      return cut
+        ? clicks
+        : piece(i === sub.beat ? ' on' : '', R0, R1, start(i) + 0.014, start(i + 1) - 0.014, lv, i + 1) +
+            clicks;
+    })
+    .join('');
+  const [p0, p1] = cut ? [112, 119] : [97, 103];
+  const hits = Array.from({ length: sub.poly || 0 }, (_, k) => {
+    const a = start(0) + (k * 2 * Math.PI) / sub.poly;
+    return `<path class="ph${k === sub.hit ? ' on' : ''}" d="${arc(p0, p1, a, a + 0.24)}"/>`;
+  }).join('');
+  return `<svg class="dial" viewBox="0 0 360 360" aria-hidden="true">${html}${hits}<text class="nb" x="180" y="124">${s.n + 5}</text><text class="nb" x="180" y="258">${s.n - 5}</text><path class="cv" d="M171 95l9-8 9 8M171 270l9 8 9-8"/><text class="big sm" x="180" y="211"><tspan class="un">♩</tspan>${s.n}</text></svg>`;
+}
+
+for (const [v, cut] of [
+  ['c2a', false],
+  ['c2b', true],
+])
+  for (const [k, sub] of Object.entries(SUBS)) {
+    const s = S.lecture;
+    PAGES[`${v}-${k}`] =
+      `<div class="app c c2">${head2}<div class="ring">${subDial(s, sub, cut)}</div>${tilesC({ ...s, poly: !!sub.poly }).replace('<b>Aucune</b>', `<b>${sub.name}</b>`)}${dock2(s)}</div>`;
+  }
+
 const WIDE = /-(arret|travail|compose)$|^x-mini-4-4$/;
 for (const [name, body] of Object.entries(PAGES))
   writeFileSync(
