@@ -233,7 +233,8 @@ export function toIRealLink(title, b) {
  */
 export function parseIRealMusic(raw) {
   const p = newParser();
-  const src = raw.replace(/<[^>]*>/g, ' ').replace(/\([^)]*\)/g, ' ');
+  // Stopping at the next opening sign keeps the time in proportion to the text: `((((…` took minutes.
+  const src = raw.replace(/<[^<>]*>/g, ' ').replace(/\([^()]*\)/g, ' ');
   let i = 0;
   while (i < src.length) i += readToken(p, src.slice(i));
   p.close();

@@ -22,7 +22,7 @@
  */
 
 import { t } from '../../i18n.js';
-import { esc, uid } from '../../util.js';
+import { FIELD_MAX, esc, uid } from '../../util.js';
 import { state } from '../state.js';
 import { openNote } from '../nav.js';
 import { newNote } from '../../model.js';
@@ -114,7 +114,7 @@ function body(q, notes) {
   return `<div class="opt-group"><button type="button" class="opt-row" data-a="newNote"><span>${esc(t('practice.newNote'))}</span><span class="opt-chev" aria-hidden="true">+</span></button></div>
   ${toProgram}
   <h3 class="eyebrow">${esc(t('practice.toNote'))}</h3>
-  <input type="search" class="psheet-search" data-q placeholder="${esc(t('practice.searchNote'))}" value="${esc(q)}" autocomplete="off" aria-label="${esc(t('practice.searchNote'))}">
+  <input type="search" class="psheet-search" data-q maxlength="${FIELD_MAX.search}" placeholder="${esc(t('practice.searchNote'))}" value="${esc(q)}" autocomplete="off" aria-label="${esc(t('practice.searchNote'))}">
   <div class="opt-group" data-notes>${noteRows(q, 5)}</div>`;
 }
 

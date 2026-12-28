@@ -187,7 +187,7 @@ test('A18: no inline script, no code from a text, no other origin', () => {
   const policy = /Content-Security-Policy"\s+content="([^"]*)/.exec(page)[1];
   assert.deepEqual(
     policy.split('; ').filter((x) => /https?:|\*/.test(x)),
-    ['frame-src https://www.youtube-nocookie.com'],
+    ["connect-src 'self' https://www.googleapis.com", 'frame-src https://www.youtube-nocookie.com'],
   );
   for (const [, attrs, code] of page.matchAll(/<script([^>]*)>([^<]*)/g))
     assert.ok(/src="js\//.test(attrs) && !code.trim(), 'inline script');
@@ -202,6 +202,9 @@ test('A18: no inline script, no code from a text, no other origin', () => {
     // YouTube (A35): its player, in a frame, after the user accepted; the rest are links to follow.
     'https://www.youtube-nocookie.com',
     'https://www.youtube.com/watch?v=',
+    'https://www.youtube.com/results?search_query=',
+    'https://www.googleapis.com/youtube/v3/search', // the search, with the user's key
+    'https://console.cloud.google.com/apis/library/youtube.googleapis.com',
     'https://www.youtube.com/t/terms',
     'https://policies.google.com/privacy',
   ];
@@ -281,7 +284,7 @@ test('A19: one version everywhere', () => {
 // ---------- A20: layers ----------
 
 /** The modules of `js/` that talk to the browser (see CLAUDE.md); all the others are pure. */
-const BROWSER = 'audio player sounds mic metro-engine storage db export pdf main lang-init'
+const BROWSER = 'audio player sounds yt-search mic metro-engine storage db export pdf main lang-init'
   .split(' ')
   .map((x) => `js/${x}.js`);
 const PURE = [...MODULES.values()].filter((m) => !m.path.startsWith('js/ui/') && !BROWSER.includes(m.path));

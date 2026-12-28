@@ -4,6 +4,21 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.51.0] - 2026-12-28
+
+### Added
+
+- **Searching YouTube in the app**: the field of a new transcription takes words as well as a link. The results are listed in the same sheet, and a tap opens the video. It needs a free Google key of your own, given once; it stays on the device, and can be removed in the Settings.
+
+### Security
+
+- Review of every place that takes a text. No way to run code was found. What was found and fixed:
+  - a crafted iReal link or ABC tempo could freeze the app for minutes: reading time is now in proportion to the length;
+  - a small compressed score (`.mxl`) could inflate to gigabytes: refused above 50 MB;
+  - fields without a limit: a huge paste could freeze a note for good. Every field now has one, that of a shared note for titles and texts.
+- New tests type a hostile text in the fields and show it on the main screens, and prove that every field has a limit (axiom A36).
+- The policy of the page allows one more address, Google's search service (`www.googleapis.com`).
+
 ## [2.50.0] - 2026-12-28
 
 ### Added

@@ -23,7 +23,7 @@
 -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self'; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' https://www.googleapis.com; media-src 'self' blob:; frame-src https://www.youtube-nocookie.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <title>Inkline</title>
     <link rel="manifest" href="manifest.webmanifest" />
@@ -100,6 +100,7 @@
             <input
               data-i18n-attr="placeholder:chord.placeholder"
               id="chordIn"
+              maxlength="16"
               placeholder="Accord, ex. Bb7, Cm7, F7alt"
               autocomplete="off"
               autocapitalize="off"
@@ -357,6 +358,7 @@
             <input
               data-i18n-attr="placeholder:grid.inputPlaceholder"
               id="gIn"
+              maxlength="2000"
               placeholder="Accords : Bb7 Eb7 · | = mesure suivante"
               autocomplete="off"
               autocapitalize="off"

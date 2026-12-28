@@ -14,7 +14,7 @@
  */
 
 import { t } from '../i18n.js';
-import { esc } from '../util.js';
+import { FIELD_MAX, esc } from '../util.js';
 import { state } from './state.js';
 import { PIN_ICON } from './icons.js';
 import { onView, openNote } from './nav.js';
@@ -62,7 +62,7 @@ export function renderSide() {
         <span class="side-brand">Inkline</span>
         <button type="button" class="btn primary side-new" data-side-new aria-label="${esc(t('home.newNote'))}">+</button>
       </div>
-      <input type="search" class="side-search" placeholder="${esc(t('side.search'))}" aria-label="${esc(t('side.search'))}" />
+      <input type="search" class="side-search" maxlength="${FIELD_MAX.search}" placeholder="${esc(t('side.search'))}" aria-label="${esc(t('side.search'))}" />
       <nav class="side-list" aria-label="${esc(t('side.label'))}"></nav>`;
     const input = /** @type {HTMLInputElement} */ (side.querySelector('.side-search'));
     input.addEventListener('input', () => {

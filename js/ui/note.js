@@ -16,7 +16,7 @@
 
 import { t } from '../i18n.js';
 import { state, app, curNote, touch, saveArrangement } from './state.js';
-import { esc } from '../util.js';
+import { FIELD_MAX, esc } from '../util.js';
 import { newTextBlock, newStaffBlock, newGridBlock } from '../model.js';
 import { folderOf, catsOf } from '../folders.js';
 import { flushSave } from '../storage.js';
@@ -74,7 +74,7 @@ function renderNote(opts = {}) {
     <button class="btn" type="button" data-share="pdf">PDF<small>A4</small></button>
     <div class="status" id="shareMsg"></div>
   </div>
-  <textarea class="title-in" id="titleIn" rows="1" placeholder="${esc(t('note.titlePlaceholder'))}"></textarea>
+  <textarea class="title-in" id="titleIn" rows="1" maxlength="${FIELD_MAX.title}" placeholder="${esc(t('note.titlePlaceholder'))}"></textarea>
   <div class="note-meta">${sheet ? sheetInfoHtml(n) : folderButtonHtml(n)}${zoomChipHtml()}</div>
   ${zoomBarHtml()}
   <div class="blocks" id="blocks"></div>
@@ -308,7 +308,7 @@ function blockEl(n, b, bi) {
   el.dataset.block = b.id;
   if (b.type === 'text') {
     el.innerHTML =
-      `<textarea rows="1" placeholder="${esc(bi === 0 ? t('note.writeHere') : t('note.text'))}" id="t_${esc(b.id)}"></textarea>` +
+      `<textarea rows="1" maxlength="${FIELD_MAX.text}" placeholder="${esc(bi === 0 ? t('note.writeHere') : t('note.text'))}" id="t_${esc(b.id)}"></textarea>` +
       toolsHtml();
     const ta = el.querySelector('textarea');
     ta.value = b.text;

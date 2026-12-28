@@ -251,7 +251,7 @@ function fraction(v) {
  * @returns {number} Quarter notes per minute, 0 if unreadable.
  */
 export function readTempo(v, unit) {
-  const s = v.replace(/"[^"]*"/g, ' ');
+  const s = v.slice(0, 200).replace(/"[^"]*"/g, ' '); // a real one is short; a huge one took minutes
   const m = /((?:\d+\/\d+\s*)+)=\s*(\d+)/.exec(s);
   if (m) {
     const beat = m[1]

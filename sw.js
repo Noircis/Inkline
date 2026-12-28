@@ -27,7 +27,7 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.50.0';
+const CACHE = 'inkline-2.51.0';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
@@ -114,6 +114,7 @@ const CORE = [
   './js/timeline.js',
   './js/waveform.js',
   './js/youtube.js',
+  './js/yt-search.js',
   './js/player.js',
   './js/sounds.js',
   './js/ui/transcription/index.js',
@@ -122,6 +123,7 @@ const CORE = [
   './js/ui/transcription/timeline.js',
   './js/ui/transcription/deck.js',
   './js/ui/transcription/screen.js',
+  './js/ui/transcription/youtube-ui.js',
   './js/ui/transcription/dock.js',
   './js/ui/transcription/open.js',
   './js/ui/transcription/shared.js',

@@ -63,6 +63,7 @@
  * on the next write.
  */
 
+import { cleanKey } from './youtube.js';
 import { isId } from './util.js';
 import { sanitizeNote, sanitizeNotes, sanitizeFolders } from './sanitize.js';
 import { SORT_KEYS } from './search.js';
@@ -700,6 +701,7 @@ function mergePractice(practice, d) {
  * @property {Array.<module:metronome~MetroPreset>} [metroPresets] Metronome presets (2.11).
  * @property {Array.<module:metro-lists~MetroList>} [metroLists] Lists of presets (2.23).
  * @property {boolean} [youtube] The user accepted that videos are asked of YouTube (2.50). On this device only.
+ * @property {string} [ytKey] The user's key for YouTube searches (2.51). Never in a backup nor a shared note.
  */
 
 /**
@@ -933,6 +935,7 @@ export function getMeta() {
       metroPresets: sanitizePresets(m.metroPresets),
       metroLists: sanitizeLists(m.metroLists),
       youtube: m.youtube === true ? true : undefined,
+      ytKey: cleanKey(m.ytKey) || undefined,
     };
   } catch (e) {
     return {};

@@ -22,7 +22,7 @@
  */
 
 import { t, locale } from '../i18n.js';
-import { esc } from '../util.js';
+import { FIELD_MAX, esc } from '../util.js';
 import { state, app } from './state.js';
 import { flushSave, getMeta, setMeta } from '../storage.js';
 import {
@@ -126,7 +126,7 @@ function renderSheets() {
   ${notice ? `<div class="status sh-notice" role="status">${esc(notice)}</div>` : ''}
   ${
     all.length
-      ? `<div class="search"><span class="search-ico">${LOUPE}</span><input type="search" id="shQ" placeholder="${esc(t('sheets.search'))}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="${esc(t('sheets.search'))}"></div><div id="shList">${listHtml()}</div>`
+      ? `<div class="search"><span class="search-ico">${LOUPE}</span><input type="search" id="shQ" maxlength="${FIELD_MAX.search}" placeholder="${esc(t('sheets.search'))}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="${esc(t('sheets.search'))}"></div><div id="shList">${listHtml()}</div>`
       : `<div class="sh-empty"><p>${esc(t('sheets.empty'))}</p><p class="muted">${esc(t('sheets.emptyHint'))}</p></div>`
   }`;
   notice = '';
@@ -176,6 +176,31 @@ function readText(text, book, untitled) {
   return null;
 }
 
+/** Largest score read, once inflated (bytes): the largest tunebooks take a few megabytes. */
+const SCORE_MAX = 50 * 1024 * 1024;
+
+/**
+ * Reads a stream as text, up to {@link SCORE_MAX}: a few kilobytes of ZIP can hold gigabytes.
+ * @param {ReadableStream} stream
+ * @returns {Promise.<?string>} `null` if it is larger.
+ */
+async function boundedText(stream) {
+  const reader = stream.getReader();
+  const decoder = new TextDecoder();
+  let size = 0;
+  let text = '';
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.length;
+    if (size > SCORE_MAX) {
+      reader.cancel().catch(() => {});
+      return null;
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 /**
  * Text of the score inside a compressed MusicXML file (`.mxl`, a ZIP archive), inflated with the
  * browser's `DecompressionStream`.
@@ -189,10 +214,10 @@ async function mxlText(bytes) {
     if (e.method === 0) return new TextDecoder().decode(e.data);
     if (e.method !== 8 || typeof DecompressionStream === 'undefined') return null;
     const stream = new Blob([e.data]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-    return new Response(stream).text();
+    return boundedText(stream);
   };
   const container = entries.find((e) => e.name === 'META-INF/container.xml');
-  const rootfiles = container ? child(parseXml(await text(container)), 'rootfiles') : null;
+  const rootfiles = container ? child(parseXml((await text(container)) || ''), 'rootfiles') : null;
   const rootPath = rootfiles ? child(rootfiles, 'rootfile')?.attrs['full-path'] : null;
   const score = mxlScore(entries, rootPath || null);
   return score ? text(score) : null;
@@ -240,6 +265,7 @@ function finishImport(res, panel, msg) {
  */
 async function importFile(f, panel, msg) {
   const name = f.name.replace(/\.[^.]+$/, '');
+  if (f.size > SCORE_MAX) return finishImport(null, panel, msg);
   const bytes = new Uint8Array(await f.arrayBuffer());
   // "PK": a ZIP archive.
   if (bytes[0] === 0x50 && bytes[1] === 0x4b) {
@@ -255,7 +281,7 @@ async function importFile(f, panel, msg) {
  */
 function openImport() {
   const body = `<p class="psheet-hint">${esc(t('sheets.importHint'))}</p>
-  <textarea class="sh-abc" data-abc rows="7" spellcheck="false" placeholder="X:1&#10;T:…&#10;M:4/4&#10;K:C&#10;CDEF GABc|]" aria-label="${esc(t('sheets.paste'))}"></textarea>
+  <textarea class="sh-abc" data-abc maxlength="${FIELD_MAX.paste}" rows="7" spellcheck="false" placeholder="X:1&#10;T:…&#10;M:4/4&#10;K:C&#10;CDEF GABc|]" aria-label="${esc(t('sheets.paste'))}"></textarea>
   <div class="ir-actions"><button class="btn primary" type="button" data-a="paste">${esc(t('sheets.importBtn'))}</button><label class="btn" for="shFile">${esc(t('sheets.openFile'))}</label><input type="file" id="shFile" accept=".abc,.txt,.musicxml,.xml,.mxl,text/plain,text/vnd.abc,application/vnd.recordare.musicxml+xml,application/vnd.recordare.musicxml" hidden></div>
   <div class="status" data-msg role="status"></div>
   <h3 class="eyebrow">${esc(t('sheets.pdTitle'))}</h3>

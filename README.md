@@ -85,7 +85,8 @@ js/
   folders.js          folders and categories: model, selection, counters, deletion
   search.js           search (titles, texts, chords, regions) and sort
   transcription.js    transcription block: source, regions, speed, loop, YouTube links
-  youtube.js          what the YouTube player says, checked; its address (2.50)
+  youtube.js          what the YouTube player and search say, checked; their addresses (2.50)
+  yt-search.js        YouTube search with the user's key (2.51)
   timeline.js         timeline of a transcription: ruler, lanes, times as text
   waveform.js         waveform of a recording: cutting an mp3 between frames, peaks
   player.js           plays a sound file slower or faster, pitch kept
@@ -203,11 +204,11 @@ Every visible text goes through `t('key', params)` (`js/i18n.js`). The language 
 
 ## Security
 
-The app has no server and no account: the only untrusted input is **imported files** (received note, backup, iReal link). Three independent layers:
+The app has no server and no account: the untrusted input is **imported files** (received note, backup, iReal link, ABC and MusicXML scores), pasted texts, and what YouTube answers. Three independent layers:
 
-1. **Validation** (`sanitize`): all imported or loaded data is rebuilt field by field from an allowlist (types, enumerations, bounds, lengths); invalid ids are regenerated. Sizes are bounded for what comes from someone else; the user's own notebook (storage, backups) is never cut.
+1. **Validation** (`sanitize`): all imported or loaded data is rebuilt field by field from an allowlist (types, enumerations, bounds, lengths); invalid ids are regenerated. Sizes are bounded for what comes from someone else, and every field of text has a `maxlength` (`FIELD_MAX`, `util.js`); the user's own notebook (storage, backups) is never cut.
 2. **Escaping**: every value inserted into HTML or SVG goes through `esc()`; CSS selectors through `CSS.escape()`.
-3. **Content Security Policy** (`index.html`): only the app's `.js` files can run; no third-party origin is contacted, except the frame of the YouTube player (`frame-src https://www.youtube-nocookie.com`, 2.50): it is only opened after the user accepted, is driven by messages without any script of YouTube in the app, and what it answers is checked (`youtube.js`). `media-src blob:` lets the metronome play the near-silent loop it builds in memory (lock-screen player), and the transcriptions play the sound files stored in the notebook.
+3. **Content Security Policy** (`index.html`): only the app's `.js` files can run; no third-party origin is contacted, except the frame of the YouTube player (`frame-src https://www.youtube-nocookie.com`, 2.50): it is only opened after the user accepted, is driven by messages without any script of YouTube in the app, and what it answers is checked (`youtube.js`). The search (2.51) calls `https://www.googleapis.com` with the user's own key, kept in the metadata of the device, sent in a header. `media-src blob:` lets the metronome play the near-silent loop it builds in memory (lock-screen player), and the transcriptions play the sound files stored in the notebook.
 
 `tests/security-export.test.js` checks that a booby-trapped file is neutralized.
 

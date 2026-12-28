@@ -6,6 +6,22 @@
  * None of them touches the DOM: they can be used as is in Node tests.
  */
 
+/**
+ * Longest text that a field accepts (characters), by kind of field. Every field of the app has a limit:
+ * one huge paste could freeze the app, again at each opening since it is saved.
+ *
+ * `title` and `text` are those of a received note (`sanitize.js`): what is written can be shared whole.
+ * `paste`: a whole tunebook or playlist.
+ */
+export const FIELD_MAX = {
+  search: 200,
+  title: 1000,
+  text: 200000,
+  comment: 20000,
+  chords: 2000,
+  paste: 3000000,
+};
+
 /** Tolerance used to compare durations stored as floats (in quarter notes). */
 export const EPS = 1e-6;
 

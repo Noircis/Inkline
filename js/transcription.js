@@ -86,6 +86,13 @@ const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 // ---------- Links ----------
 
 const VIDEO_ID = /^[\w-]{11}$/;
+
+/**
+ * Is it the id of a video?
+ * @param {*} v
+ * @returns {boolean}
+ */
+export const isVideoId = (v) => typeof v === 'string' && VIDEO_ID.test(v);
 const YOUTUBE_HOST = /^(?:(?:www|m|music)\.)?youtube\.com$|^(?:www\.)?youtube-nocookie\.com$/;
 
 /** Longest text searched for a link: a shared text is a title and a link. */
@@ -170,8 +177,7 @@ export function cleanRate(rate) {
  */
 function sanitizeSource(r) {
   if (!r || typeof r !== 'object') return null;
-  if (r.kind === 'youtube')
-    return typeof r.vid === 'string' && VIDEO_ID.test(r.vid) ? { kind: 'youtube', vid: r.vid } : null;
+  if (r.kind === 'youtube') return isVideoId(r.vid) ? { kind: 'youtube', vid: r.vid } : null;
   if (r.kind !== 'audio' || !isId(r.file)) return null;
   /** @type {Source} */
   const src = { kind: 'audio', file: r.file };

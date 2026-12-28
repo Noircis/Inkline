@@ -173,3 +173,86 @@ test('the agreement is taken back in the settings', async ({ page }) => {
   await expect(page.locator('[data-a=accept]')).toBeVisible();
   expect(asked).toHaveLength(n);
 });
+
+const KEY = 'AIzaSy' + 'k'.repeat(33);
+
+/** Answers in the place of Google's search. */
+async function google(page, answer) {
+  const asked = [];
+  await page.route('https://www.googleapis.com/**', (route) => {
+    const r = route.request();
+    asked.push({ url: r.url(), key: r.headers()['x-goog-api-key'] });
+    const { status = 200, body } = answer();
+    return route.fulfill({
+      status,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' },
+      body: JSON.stringify(body),
+    });
+  });
+  return asked;
+}
+
+test('search: agreement, key, results, then the video opens; nothing leaves before', async ({ page }) => {
+  const errors = collectErrors(page);
+  const player = await youtube(page);
+  let answer = {
+    body: {
+      items: [
+        {
+          id: { videoId: VID },
+          snippet: { title: 'L&#39;air <img src=x onerror=alert(1)>', channelTitle: 'Jazz &amp; Co' },
+        },
+        { id: { videoId: '"><script>' }, snippet: { title: 'bad' } },
+      ],
+    },
+  };
+  const asked = await google(page, () => answer);
+  await openApp(page);
+  await page.click('#newNote');
+  await page.click('[data-add=transcription]');
+  await page.fill('#trLink', 'blues for alice');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-found]')).toContainText('Chercher sur YouTube');
+  await page.click('[data-a=accept]');
+  await expect(page.locator('[data-found]')).toContainText('Il faut une clé');
+  await page.fill('#ytKey', 'abc');
+  await page.click('.tr-key [type=submit]');
+  await expect(page.locator('.tr-key .tr-msg')).toContainText('pas une clé Google');
+  expect(asked).toEqual([]);
+  expect(player).toEqual([]);
+
+  await page.fill('#ytKey', KEY);
+  await page.click('.tr-key [type=submit]');
+  await expect(page.locator('[data-vid]')).toHaveCount(1);
+  await expect(page.locator('[data-vid]')).toContainText("L'air <img src=x onerror=alert(1)>");
+  await expect(page.locator('[data-vid]')).toContainText('Jazz & Co');
+  expect(asked).toHaveLength(1);
+  expect(asked[0].key).toBe(KEY);
+  expect(asked[0].url).not.toContain(KEY);
+  expect(new URL(asked[0].url).searchParams.get('q')).toBe('blues for alice');
+
+  answer = { status: 403, body: { error: { errors: [{ reason: 'quotaExceeded' }] } } };
+  await page.fill('#trLink', 'encore');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.tr-link .tr-msg')).toContainText('Limite de recherches');
+  answer = { body: { items: [{ id: { videoId: VID }, snippet: { title: 'Solo', channelTitle: 'A' } }] } };
+  await page.fill('#trLink', 'solo');
+  await page.keyboard.press('Enter');
+  await page.click('[data-vid]');
+  await ready(page);
+  expect((await deck(page)).block.src).toEqual({ kind: 'youtube', vid: VID });
+  expect(JSON.stringify(await storedNotes(page))).not.toContain(KEY);
+  // The refusal is a normal answer: the browser alone writes it in its console.
+  expect(errors.filter((e) => !/403/.test(e))).toEqual([]);
+
+  // The key can be taken away.
+  await page.click('[data-a=leave]');
+  await page.evaluate(async () => (await import('/js/ui/nav.js')).go('options'));
+  await expect(page.locator('#optTube')).toContainText('Finit par kkkk');
+  expect(await page.content()).not.toContain(KEY);
+  await page.click('#optKeyOff');
+  await page.click('#optKeyOff');
+  await expect(page.locator('#optTube .tr-key')).toBeVisible();
+  expect(await page.evaluate(() => JSON.stringify(localStorage))).not.toContain(KEY);
+});

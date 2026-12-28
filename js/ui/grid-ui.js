@@ -18,7 +18,7 @@
 
 import { t } from '../i18n.js';
 import { state, app, curNote, blockById, touch } from './state.js';
-import { esc } from '../util.js';
+import { FIELD_MAX, esc } from '../util.js';
 import { TIME_SIGNATURES } from '../model.js';
 import { chordOk } from '../chords.js';
 import { applyChordKey } from '../chord-keys.js';
@@ -148,7 +148,7 @@ function gridBlockHtml(b) {
     <div class="irealbox" hidden>
       <div class="ir-actions"><a class="btn" data-ir="open" href="#">${esc(t('ireal.open'))}</a><button class="btn" type="button" data-ir="copy">${esc(t('ireal.copy'))}</button></div>
       <label class="ir-lbl" for="ir_${id}">${esc(t('ireal.import1'))} <code>irealb://</code> ${esc(t('ireal.import2'))}</label>
-      <textarea id="ir_${id}" rows="2" placeholder="irealb://…" spellcheck="false"></textarea>
+      <textarea id="ir_${id}" maxlength="${FIELD_MAX.paste}" rows="2" placeholder="irealb://…" spellcheck="false"></textarea>
       <div class="ir-actions"><button class="btn primary" type="button" data-ir="import">${esc(t('ireal.replace'))}</button><label class="btn" for="irf_${id}">${esc(t('ireal.openFile'))}</label><input type="file" id="irf_${id}" accept=".html,.htm,.txt,text/html,text/plain" hidden></div>
       <div class="status ir-msg"></div>
     </div>

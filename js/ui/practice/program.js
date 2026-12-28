@@ -17,7 +17,7 @@
  */
 
 import { t } from '../../i18n.js';
-import { esc } from '../../util.js';
+import { FIELD_MAX, esc } from '../../util.js';
 import { state, app } from '../state.js';
 import * as audio from '../../audio.js';
 import { registerScreen, backToList } from '../nav.js';
@@ -209,7 +209,7 @@ function openAdd() {
       ta.focus();
     } else if (d.a === 'pickNote' || d.a === 'pickBlock') {
       mode = d.a === 'pickNote' ? 'note' : 'block';
-      body.innerHTML = `<input type="search" class="psheet-search" data-q placeholder="${esc(t('practice.searchNote'))}" autocomplete="off" aria-label="${esc(t('practice.searchNote'))}"><div class="opt-group" data-notes>${noteRows('')}</div>`;
+      body.innerHTML = `<input type="search" class="psheet-search" data-q maxlength="${FIELD_MAX.search}" placeholder="${esc(t('practice.searchNote'))}" autocomplete="off" aria-label="${esc(t('practice.searchNote'))}"><div class="opt-group" data-notes>${noteRows('')}</div>`;
       const q = /** @type {HTMLInputElement} */ (body.querySelector('[data-q]'));
       q.addEventListener('input', () => (body.querySelector('[data-notes]').innerHTML = noteRows(q.value)));
     } else if (d.a === 'note') {

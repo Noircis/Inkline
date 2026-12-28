@@ -28,7 +28,7 @@
 
 import { t } from '../i18n.js';
 import { state, app, touch } from './state.js';
-import { esc } from '../util.js';
+import { FIELD_MAX, esc } from '../util.js';
 import { newNote as makeNote, exampleNote } from '../model.js';
 import {
   ALL,
@@ -177,7 +177,7 @@ function renderHome() {
   }
 
   const sel = currentSelection();
-  body.innerHTML = `<div class="search"><span class="search-ico">${LOUPE}</span><input type="search" id="q" placeholder="${esc(t('home.searchPlaceholder'))}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="${esc(t('home.search'))}"><button type="button" class="search-clear" id="qClear" aria-label="${esc(t('home.clearSearch'))}" hidden>&times;</button></div>
+  body.innerHTML = `<div class="search"><span class="search-ico">${LOUPE}</span><input type="search" id="q" maxlength="${FIELD_MAX.search}" placeholder="${esc(t('home.searchPlaceholder'))}" autocomplete="off" spellcheck="false" enterkeyhint="search" aria-label="${esc(t('home.search'))}"><button type="button" class="search-clear" id="qClear" aria-label="${esc(t('home.clearSearch'))}" hidden>&times;</button></div>
   <nav class="chips" id="chips" aria-label="${esc(t('home.folders'))}">${chipsHtml(sel)}</nav>
   ${state.folders[sel] ? `<nav class="chips cat-chips" id="catChips" aria-label="${esc(t('home.categories'))}">${catChipsHtml(state.folders[sel], currentCategory(state.folders[sel]))}</nav>` : ''}
   <div class="listbar"><span class="listbar-lbl" id="listLbl"></span><button type="button" class="btn ghost small" id="editFolder" hidden>${esc(t('common.edit'))}</button><div class="grow"></div><label class="sort"><span class="sr">${esc(t('home.sort'))}</span><select id="sortSel">${SORT_MODES.map((m) => `<option value="${m.key}">${esc(t('sort.' + m.key))}</option>`).join('')}</select></label></div>

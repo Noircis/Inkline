@@ -23,7 +23,7 @@
  * files.
  */
 
-import { uid, clamp, isId, cut, oneLine } from './util.js';
+import { FIELD_MAX, uid, clamp, isId, cut, oneLine } from './util.js';
 import {
   DUR,
   TIME_SIGNATURES,
@@ -70,8 +70,8 @@ const LIMITS = {
   folders: 200,
   notes: 5000,
   blocks: 1000,
-  title: 1000,
-  text: 200000,
+  title: FIELD_MAX.title,
+  text: FIELD_MAX.text,
   items: 5000,
   measures: 1000,
   slot: 64,

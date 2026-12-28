@@ -14,7 +14,7 @@
  * Without its file (note received, backup restored) everything can still be read and changed.
  */
 
-import { esc, clamp } from '../../util.js';
+import { FIELD_MAX, esc, clamp } from '../../util.js';
 import { t, locale } from '../../i18n.js';
 import { app, state } from '../state.js';
 import { registerScreen, backToList } from '../nav.js';
@@ -41,6 +41,7 @@ import { chooseSource, nameOf, regionName, regionRow, stripHtml, timeText } from
 import { bindTimeline, drawTimeline, paintTimeline, timelineHtml } from './timeline.js';
 import { takeAll } from './open.js';
 import { placeVideo, slotHtml } from './screen.js';
+import { consentHtml, linkOut } from './youtube-ui.js';
 
 /** Speeds one tap away (%). */
 const RATES = [50, 60, 70, 80, 90, 100];
@@ -70,14 +71,6 @@ const percent = (rate) => Math.round(rate * 100);
 
 // ---------- Drawing ----------
 
-/** Terms and privacy pages that YouTube asks to show before its player is used. */
-const TERMS = 'https://www.youtube.com/t/terms';
-const PRIVACY = 'https://policies.google.com/privacy';
-
-/** A link that opens outside of the app. */
-const linkOut = (url, label, cls = '') =>
-  `<a${cls ? ` class="${esc(cls)}"` : ''} href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>`;
-
 /** In the place of the video: what is asked before the first one, or why it cannot be seen. */
 function videoHtml(b) {
   const btn = (a, label, main = false) =>
@@ -88,7 +81,7 @@ function videoHtml(b) {
     `<div class="tr-fail"><b>${esc(title)}</b><p>${esc(hint)}</p><div>${buttons}</div></div>`;
   switch (D.status) {
     case 'consent':
-      return `<div class="tr-fail"><b>${esc(t('trans.consent'))}</b><p>${esc(t('trans.consentSees'))}</p><p>${esc(t('trans.consentKeeps'))}</p><p>${linkOut(TERMS, t('trans.terms'))} ${linkOut(PRIVACY, t('trans.privacy'))}</p><div>${btn('accept', t('trans.accept'), true)}${change}</div><small>${esc(t('trans.consentOnce'))}</small></div>`;
+      return consentHtml(t('trans.consent'), change);
     case 'offline':
       return box(t('trans.offline'), t('trans.offlineHint'), btn('retry', t('trans.retry'), true));
     case 'refused':
@@ -300,7 +293,7 @@ function openLabel(field) {
   if (!g) return;
   const sheet = openSheet(
     t('trans.annotate'),
-    `<form class="tr-form"><label for="trName">${esc(t('trans.name'))}</label><input type="text" id="trName" maxlength="80" autocomplete="off" placeholder="${esc(t('trans.passageN', { n: deck.current().regions.indexOf(g) + 1 }))}"><label for="trText">${esc(t('trans.comment'))}</label><textarea id="trText" rows="3"></textarea><button type="submit" class="btn primary">${esc(t('common.save'))}</button></form>`,
+    `<form class="tr-form"><label for="trName">${esc(t('trans.name'))}</label><input type="text" id="trName" maxlength="80" autocomplete="off" placeholder="${esc(t('trans.passageN', { n: deck.current().regions.indexOf(g) + 1 }))}"><label for="trText">${esc(t('trans.comment'))}</label><textarea id="trText" maxlength="${FIELD_MAX.comment}" rows="3"></textarea><button type="submit" class="btn primary">${esc(t('common.save'))}</button></form>`,
     () => {},
   );
   const name = /** @type {HTMLInputElement} */ (sheet.el.querySelector('#trName'));

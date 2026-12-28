@@ -33,7 +33,7 @@ npm run docs                     # regenerate JSDoc into docs/
 
 Two layers:
 
-- **Pure modules** (`js/*.js` except `audio`, `player`, `sounds`, `mic`, `metro-engine`, `storage`, `db`, `export`, `pdf`, `main`): no DOM, no side
+- **Pure modules** (`js/*.js` except `audio`, `player`, `sounds`, `yt-search`, `mic`, `metro-engine`, `storage`, `db`, `export`, `pdf`, `main`): no DOM, no side
   effects, tested under Node. All musical/organizational logic lives here — `model` (types/factories),
   `pitch`, `rhythm`, `layout`, `stems`, `render-staff` (SVG as string), `chords`, `grid`, `ireal`, `measure-fit`,
   `transpose`, `folders`, `search`, `folding`, `placements`, `exercise`, `chord-keys`, `i18n`, `sanitize`,
@@ -89,9 +89,10 @@ Main files by size/importance: `render-staff.js`, `layout.js`, `score.js`, `stor
   explain algorithms at the top of the function. Long functions are split into named steps.
 - **No UI strings in code.** Always `t('key', params)` from `js/i18n.js`; add the text to **both**
   `js/locales/en.js` and `js/locales/fr.js` (a test enforces identical keys). Static HTML uses `data-i18n`.
-- **Security**: every value interpolated into HTML/SVG goes through `esc()` (`util.js`); selectors through
+- **Security**: every field of text has a `maxlength` (`FIELD_MAX` in `util.js`; axiom A36); no regex that takes a time
+  out of proportion on a long text. Every value interpolated into HTML/SVG goes through `esc()` (`util.js`); selectors through
   `CSS.escape()`. Imported data is rebuilt field-by-field from an allowlist in `sanitize.js`. CSP is
-  `script-src 'self'`: no inline scripts, no third-party origins, no CDNs. Only exception: the YouTube player's frame
+  `script-src 'self'`: no inline scripts, no third-party origins, no CDNs. Only exceptions: Google's search service (2.51, `yt-search.js`) and the YouTube player's frame
   (2.50), after the user accepted; its box (`js/ui/transcription/screen.js`) is never moved in the page, that would reload it.
 - CSS is split by area in `css/` (order and theme tokens documented in `css/base.css`).
 - **Language**: code, comments, CHANGELOG entries and commit messages are in English since 2.9.1 (older

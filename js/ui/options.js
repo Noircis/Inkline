@@ -23,9 +23,10 @@
  * never a blocking one.
  */
 
+import { bindKey, youtubeOptions } from './transcription/youtube-ui.js';
 import { t, lang } from '../i18n.js';
 import { state, app } from './state.js';
-import { esc, uid } from '../util.js';
+import { FIELD_MAX, esc, uid } from '../util.js';
 import {
   flushSave,
   saveFolders,
@@ -243,7 +244,7 @@ function irealHtml() {
     <h2 class="eyebrow">iReal Pro</h2>
     <div class="opt-group opt-pad">
       <label class="ir-lbl" for="optIr">${esc(t('opt.irealPaste1'))} <code>irealb://</code> ${esc(t('opt.irealPaste2'))}</label>
-      <textarea id="optIr" rows="2" placeholder="irealb://…" spellcheck="false"></textarea>
+      <textarea id="optIr" maxlength="${FIELD_MAX.paste}" rows="2" placeholder="irealb://…" spellcheck="false"></textarea>
       <div class="ir-actions"><button class="btn primary" id="optIrGo" type="button">${esc(t('opt.irealImport'))}</button><label class="btn" for="optIrFile">${esc(t('opt.irealFile'))}</label><input type="file" id="optIrFile" accept=".html,.htm,.txt,text/html,text/plain" hidden></div>
     </div>
     <div class="status" id="optIrMsg" role="status"></div>
@@ -384,16 +385,21 @@ async function showSounds() {
   });
 }
 
-/** YouTube (2.50): shown once accepted, to take it back. */
-function youtubeHtml(meta) {
-  if (!meta.youtube) return '';
-  return `<section class="opt"><h2 class="eyebrow">${esc(t('trans.youtube'))}</h2><div class="opt-group"><label class="opt-row" for="optYoutube"><span>${esc(t('trans.allowed'))}<small>${esc(t('trans.allowedHint'))}</small></span><input type="checkbox" class="switch" id="optYoutube" checked></label></div></section>`;
-}
-
-/** Wires the YouTube section. */
-function bindYoutube() {
-  const box = /** @type {HTMLInputElement} */ (app.querySelector('#optYoutube'));
-  if (box) box.onchange = () => setMeta({ youtube: box.checked ? true : undefined });
+/** YouTube (2.50): agreement and key, shown once used. */
+function showYoutube() {
+  const box = /** @type {HTMLElement} */ (app.querySelector('#optTube'));
+  box.innerHTML = youtubeOptions();
+  box.hidden = !box.firstChild;
+  bindKey(box, showYoutube);
+  const allowed = /** @type {?HTMLInputElement} */ (box.querySelector('#optYoutube'));
+  if (allowed) allowed.onchange = () => setMeta({ youtube: allowed.checked ? true : undefined });
+  const off = /** @type {?HTMLButtonElement} */ (box.querySelector('#optKeyOff'));
+  if (off)
+    off.onclick = () =>
+      confirmTap(off, t('common.confirm'), () => {
+        setMeta({ ytKey: undefined });
+        showYoutube();
+      });
 }
 
 /** Wires the iReal Pro section. */
@@ -424,10 +430,10 @@ function renderOptions() {
   ${analysisHtml(meta)}
   ${notebookHtml(meta)}
   <section class="opt" id="optSounds" hidden></section>
-  ${youtubeHtml(meta)}
+  <section class="opt" id="optTube" hidden></section>
   ${irealHtml()}
   ${aboutHtml()}`;
-  bindYoutube();
+  showYoutube();
   bindLanguage();
   bindDisplay();
   bindFolders();
