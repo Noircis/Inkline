@@ -27,7 +27,7 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.51.0';
+const CACHE = 'inkline-2.52.0';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
@@ -117,6 +117,7 @@ const CORE = [
   './js/yt-search.js',
   './js/player.js',
   './js/sounds.js',
+  './js/mp4.js',
   './js/ui/transcription/index.js',
   './js/ui/transcription/block.js',
   './js/ui/transcription/table.js',

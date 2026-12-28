@@ -186,6 +186,60 @@ Inkline ne calcule donc pas le ralenti lui-même pour l'instant. À reprendre si
 
 Les Réglages montreraient la place prise par les sons et la liste des fichiers, pour en retirer.
 
+## 5 quinquies. Vidéo du téléphone : n'en garder que le son
+
+**Codé, 2.52.0 : `js/mp4.js`, axiomes A37 et A38.** On choisit une vidéo de son téléphone, Inkline n'en garde que le son. Ensuite, c'est un fichier audio comme un autre : ralenti, boucles, passages, écran verrouillé.
+
+### Formats
+
+| Nom | Ce que c'est                                                                   | Poids indicatif, 5 min | Pour nous                                                                    |
+| --- | ------------------------------------------------------------------------------ | ---------------------- | ---------------------------------------------------------------------------- |
+| MP3 | Un format de son, le plus ancien et le plus répandu.                           | 7 Mo à 192 kbit/s      | Chrome ne sait pas en fabriquer (vérifié) : il faudrait un encodeur externe. |
+| M4A | Une boîte, avec en général du son AAC. Même famille que les vidéos MP4 et MOV. | 7 Mo à 192 kbit/s      | Le son de la vidéo y passe **sans conversion**.                              |
+| Ogg | Une boîte aussi, avec du son Vorbis ou Opus. Opus est le plus compact.         | 3,5 Mo à 96 kbit/s     | Chrome sait fabriquer de l'Opus, mais il faut tout reconvertir.              |
+
+L'import d'un `.ogg` existant marche déjà.
+
+### Mesuré sur PC
+
+Prototype jetable, vidéo fabriquée de 5 min en 720p, 233 Mo, son AAC à 192 kbit/s :
+
+- MP4 et MOV : **0,4 s**, 7,5 Mo lus sur 233, fichier de 7,4 Mo.
+- Le son décodé est **identique au bit près** à celui de la vidéo.
+- Chrome lit le résultat, avec la bonne durée et un saut exact à 200 s.
+- La position GPS et les dates de la vidéo ne sont plus dans le fichier.
+
+Mesuré ensuite dans Chrome, import complet : 0,5 s pour 233 Mo, 3,2 s pour une vidéo de 50 min et 2,3 Go. Comme pour tout M4A, la forme d'onde manque au-delà de 10 min.
+
+Pas encore vérifié : une vraie vidéo de téléphone, Android ou iPhone, et le temps sur téléphone.
+
+### Parcours
+
+1. « + Relevé », ligne **Fichier audio ou vidéo**.
+2. La vidéo est lue par morceaux, jamais chargée entière. Seul le son est copié.
+3. La table s'ouvre. La ligne sous le titre montre le nom d'origine et le poids du son.
+
+Refus, chacun avec sa phrase : pas de son, son dans un autre format que l'AAC, vidéo en morceaux (MP4 fragmenté) ou WebM, fichier abîmé, son de plus de 100 Mo, plus de place.
+
+### Sécurité : le fichier est hostile par principe
+
+Un MP4 est une suite de tableaux qui annoncent des tailles et des positions. Un fichier piégé ment sur ces nombres. J'ai attaqué le prototype, laissé exprès sans protection :
+
+| Piège                                                    | Sans protection                         | Règle                                                                                   |
+| -------------------------------------------------------- | --------------------------------------- | --------------------------------------------------------------------------------------- |
+| Des morceaux qui désignent tous la même zone             | **1,25 Mo devient 750 Mo**              | Les morceaux se suivent sans se chevaucher : le son n'est jamais plus gros que la vidéo |
+| 4 milliards d'échantillons annoncés                      | **bloqué**, arrêté après 12 s           | Chaque nombre est comparé à la taille du fichier avant toute boucle                     |
+| Table des matières annoncée à 4 Go, tableaux trop courts | erreur du langage, pas un message clair | Table de 32 Mo au plus, toute lecture reste dans sa boîte                               |
+| Boîtes emboîtées sans fin, ou de taille nulle            | non essayé                              | Chemin fixe, sans récursion, nombre de boîtes borné                                     |
+
+Et aussi :
+
+- **Vie privée** : les boîtes gardées sont dans une liste fermée. Position, dates, modèle du téléphone, titres, image et sous-titres ne passent pas.
+- **Aucune dépendance** : un module pur à nous, `js/mp4.js`. Pas d'encodeur externe, pas de WebAssembly, politique de la page inchangée.
+- **Rien ne sort** : tout se fait sur le téléphone, hors ligne. Le son n'est ni dans les sauvegardes, ni dans les partages (A34).
+- **Dernier contrôle** : le fichier fabriqué doit être lu par le navigateur avant d'être rangé, sinon tout est refusé.
+- **Nom du fichier** : borné et affiché comme du texte, comme aujourd'hui.
+
 ## 6. Modèle de données
 
 Un bloc `transcription` dans `note.blocks` (« Relevé » en français, « Transcription » en anglais) :
@@ -254,7 +308,7 @@ D'après leurs sites, lus en partie par des résumés de recherche. Je n'ai pas 
 
 ## 10. Hors périmètre
 
-- Télécharger la vidéo ou son son, lire en arrière-plan, masquer l'image, passer les publicités.
+- YouTube : télécharger la vidéo ou son son, lire en arrière-plan, masquer l'image, passer les publicités.
 - Changer la hauteur sans la vitesse, égaliseur, séparation des instruments, forme d'onde, détection d'accords : tout cela demande le son, que YouTube ne donne pas.
 - Listes de lecture, vidéos en direct, autres sites que YouTube. Enregistrer au micro.
 - Caler le métronome ou la portée sur la vidéo.
@@ -309,6 +363,20 @@ Même style que `AXIOMS.md`. Ils portent le préfixe **V** pour l'instant et rec
 | V21 | La clé n'est jamais dans une sauvegarde, un partage ou le code.                                                                                       | aléatoire, statique                                       |
 | V22 | Tout résultat de recherche, même piégé, est affiché comme du texte et donne un identifiant valide, ou est ignoré.                                     | aléatoire                                                 |
 
+### Vidéo du téléphone (section 5 quinquies)
+
+| Id  | Axiome                                                                                                                                                                                       | Prouvé par                                                           |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| V23 | Le son tiré d'une vidéo contient les mêmes données, dans le même ordre et avec les mêmes temps. Rien n'est converti.                                                                         | aléatoire, sur des MP4 fabriqués                                     |
+| V24 | Le fichier gardé ne contient que du son et ce qu'il faut pour le lire : jamais l'image, la position, les dates ni le modèle du téléphone.                                                    | aléatoire : marques secrètes dans chaque autre boîte, puis cherchées |
+| V25 | Tout fichier, même piégé, finit en son lisible ou en refus expliqué. Jamais d'erreur ni de blocage.                                                                                          | aléatoire : octets changés, fichiers coupés, tailles fausses         |
+| V26 | Le temps et la mémoire restent en proportion de la taille réelle du fichier, pas de ce qu'il annonce. Le son gardé n'est jamais plus gros que la vidéo, à la petite table des matières près. | les pièges du tableau ci-dessus, avec temps limité                   |
+| V27 | La vidéo n'est jamais rangée ni chargée entière. Un refus ne laisse rien et la note ne change pas (A33).                                                                                     | octets lus comptés, e2e                                              |
+| V28 | La même vidéo donne toujours le même fichier, donc la même empreinte : choisie de nouveau après une restauration, elle est reconnue.                                                         | aléatoire                                                            |
+| V29 | Un fichier audio est importé comme avant, à l'octet près.                                                                                                                                    | A33, inchangé                                                        |
+
+Ils sont entrés dans `AXIOMS.md` en deux règles : A37 (V23, V24 et V28, fidèle et propre), A38 (V25, V26, V27 et V29, sûr).
+
 Les tests e2e utilisent un **faux lecteur** servi par Playwright : la suite ne contacte jamais YouTube. Le vrai lecteur est donc à ajouter à « Not covered », avec le trou de la boucle et les publicités, et à essayer à la main avant chaque version qui y touche.
 
 ### Axiomes actuels touchés
@@ -340,7 +408,12 @@ Les tests e2e utilisent un **faux lecteur** servi par Playwright : la suite ne c
 
 11. Interface A, « table de montage » : un écran ouvert depuis le bloc de la note, avec une frise sous un trait fixe. Images : `design/mockups/releve/README.md`.
 
-Plus aucun choix n'est ouvert pour l'instant.
+### Validés le 28 décembre 2026 : vidéo du téléphone
+
+1. **M4A, son copié sans conversion** , plutôt que MP3 ou Ogg.
+2. MP4 et MOV d'abord. WebM plus tard, si le besoin existe.
+3. La vidéo est oubliée après l'import : pas d'image dans la table.
+4. Pas de bouton « alléger » au début. Convertir en Opus diviserait le poids par deux environ, avec une perte. À revoir si la place manque.
 
 ## 13. Phases suivantes
 
@@ -353,7 +426,8 @@ Chacune attend ton « go ».
    Essayé sur téléphone : mp3 concluant. **Révision codée, 2.49.0** : la table (forme d'onde, un seul bouton pour marquer, suppression à l'écart, vitesse en une ligne) : `design/mockups/releve-2/`.
 5. **Codé, 2.50.0** : lot 2, accord, lecteur YouTube, lien collé (axiome A35). Essayé sur PC avec une vraie vidéo : trou de 0,12 s par tour à 100 %, 0,17 s à 55 %. Reste à essayer sur téléphone.
 6. **Codé, 2.51.0** : lot 3, recherche avec la clé, dans la feuille « Nouveau relevé ». Pas encore essayé avec une vraie clé.
-7. **Plus tard** : partager depuis l'appli YouTube vers Inkline, vitesse qui monte à chaque tour, relevé dans un programme de travail, sauvegarde avec les sons.
+7. **Codé, 2.52.0** : lot 4, le son d'une vidéo du téléphone (section 5 quinquies). Reste à essayer avec une vraie vidéo de téléphone.
+8. **Plus tard** : partager depuis l'appli YouTube vers Inkline, vitesse qui monte à chaque tour, relevé dans un programme de travail, sauvegarde avec les sons.
 
 ## Sources
 

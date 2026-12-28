@@ -123,7 +123,9 @@ export function stripHtml(b, total, sel = null, at = null, peaks = null) {
 function refusal(e, file) {
   const name = file.name;
   if (e.why === 'size') return t('trans.tooBig', { name, max: sizeText(SOUND_MAX) });
-  if (e.why === 'room') return t('trans.noRoom', { name, size: sizeText(file.size), left: sizeText(e.left) });
+  if (e.why === 'room') return t('trans.noRoom', { name, size: sizeText(e.size), left: sizeText(e.left) });
+  if (e.why === 'mute' || e.why === 'video')
+    return t(e.why === 'mute' ? 'trans.mute' : 'trans.badVideo', { name });
   return e.why === 'format' ? t('trans.badFormat', { name }) : t('trans.notStored', { name });
 }
 
@@ -138,7 +140,7 @@ export function chooseSource(title, done) {
     title,
     `${videoField()}
     <div class="opt-group"><label class="opt-row" for="trFile"><span>${esc(t('trans.file'))}<small>${esc(t('trans.fileHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></label></div>
-    <input type="file" id="trFile" accept="audio/*,.mp3,.m4a,.ogg,.opus,.wav,.flac" hidden>
+    <input type="file" id="trFile" accept="audio/*,video/mp4,video/quicktime,.mp3,.m4a,.ogg,.opus,.wav,.flac,.mp4,.mov" hidden>
     <p class="tr-msg" role="status" data-file></p>`,
     () => {},
   );

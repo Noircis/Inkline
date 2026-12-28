@@ -37,7 +37,7 @@ Two layers:
   effects, tested under Node. All musical/organizational logic lives here — `model` (types/factories),
   `pitch`, `rhythm`, `layout`, `stems`, `render-staff` (SVG as string), `chords`, `grid`, `ireal`, `measure-fit`,
   `transpose`, `folders`, `search`, `folding`, `placements`, `exercise`, `chord-keys`, `i18n`, `sanitize`,
-  `metronome`, `metro-clock`, `practice`, `noteheads`, `play-order`, `parts`, `score`, `random-grid`, `scales`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`, `waveform`, `youtube`.
+  `metronome`, `metro-clock`, `practice`, `noteheads`, `play-order`, `parts`, `score`, `random-grid`, `scales`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`, `waveform`, `youtube`, `mp4`.
 - **Interface / browser glue**: `js/ui/**`, `audio` (Web Audio synth), `player` + `sounds` (sound files of transcriptions, 2.48), `mic` (microphone, 2.32), `storage` + `db` (IndexedDB with
   localStorage fallback), `export` + `pdf`, `main`.
 

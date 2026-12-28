@@ -44,7 +44,10 @@ test('A33: a stored sound comes back the same, byte for byte, and only once', as
 test('A33: a refused file says why and leaves nothing', async () => {
   const r = new Rng(1);
   const why = (name) => (e) => e.why === name;
-  await assert.rejects(importSound({ size: SOUND_MAX + 1 }, readable), why('size'));
+  await assert.rejects(
+    importSound({ size: SOUND_MAX + 1, type: '', slice: () => new Blob() }, readable),
+    why('size'),
+  );
   await assert.rejects(
     importSound(file(r), async () => 0),
     why('format'),

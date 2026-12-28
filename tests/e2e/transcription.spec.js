@@ -305,6 +305,59 @@ test('a refused file changes nothing, and says why', async ({ page }) => {
   expect(await sounds(page)).toEqual(['solo.wav']);
 });
 
+test('a video of the phone: only its sound is kept, and it plays like a file', async ({ page }) => {
+  const errors = collectErrors(page);
+  await newTranscription(page, 'tests/e2e/fixtures/lesson.mov');
+  await expect(page.locator('.tr-hd h1')).toHaveText('lesson');
+  const { src } = (await deck(page)).block;
+  expect(src.name).toBe('lesson.mov');
+  expect(Math.abs(src.dur - 8000)).toBeLessThan(60);
+  const kept = await page.evaluate(async (id) => {
+    const { blob } = await (await import('/js/storage.js')).loadSound(id);
+    const text = new TextDecoder('latin1').decode(await blob.arrayBuffer());
+    // As the browser hears it: the note of the video, 330 Hz, from one end to the other.
+    const ctx = new OfflineAudioContext(1, 1, 44100);
+    const sound = await ctx.decodeAudioData(await blob.arrayBuffer());
+    const wave = sound.getChannelData(0);
+    let ups = 0;
+    for (let i = 44101; i < 44100 * 7; i++) if (wave[i - 1] < 0 && wave[i] >= 0) ups++;
+    return {
+      hz: Math.round(ups / 6),
+      type: blob.type,
+      size: blob.size,
+      leak: /48\.8566|secret|vide|avc1|Lavf/i.test(text),
+    };
+  }, src.file);
+  expect(kept).toEqual({ hz: 330, type: 'audio/mp4', size: src.size, leak: false });
+  // The picture is gone.
+  expect(kept.size).toBeLessThan(60000);
+  await mark(page, 2000, 3000);
+  await page.click('.tr-play');
+  await expect.poll(async () => (await deck(page)).playing).toBe(true);
+  await expect.poll(async () => (await deck(page)).at).toBeGreaterThan(2000);
+  await page.click('.tr-play');
+  await expect(page.locator('.tr-strip svg').first()).toBeAttached();
+  expect(errors).toEqual([]);
+});
+
+test('a video that is not read is refused, and says why', async ({ page }) => {
+  await openApp(page);
+  await page.click('#newNote');
+  await page.click('[data-add=transcription]');
+  const { readFileSync } = await import('node:fs');
+  const whole = readFileSync('tests/e2e/fixtures/lesson.mov');
+  const send = (name, mimeType, buffer) => page.setInputFiles('#trFile', { name, mimeType, buffer });
+  await send('a.webm', 'video/webm', Buffer.from('1a45dfa3aaaaaaaa', 'hex'));
+  await expect(page.locator('[data-file]')).toContainText('sortir le son de a.webm');
+  await send('cut.mov', 'video/quicktime', whole.subarray(0, 40000));
+  await expect(page.locator('[data-file]')).toContainText('sortir le son de cut.mov');
+  const mute = Buffer.from(whole);
+  for (let at = 0; (at = mute.indexOf('soun', at, 'latin1')) > 0; at++) mute.write('text', at, 'latin1');
+  await send('mute.mov', 'video/quicktime', mute);
+  await expect(page.locator('[data-file]')).toContainText('mute.mov n’a pas de son');
+  expect(await sounds(page)).toEqual([]);
+});
+
 test('missing sound: the passages stay, another file has to be confirmed', async ({ page, context }) => {
   const errors = collectErrors(page);
   const block = {

@@ -66,6 +66,8 @@ it here.
 | A34 | A sound file is in no backup and in no shared note: only its name, size, length and fingerprint are.                                                                                                                                                                              | random                        |
 | A35 | Nothing is asked of YouTube before the user accepted it. Its player only gets the id of the video and the commands, never a note. Only its own messages are heard; whatever they hold, the values kept are bounded, and none is stored.                                           | random, e2e                   |
 | A36 | Every field of text has a limit. Any text, typed, pasted or read from a file, is read in a time in proportion to its length, and is shown as a text on every screen. The key of the YouTube search goes to Google's service only: never in an address, a backup or a shared note. | static, hostile texts, e2e    |
+| A37 | The sound taken out of a video is the same: same data, same order, same times. The file kept holds nothing else: no picture, place, date nor title. The same video always gives the same file.                                                                                    | random, e2e                   |
+| A38 | Any video file, even damaged or crafted, gives a sound or a refusal that says why, in a time and a memory in proportion to its real size. The sound is never larger than the video. A video is never stored whole; a sound file is stored as it is (A33).                         | random, crafted files, e2e    |
 
 ## Imports (`imports.test.js`, `../sheets.test.js`)
 

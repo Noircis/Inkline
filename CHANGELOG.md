@@ -4,6 +4,16 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.52.0] - 2026-12-28
+
+### Added
+
+- **The sound of a video**: a new transcription takes an MP4 or MOV video of the phone. Only its sound is kept, as it is, without converting it; the video is never stored. The place, the dates and the titles of the video are not kept either. The limit of 100 MB is that of the sound.
+
+### Security
+
+- A video is read by parts, and every number it claims is checked against its real size: a crafted file is refused, and cannot make the app freeze nor fill the memory (axioms A37 and A38).
+
 ## [2.51.0] - 2026-12-28
 
 ### Added
