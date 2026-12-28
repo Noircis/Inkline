@@ -297,7 +297,7 @@ test('a refused file changes nothing, and says why', async ({ page }) => {
     mimeType: 'audio/mpeg',
     buffer: Buffer.from('no'),
   });
-  await expect(page.locator('.tr-msg')).toContainText('ne sait pas lire notes.mp3');
+  await expect(page.locator('[data-file]')).toContainText('ne sait pas lire notes.mp3');
   expect(await sounds(page)).toEqual([]);
   await expect(page.locator('.block.trans')).toHaveCount(0);
   await page.setInputFiles('#trFile', wav(3));
@@ -343,4 +343,26 @@ test('settings: the sounds and their room, removed in two taps', async ({ page }
   await page.click('[data-sound]');
   await expect(page.locator('#optSounds')).toBeHidden();
   expect(await sounds(page)).toEqual([]);
+});
+
+test('speed: a slide on the control changes it, a tap still works', async ({ page }) => {
+  await newTranscription(page);
+  const box = await page.locator('.tr-rate').boundingBox();
+  const y = box.y + 20;
+  const from = box.x + box.width - 10; // on the "+": a slide may start anywhere
+  const rate = async () => (await deck(page)).block.rate ?? 1;
+  await page.mouse.move(from, y);
+  await page.mouse.down();
+  await page.mouse.move(from - 60, y, { steps: 6 });
+  await expect(page.locator('.tr-rate output')).toHaveText('70 %');
+  expect(await rate()).toBe(0.7);
+  await page.mouse.move(from - 20, y, { steps: 4 });
+  await expect(page.locator('.tr-rate output')).toHaveText('90 %');
+  await page.mouse.up();
+  await expect(page.locator('.tr-rate output')).toBeHidden();
+  expect(await rate()).toBe(0.9); // the button under the finger was not pressed
+  await page.click('[data-a=faster]');
+  expect(await rate()).toBe(0.95);
+  await page.click('[data-a=speed]');
+  await expect(page.locator('.tr-rates')).toBeVisible();
 });

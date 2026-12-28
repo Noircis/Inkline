@@ -699,6 +699,7 @@ function mergePractice(practice, d) {
  * @property {module:metronome~MetroSettings} [metro] Metronome settings (2.11).
  * @property {Array.<module:metronome~MetroPreset>} [metroPresets] Metronome presets (2.11).
  * @property {Array.<module:metro-lists~MetroList>} [metroLists] Lists of presets (2.23).
+ * @property {boolean} [youtube] The user accepted that videos are asked of YouTube (2.50). On this device only.
  */
 
 /**
@@ -931,6 +932,7 @@ export function getMeta() {
       metro: m.metro ? sanitizeMetro(m.metro) : undefined,
       metroPresets: sanitizePresets(m.metroPresets),
       metroLists: sanitizeLists(m.metroLists),
+      youtube: m.youtube === true ? true : undefined,
     };
   } catch (e) {
     return {};

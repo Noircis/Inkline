@@ -288,10 +288,10 @@ function append(n, b) {
  */
 function addTranscription(n) {
   setActive(null);
-  chooseSource(t('trans.new'), (src) => {
+  chooseSource(t('trans.new'), (src, at) => {
     const b = newTranscription(src);
     append(n, b);
-    openTable(n.id, b.id);
+    openTable(n.id, b.id, { at });
   });
 }
 

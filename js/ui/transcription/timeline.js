@@ -33,6 +33,8 @@ import { regionName, timeText } from './shared.js';
 const RULER = 28;
 const LANE = 26;
 const WAVE = 104;
+/** A video gives no sound to draw, and takes room. */
+const WAVE_VIDEO = 56;
 /** Distance between two bars of the waveform (px). */
 const BAR = 4;
 /** Below this width, the handles of a passage are outside it (px). */
@@ -109,6 +111,7 @@ function rulerHtml() {
 }
 
 /** Place of the top of the waveform (px). */
+const waveHigh = () => (deck.isVideo() ? WAVE_VIDEO : WAVE);
 const waveTop = () => RULER + 6 + rows * LANE;
 
 /**
@@ -123,8 +126,8 @@ function bars(from, to) {
   const step = BAR / scale;
   let d = '';
   for (let k = Math.max(0, Math.ceil(from / step)); k * step < Math.min(to, deck.length()); k++) {
-    const h = peaks ? 2 + (WAVE - 14) * loudest(peaks, (k - 0.5) * step, (k + 0.5) * step) : 1;
-    d += `M${(xOf(k * step) + width * 1.5).toFixed(1)} ${((WAVE - h) / 2).toFixed(1)}v${h.toFixed(1)}`;
+    const h = peaks ? 2 + (waveHigh() - 14) * loudest(peaks, (k - 0.5) * step, (k + 0.5) * step) : 1;
+    d += `M${(xOf(k * step) + width * 1.5).toFixed(1)} ${((waveHigh() - h) / 2).toFixed(1)}v${h.toFixed(1)}`;
   }
   return d;
 }
@@ -133,7 +136,7 @@ function bars(from, to) {
 function waveHtml() {
   const reach = (width * 1.7) / scale;
   const g = deck.selected();
-  return `<svg class="tl-wave" width="${width * 4}" height="${WAVE}" style="left:${-width * 1.5}px;top:${waveTop()}px" aria-hidden="true"><path d="${bars(origin - reach, origin + reach)}"/><path class="on" d="${g ? bars(Math.max(g.a, origin - reach), Math.min(g.b, origin + reach)) : ''}"/></svg>`;
+  return `<svg class="tl-wave" width="${width * 4}" height="${waveHigh()}" style="left:${-width * 1.5}px;top:${waveTop()}px" aria-hidden="true"><path d="${bars(origin - reach, origin + reach)}"/><path class="on" d="${g ? bars(Math.max(g.a, origin - reach), Math.min(g.b, origin + reach)) : ''}"/></svg>`;
 }
 
 /** Draws the stretch around the position. */
@@ -144,7 +147,7 @@ export function drawTimeline() {
   width = box.clientWidth;
   origin = deck.position();
   lanes = lanesOf(b.regions, LANES_MAX);
-  rows = Math.max(LANES, ...lanes.map((l) => l + 1));
+  rows = Math.max(deck.isVideo() ? 1 : LANES, ...lanes.map((l) => l + 1));
   const reach = (width * 1.7) / scale;
   const place = (g) => `left:${xOf(g.a).toFixed(1)}px;width:${((g.b - g.a) * scale).toFixed(1)}px`;
   const names = b.regions
@@ -155,7 +158,7 @@ export function drawTimeline() {
     )
     .join('');
   const g = deck.selected();
-  const frame = `top:${waveTop()}px;height:${WAVE}px`;
+  const frame = `top:${waveTop()}px;height:${waveHigh()}px`;
   const shown = g ? `<div class="tl-win" style="${place(g)};${frame}"></div>` : '';
   const handles = g
     ? `<div class="tl-hs${(g.b - g.a) * scale < THIN ? ' thin' : ''}" style="${place(g)};${frame}"><i class="tl-h" data-edge="a"></i><i class="tl-h" data-edge="b"></i></div>`
@@ -163,7 +166,7 @@ export function drawTimeline() {
   const draft = deck.D.from === null ? '' : `<div class="tl-draft" style="${frame}"></div>`;
   const inside = /** @type {HTMLElement} */ (box.querySelector('.tl-in'));
   inside.innerHTML = rulerHtml() + names + shown + draft + waveHtml() + handles;
-  box.style.height = `${waveTop() + WAVE + 4}px`;
+  box.style.height = `${waveTop() + waveHigh() + 4}px`;
   paintTimeline();
 }
 

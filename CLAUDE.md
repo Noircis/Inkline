@@ -37,7 +37,7 @@ Two layers:
   effects, tested under Node. All musical/organizational logic lives here — `model` (types/factories),
   `pitch`, `rhythm`, `layout`, `stems`, `render-staff` (SVG as string), `chords`, `grid`, `ireal`, `measure-fit`,
   `transpose`, `folders`, `search`, `folding`, `placements`, `exercise`, `chord-keys`, `i18n`, `sanitize`,
-  `metronome`, `metro-clock`, `practice`, `noteheads`, `play-order`, `parts`, `score`, `random-grid`, `scales`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`, `waveform`.
+  `metronome`, `metro-clock`, `practice`, `noteheads`, `play-order`, `parts`, `score`, `random-grid`, `scales`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`, `waveform`, `youtube`.
 - **Interface / browser glue**: `js/ui/**`, `audio` (Web Audio synth), `player` + `sounds` (sound files of transcriptions, 2.48), `mic` (microphone, 2.32), `storage` + `db` (IndexedDB with
   localStorage fallback), `export` + `pdf`, `main`.
 
@@ -91,7 +91,8 @@ Main files by size/importance: `render-staff.js`, `layout.js`, `score.js`, `stor
   `js/locales/en.js` and `js/locales/fr.js` (a test enforces identical keys). Static HTML uses `data-i18n`.
 - **Security**: every value interpolated into HTML/SVG goes through `esc()` (`util.js`); selectors through
   `CSS.escape()`. Imported data is rebuilt field-by-field from an allowlist in `sanitize.js`. CSP is
-  `script-src 'self'`: no inline scripts, no third-party origins, no CDNs.
+  `script-src 'self'`: no inline scripts, no third-party origins, no CDNs. Only exception: the YouTube player's frame
+  (2.50), after the user accepted; its box (`js/ui/transcription/screen.js`) is never moved in the page, that would reload it.
 - CSS is split by area in `css/` (order and theme tokens documented in `css/base.css`).
 - **Language**: code, comments, CHANGELOG entries and commit messages are in English since 2.9.1 (older
   CHANGELOG entries stay in French).

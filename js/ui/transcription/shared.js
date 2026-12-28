@@ -9,6 +9,7 @@ import { esc, clamp } from '../../util.js';
 import { t, locale } from '../../i18n.js';
 import { clockText } from '../../timeline.js';
 import { loudest } from '../../waveform.js';
+import { parseYoutube } from '../../transcription.js';
 import { importSound, SOUND_MAX } from '../../sounds.js';
 import { LOOP, PLAY } from '../icons.js';
 import { openSheet } from '../practice/shared.js';
@@ -21,11 +22,12 @@ import { openSheet } from '../practice/shared.js';
 export const timeText = (ms) => clockText(ms, t('trans.point'));
 
 /**
- * Name of a transcription: its title, else its file.
+ * Name of a transcription: its title, else its file, or what the video calls itself.
  * @param {module:transcription~TranscriptionBlock} b
+ * @param {string} [video] Title of the video, while it is open.
  * @returns {string}
  */
-export const nameOf = (b) => b.title || fileTitle(b) || t('trans.kind');
+export const nameOf = (b, video = '') => b.title || fileTitle(b) || video || t('trans.kind');
 
 /**
  * File name without its extension.
@@ -126,20 +128,48 @@ function refusal(e, file) {
 }
 
 /**
- * The sheet that chooses a recording. Nothing changes until a file is safely copied.
+ * The field of the link.
+ * @param {{el: HTMLElement, close: function(function(): void): void}} sheet
+ * @param {function(module:transcription~Source, number): void} done
+ */
+function bindLink(sheet, done) {
+  const field = /** @type {HTMLInputElement} */ (sheet.el.querySelector('#trLink'));
+  const msg = sheet.el.querySelector('.tr-link .tr-msg');
+  const say = (text) => {
+    msg.textContent = text;
+    msg.classList.toggle('bad', !!text);
+    field.setAttribute('aria-invalid', String(!!text));
+  };
+  field.addEventListener('input', () => say(''));
+  sheet.el.querySelector('.tr-link').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const found = parseYoutube(field.value);
+    if (!found) {
+      say(t('trans.badLink'));
+      return field.focus();
+    }
+    sheet.close(() => done({ kind: 'youtube', vid: found.vid }, found.at));
+  });
+}
+
+/**
+ * The sheet that chooses a recording: a YouTube link, or a file. Nothing changes until a file is safely
+ * copied, and nothing is asked of YouTube here: the link is only read.
  * @param {string} title
- * @param {function(module:transcription~Source): void} done
+ * @param {function(module:transcription~Source, number): void} done Source, and start time of the link (ms).
  */
 export function chooseSource(title, done) {
   const sheet = openSheet(
     title,
-    `<div class="opt-group"><label class="opt-row" for="trFile"><span>${esc(t('trans.file'))}<small>${esc(t('trans.fileHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></label></div>
+    `<form class="tr-link" novalidate><label for="trLink">${esc(t('trans.link'))}</label><div><input type="url" id="trLink" autocomplete="off" placeholder="${esc(t('trans.linkExample'))}"><button type="submit" class="btn primary">${esc(t('trans.open'))}</button></div><p class="tr-msg" role="status"></p></form>
+    <div class="opt-group"><label class="opt-row" for="trFile"><span>${esc(t('trans.file'))}<small>${esc(t('trans.fileHint'))}</small></span><span class="opt-chev" aria-hidden="true">&#8250;</span></label></div>
     <input type="file" id="trFile" accept="audio/*,.mp3,.m4a,.ogg,.opus,.wav,.flac" hidden>
-    <p class="tr-msg" role="status"></p>`,
+    <p class="tr-msg" role="status" data-file></p>`,
     () => {},
   );
   const input = /** @type {HTMLInputElement} */ (sheet.el.querySelector('#trFile'));
-  const msg = sheet.el.querySelector('.tr-msg');
+  const msg = sheet.el.querySelector('[data-file]');
+  bindLink(sheet, done);
   input.addEventListener('change', async () => {
     const file = input.files[0];
     input.value = '';
@@ -149,7 +179,7 @@ export function chooseSource(title, done) {
     msg.textContent = t('trans.copying');
     try {
       const src = await importSound(file);
-      if (sheet.el.isConnected) sheet.close(() => done(src));
+      if (sheet.el.isConnected) sheet.close(() => done(src, 0));
     } catch (e) {
       msg.classList.add('bad');
       msg.textContent = refusal(e, file);

@@ -384,6 +384,18 @@ async function showSounds() {
   });
 }
 
+/** YouTube (2.50): shown once accepted, to take it back. */
+function youtubeHtml(meta) {
+  if (!meta.youtube) return '';
+  return `<section class="opt"><h2 class="eyebrow">${esc(t('trans.youtube'))}</h2><div class="opt-group"><label class="opt-row" for="optYoutube"><span>${esc(t('trans.allowed'))}<small>${esc(t('trans.allowedHint'))}</small></span><input type="checkbox" class="switch" id="optYoutube" checked></label></div></section>`;
+}
+
+/** Wires the YouTube section. */
+function bindYoutube() {
+  const box = /** @type {HTMLInputElement} */ (app.querySelector('#optYoutube'));
+  if (box) box.onchange = () => setMeta({ youtube: box.checked ? true : undefined });
+}
+
 /** Wires the iReal Pro section. */
 function bindIReal() {
   const field = /** @type {HTMLTextAreaElement} */ (app.querySelector('#optIr'));
@@ -412,8 +424,10 @@ function renderOptions() {
   ${analysisHtml(meta)}
   ${notebookHtml(meta)}
   <section class="opt" id="optSounds" hidden></section>
+  ${youtubeHtml(meta)}
   ${irealHtml()}
   ${aboutHtml()}`;
+  bindYoutube();
   bindLanguage();
   bindDisplay();
   bindFolders();

@@ -84,7 +84,8 @@ js/
   sanitize.js         validation of imported data (allowlist)
   folders.js          folders and categories: model, selection, counters, deletion
   search.js           search (titles, texts, chords, regions) and sort
-  transcription.js    transcription block: source, regions, speed, loop, YouTube links (not used yet)
+  transcription.js    transcription block: source, regions, speed, loop, YouTube links
+  youtube.js          what the YouTube player says, checked; its address (2.50)
   timeline.js         timeline of a transcription: ruler, lanes, times as text
   waveform.js         waveform of a recording: cutting an mp3 between frames, peaks
   player.js           plays a sound file slower or faster, pitch kept
@@ -187,7 +188,7 @@ docs/                 generated documentation (npm run docs)
 
 The code is split into two layers:
 
-- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `stems`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`, `waveform`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
+- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `stems`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`, `waveform`, `youtube`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
 - **Interface** (`ui/*`, `audio`, `player`, `sounds`, `mic`, `storage`, `main`): wires the logic to the browser.
 
 Screens (`ui/home`, `ui/note`, `ui/options`…) and musical blocks (`ui/staff`, `ui/grid-ui`) **register** at load time with two registries, `ui/nav` and `ui/blocks`, which then call them by name. These registries import no screen: the import graph has no cycle (see the `main` module).
@@ -206,7 +207,7 @@ The app has no server and no account: the only untrusted input is **imported fil
 
 1. **Validation** (`sanitize`): all imported or loaded data is rebuilt field by field from an allowlist (types, enumerations, bounds, lengths); invalid ids are regenerated. Sizes are bounded for what comes from someone else; the user's own notebook (storage, backups) is never cut.
 2. **Escaping**: every value inserted into HTML or SVG goes through `esc()`; CSS selectors through `CSS.escape()`.
-3. **Content Security Policy** (`index.html`): only the app's `.js` files can run; no third-party origin is contacted. `media-src blob:` lets the metronome play the near-silent loop it builds in memory (lock-screen player), and the transcriptions play the sound files stored in the notebook.
+3. **Content Security Policy** (`index.html`): only the app's `.js` files can run; no third-party origin is contacted, except the frame of the YouTube player (`frame-src https://www.youtube-nocookie.com`, 2.50): it is only opened after the user accepted, is driven by messages without any script of YouTube in the app, and what it answers is checked (`youtube.js`). `media-src blob:` lets the metronome play the near-silent loop it builds in memory (lock-screen player), and the transcriptions play the sound files stored in the notebook.
 
 `tests/security-export.test.js` checks that a booby-trapped file is neutralized.
 

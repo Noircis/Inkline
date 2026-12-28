@@ -40,6 +40,7 @@ import * as deck from './deck.js';
 import { chooseSource, nameOf, regionName, regionRow, stripHtml, timeText } from './shared.js';
 import { bindTimeline, drawTimeline, paintTimeline, timelineHtml } from './timeline.js';
 import { takeAll } from './open.js';
+import { placeVideo, slotHtml } from './screen.js';
 
 /** Speeds one tap away (%). */
 const RATES = [50, 60, 70, 80, 90, 100];
@@ -69,15 +70,44 @@ const percent = (rate) => Math.round(rate * 100);
 
 // ---------- Drawing ----------
 
+/** Terms and privacy pages that YouTube asks to show before its player is used. */
+const TERMS = 'https://www.youtube.com/t/terms';
+const PRIVACY = 'https://policies.google.com/privacy';
+
+/** A link that opens outside of the app. */
+const linkOut = (url, label, cls = '') =>
+  `<a${cls ? ` class="${esc(cls)}"` : ''} href="${esc(url)}" target="_blank" rel="noopener">${esc(label)}</a>`;
+
+/** In the place of the video: what is asked before the first one, or why it cannot be seen. */
+function videoHtml(b) {
+  const btn = (a, label, main = false) =>
+    `<button type="button" class="btn${main ? ' primary' : ''}" data-a="${esc(a)}">${esc(label)}</button>`;
+  const change = btn('file', t('trans.change'));
+  const watch = linkOut(`https://www.youtube.com/watch?v=${b.src?.vid}`, t('trans.watch'), 'btn');
+  const box = (title, hint, buttons) =>
+    `<div class="tr-fail"><b>${esc(title)}</b><p>${esc(hint)}</p><div>${buttons}</div></div>`;
+  switch (D.status) {
+    case 'consent':
+      return `<div class="tr-fail"><b>${esc(t('trans.consent'))}</b><p>${esc(t('trans.consentSees'))}</p><p>${esc(t('trans.consentKeeps'))}</p><p>${linkOut(TERMS, t('trans.terms'))} ${linkOut(PRIVACY, t('trans.privacy'))}</p><div>${btn('accept', t('trans.accept'), true)}${change}</div><small>${esc(t('trans.consentOnce'))}</small></div>`;
+    case 'offline':
+      return box(t('trans.offline'), t('trans.offlineHint'), btn('retry', t('trans.retry'), true));
+    case 'refused':
+      return box(t('trans.refused'), t('trans.refusedHint'), watch + change);
+    case 'silent':
+      return box(t('trans.silent'), t('trans.silentHint'), btn('retry', t('trans.retry'), true) + watch);
+    default:
+      return '';
+  }
+}
+
 /** Why the recording cannot be heard, if so. */
 function sourceHtml(b) {
-  const why = { none: 'noSource', missing: 'missing', broken: 'broken', video: 'videoLater' }[D.status];
-  if (!why) return '';
+  const why = { none: 'noSource', missing: 'missing', broken: 'broken' }[D.status];
+  if (!why) return videoHtml(b);
   const texts = {
     noSource: [t('trans.noSource'), t('trans.noSourceHint')],
     missing: [t('trans.missing'), t('trans.missingHint', { name: b.src?.name || t('trans.kind') })],
     broken: [t('trans.broken'), t('trans.brokenHint')],
-    videoLater: [t('trans.videoLater'), t('trans.videoLaterHint')],
   }[why];
   const [title, hint] = other ? [t('trans.notSame'), t('trans.otherHint', { name: other.name })] : texts;
   const buttons = other
@@ -90,9 +120,10 @@ function sourceHtml(b) {
 function transportHtml(b) {
   const off = deck.canPlay() || D.status === 'loading' ? '' : ' disabled';
   const rate = percent(b.rate || 1);
+  const level = (100 * (rate - percent(RATE_MIN))) / (percent(RATE_MAX) - percent(RATE_MIN));
   return `<div class="tr-transport">
     <span class="tr-time"><b data-now></b><small data-total></small></span><button type="button" class="tr-ib" data-a="back" aria-label="${esc(t('trans.back'))}"${off}>${BACK}</button><button type="button" class="tr-play" data-a="play"${off}></button>
-    <div class="tr-rate"><button type="button" data-a="slower" aria-label="${esc(t('trans.slower'))}"${rate <= percent(RATE_MIN) ? ' disabled' : ''}>−</button><button type="button" data-a="speed"><b>${esc(t('trans.percent', { n: rate }))}</b><small>${esc(t('trans.speed'))}</small></button><button type="button" data-a="faster" aria-label="${esc(t('trans.faster'))}"${rate >= percent(RATE_MAX) ? ' disabled' : ''}>+</button></div>
+    <div class="tr-rate"><button type="button" data-a="slower" aria-label="${esc(t('trans.slower'))}"${rate <= percent(RATE_MIN) ? ' disabled' : ''}>−</button><button type="button" data-a="speed"><b>${esc(t('trans.percent', { n: rate }))}</b><small>${esc(t('trans.speed'))}</small></button><button type="button" data-a="faster" aria-label="${esc(t('trans.faster'))}"${rate >= percent(RATE_MAX) ? ' disabled' : ''}>+</button><i style="width:${level.toFixed(1)}%"></i><output aria-hidden="true"></output></div>
   </div>`;
 }
 
@@ -156,12 +187,14 @@ function renderTable() {
   const focus = focusKey();
   if (D.status !== 'missing' && D.status !== 'none' && D.status !== 'broken') other = null;
   app.innerHTML = `<div class="tr-table">
-    <header class="tr-hd"><button type="button" class="btn ghost" data-a="leave">&#8249; ${esc(t('trans.note'))}</button><h1>${esc(nameOf(b))}</h1><button type="button" class="tr-ib" data-a="undo" aria-label="${esc(t('common.undo'))}"${D.edits ? '' : ' disabled'}>&#8630;</button></header>
-    ${sourceHtml(b)}${transportHtml(b)}${timelineHtml()}${stripHtml(b, deck.length(), D.sel, deck.position(), deck.peaks())}
+    <header class="tr-hd"><button type="button" class="btn ghost" data-a="leave">&#8249; ${esc(t('trans.note'))}</button><h1>${esc(nameOf(b, deck.videoTitle()))}</h1><button type="button" class="tr-ib" data-a="undo" aria-label="${esc(t('common.undo'))}"${D.edits ? '' : ' disabled'}>&#8630;</button></header>
+    ${slotHtml()}${sourceHtml(b)}${transportHtml(b)}${timelineHtml()}${stripHtml(b, deck.length(), D.sel, deck.position(), deck.peaks())}
     <div class="tr-panel">${panelHtml(b)}</div>${snackHtml()}${barHtml(b)}</div>`;
   const root = /** @type {HTMLElement} */ (app.querySelector('.tr-table'));
   root.addEventListener('click', onClick);
+  placeVideo();
   bindTimeline(root);
+  bindRate(root.querySelector('.tr-rate'));
   bindStrip(root.querySelector('[data-strip]'));
   paint();
   if (focus) /** @type {?HTMLElement} */ (root.querySelector(focus))?.focus({ preventScroll: true });
@@ -267,7 +300,7 @@ function openLabel(field) {
   if (!g) return;
   const sheet = openSheet(
     t('trans.annotate'),
-    `<form class="tr-form"><label for="trName">${esc(t('trans.name'))}</label><input type="text" id="trName" maxlength="80" autocomplete="off" placeholder="${esc(regionName(deck.current(), { ...g, name: '' }))}"><label for="trText">${esc(t('trans.comment'))}</label><textarea id="trText" rows="3"></textarea><button type="submit" class="btn primary">${esc(t('common.save'))}</button></form>`,
+    `<form class="tr-form"><label for="trName">${esc(t('trans.name'))}</label><input type="text" id="trName" maxlength="80" autocomplete="off" placeholder="${esc(t('trans.passageN', { n: deck.current().regions.indexOf(g) + 1 }))}"><label for="trText">${esc(t('trans.comment'))}</label><textarea id="trText" rows="3"></textarea><button type="submit" class="btn primary">${esc(t('common.save'))}</button></form>`,
     () => {},
   );
   const name = /** @type {HTMLInputElement} */ (sheet.el.querySelector('#trName'));
@@ -327,6 +360,61 @@ function restore() {
   deck.select(id);
 }
 
+/** Way of the finger for one step of speed (px), and before a tap becomes a slide. */
+const RATE_PX = 10;
+const RATE_SLIDE = 8;
+
+/**
+ * Slides the speed: to the right faster, to the left slower, one step each {@link RATE_PX}. The value is
+ * shown large under the control, where the finger does not hide it. The table is only drawn again once
+ * the finger is up: until then the control must stay in the page.
+ * @param {HTMLElement} el
+ */
+function bindRate(el) {
+  let from = null;
+  let slid = false;
+  const show = () => {
+    const now = percent(deck.current().rate || 1);
+    const text = t('trans.percent', { n: now });
+    el.querySelector('b').textContent = text;
+    el.querySelector('output').textContent = text;
+    el.querySelector('i').style.width =
+      `${(100 * (now - percent(RATE_MIN))) / (percent(RATE_MAX) - percent(RATE_MIN))}%`;
+  };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    from = { at: e.clientX, rate: percent(deck.current().rate || 1) };
+    slid = false;
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (!from) return;
+    const way = e.clientX - from.at;
+    if (!slid && Math.abs(way) < RATE_SLIDE) return;
+    if (!slid) {
+      slid = true;
+      el.setPointerCapture(e.pointerId);
+      el.classList.add('sliding');
+    }
+    const next = clamp(
+      from.rate + Math.round(way / RATE_PX) * RATE_STEP,
+      percent(RATE_MIN),
+      percent(RATE_MAX),
+    );
+    if (next !== percent(deck.current().rate || 1)) deck.changeRate(next / 100, true);
+    show();
+  });
+  const end = () => {
+    if (!from) return;
+    from = null;
+    // After the click that a mouse sends at the end of a slide: it must not press a button.
+    if (slid) setTimeout(() => deck.tellChange());
+  };
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+  el.addEventListener('lostpointercapture', end);
+  el.addEventListener('click', (e) => slid && e.stopPropagation(), true);
+}
+
 /** Every speed: usual ones, and a slider from the slowest to the fastest. */
 function openSpeed() {
   const range = `min="${percent(RATE_MIN)}" max="${percent(RATE_MAX)}" step="${RATE_STEP}"`;
@@ -361,24 +449,26 @@ function openSpeed() {
 
 /** A file for the block: the one expected is taken at once, another one has to be confirmed. */
 function pickFile() {
-  chooseSource(t('trans.choose'), (src) => {
+  chooseSource(t('trans.chooseSource'), (src, at) => {
     const b = deck.current();
     if (!b) return;
-    if (b.src && b.src.kind === 'audio' && b.src.file !== src.file) {
+    if (b.src?.kind === 'audio' && src.kind === 'audio' && b.src.file !== src.file) {
       other = src;
       deck.tellChange();
-    } else useFile(src);
+    } else useFile(src, at);
   });
 }
 
-/** Gives its recording to the block. */
-function useFile(src) {
+/** Gives its recording to the block, with the place of the link (ms). */
+function useFile(src, at = 0) {
   other = null;
-  if (deck.current()?.src?.file !== src.file)
+  const old = deck.current()?.src;
+  if (old?.file !== src.file || old?.vid !== src.vid)
     deck.edit((b) => {
       b.src = src;
     });
   deck.loadSource();
+  if (at) deck.seek(at);
 }
 
 /**
@@ -428,6 +518,8 @@ const ACTIONS = {
   restore,
   write,
   file: pickFile,
+  accept: () => deck.acceptYoutube(),
+  retry: () => deck.retry(),
   useOther: () => useFile(other),
 };
 

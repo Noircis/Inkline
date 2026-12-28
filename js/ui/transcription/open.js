@@ -6,7 +6,7 @@
  */
 
 import { goChild } from '../nav.js';
-import { openDeck, playRegion } from './deck.js';
+import { openDeck, playRegion, seek } from './deck.js';
 
 /** What the table must do once drawn: show every passage. Taken by {@link takeAll}. */
 let all = false;
@@ -18,10 +18,12 @@ let all = false;
  * @param {Object} [opt]
  * @param {boolean} [opt.all] Show the list of passages.
  * @param {string} [opt.region] Play this passage.
+ * @param {number} [opt.at] Place to open it at (ms): that of the link.
  */
 export function openTable(noteId, blockId, opt = {}) {
   all = !!opt.all;
   openDeck(noteId, blockId);
+  if (opt.at) seek(opt.at);
   if (opt.region) playRegion(opt.region);
   goChild('transcription', noteId);
 }

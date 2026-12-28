@@ -20,11 +20,12 @@
  */
 
 import { clamp } from '../../util.js';
-import { t } from '../../i18n.js';
+import { t, locale } from '../../i18n.js';
 import { state, touch, saveArrangement } from '../state.js';
-import { loadSound, savePeaks } from '../../storage.js';
+import { getMeta, loadSound, savePeaks, setMeta } from '../../storage.js';
 import { soundPeaks } from '../../sounds.js';
-import { filePlayer } from '../../player.js';
+import { filePlayer, youtubePlayer } from '../../player.js';
+import { isSeen, videoBox } from './screen.js';
 import { pushSnapshot, popSnapshot } from '../../history.js';
 import { bindLockScreen } from '../../metro-engine.js';
 import * as audio from '../../audio.js';
@@ -51,12 +52,13 @@ const UNDO_MAX = 80;
 /**
  * State of the deck.
  *
- * `none`: no source chosen. `sel`: region selected. `from`: start mark waiting for its end.
+ * `none`: no source chosen. For a video: `consent`, the user has not accepted YouTube yet; `offline`;
+ * `refused`, YouTube will not play it here; `silent`, its player does not answer. `sel`: region selected. `from`: start mark waiting for its end.
  * `scrub`: position under the finger. `docked`: kept above the note. `write`: staff to open
  * there. `edits`: changes made here, that undo may take back (never those made elsewhere in the note).
  * @type {{
  *   noteId: ?string, blockId: ?string,
- *   status: ('none'|'loading'|'ready'|'missing'|'broken'|'video'),
+ *   status: ('none'|'loading'|'ready'|'missing'|'broken'|'consent'|'offline'|'refused'|'silent'),
  *   sel: ?string, from: ?number, scrub: ?number, docked: boolean, write: ?string, edits: number
  * }}
  */
@@ -77,7 +79,7 @@ let wave = null;
 
 /** @type {?module:player~Player} */
 let player = null;
-/** Fingerprint of the file the player holds, or is being given. */
+/** Fingerprint of the file, or id of the video, that the player holds or is being given. */
 let held = null;
 /** Position without a player (ms). */
 let resting = 0;
@@ -188,13 +190,14 @@ function dropPlayer() {
 /** Opens the source of the block, if it is not the one already there. */
 export async function loadSource() {
   const src = current()?.src;
-  if (src && src.kind === 'audio' && held === src.file && D.status !== 'missing') return;
+  if (src && held === idOf(src) && D.status !== 'missing') return;
   resting = position();
   const wasEager = eager;
   dropPlayer();
   eager = wasEager;
-  D.status = !src ? 'none' : src.kind === 'youtube' ? 'video' : 'loading';
-  if (!src || src.kind !== 'audio') return tell('change');
+  D.status = src ? 'loading' : 'none';
+  if (!src) return tell('change');
+  if (src.kind === 'youtube') return openVideo(src.vid);
   held = src.file;
   tell('change');
   const sound = await loadSound(src.file);
@@ -213,6 +216,79 @@ export async function loadSource() {
   tell('change');
   if (!wave) drawWave(sound);
 }
+
+/** What tells a source from another. */
+const idOf = (src) => (src.kind === 'youtube' ? src.vid : src.file);
+
+/** @returns {boolean} The recording is a video. */
+export const isVideo = () => current()?.src?.kind === 'youtube';
+
+/** Title that the video gives itself, for display only. */
+export const videoTitle = () => (player && D.status === 'ready' ? player.title() : '');
+
+/**
+ * Opens a video. Nothing is asked of YouTube before the user has accepted it, once.
+ * @param {string} vid
+ */
+function openVideo(vid) {
+  const why = !getMeta().youtube ? 'consent' : navigator.onLine === false ? 'offline' : null;
+  if (why) {
+    D.status = why;
+    return tell('change');
+  }
+  held = vid;
+  player = youtubePlayer(
+    vid,
+    videoBox(),
+    { title: t('trans.video'), lang: locale().slice(0, 2) },
+    reportVideo,
+  );
+  player.setRate(current()?.rate || 1);
+  player.seek(resting);
+  if (eager) player.play();
+  tell('change');
+}
+
+/** The user accepts to use YouTube: asked once, taken back in the Settings. */
+export function acceptYoutube() {
+  setMeta({ youtube: true });
+  retry();
+}
+
+/** Opens the source again after a failure. */
+export function retry() {
+  resting = position();
+  dropPlayer();
+  loadSource();
+}
+
+/**
+ * An event of the video.
+ * @param {string} type
+ */
+function reportVideo(type) {
+  if (type === 'error') {
+    resting = position();
+    dropPlayer();
+    held = current()?.src?.vid; // refused: not asked again at every drawing
+    D.status = 'refused';
+    return tell('change');
+  }
+  if (type === 'ready' || type === 'silent') {
+    D.status = type;
+    return tell('change');
+  }
+  // YouTube: nothing may play unseen.
+  if (player.sample().playing && !isSeen()) player.pause();
+  else report(type);
+}
+
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && isVideo()) pause();
+});
+addEventListener('online', () => {
+  if (D.status === 'offline') retry();
+});
 
 /**
  * Works out the waveform of a sound just opened, once: it is then kept with the file.
@@ -314,7 +390,7 @@ export function play() {
   if (loop && (at < loop.a || at >= loop.b)) go(loop.a);
   else if (at >= length() - 50) go(0);
   player.play().catch(() => tell('time')); // refused by the browser: the button shows it
-  lockScreen();
+  if (!isVideo()) lockScreen();
   tell('time');
 }
 
@@ -412,14 +488,15 @@ export function undo() {
 /**
  * Sets the speed.
  * @param {number} rate
+ * @param {boolean} [sliding] A finger is still on it: nothing is drawn again under it.
  */
-export function changeRate(rate) {
+export function changeRate(rate, sliding = false) {
   const b = current();
   setRate(b, rate);
   if (player) player.setRate(b.rate || 1);
   keep();
   step();
-  tell('change');
+  tell(sliding ? 'time' : 'change');
 }
 
 /**

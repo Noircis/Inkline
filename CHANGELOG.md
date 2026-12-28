@@ -4,6 +4,24 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.50.0] - 2026-12-28
+
+### Added
+
+- **Transcription of a YouTube video**: paste a link, and mark, loop, slow down and comment passages as with a file. The video stays above the note while writing.
+- Nothing is asked of YouTube before you accept it, once. This can be taken back in the Settings.
+- The player is in a frame of its own: no script from YouTube runs in Inkline, and it receives neither notes nor passages. The title and length of the video are shown, never stored.
+- Video refused, no connection, or no answer: a message says so, and the passages stay usable.
+- **Speed by sliding**: slide a finger on the speed control, right for faster, left for slower. The value is shown large under it.
+
+### Changed
+
+- A video is paused when it cannot be seen (other app, screen off, something over it), as YouTube asks. Sheets open under it.
+
+### Fixed
+
+- The name suggested for a passage said "Passage 0".
+
 ## [2.49.0] - 2026-12-28
 
 Editing table of the transcriptions, revised after a trial on a phone.

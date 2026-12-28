@@ -183,6 +183,12 @@ test('A18: values in built selectors go through CSS.escape(), or are safe', () =
 test('A18: no inline script, no code from a text, no other origin', () => {
   const page = HTML.replace(/<!--[\s\S]*?-->/g, '');
   assert.match(page, /Content-Security-Policy"\s+content="default-src 'self'; script-src 'self';/);
+  // The only other origin of the policy: the frame of the YouTube player.
+  const policy = /Content-Security-Policy"\s+content="([^"]*)/.exec(page)[1];
+  assert.deepEqual(
+    policy.split('; ').filter((x) => /https?:|\*/.test(x)),
+    ['frame-src https://www.youtube-nocookie.com'],
+  );
   for (const [, attrs, code] of page.matchAll(/<script([^>]*)>([^<]*)/g))
     assert.ok(/src="js\//.test(attrs) && !code.trim(), 'inline script');
   assert.doesNotMatch(page, /\son[a-z]+\s*=\s*"|javascript:/);
@@ -193,6 +199,11 @@ test('A18: no inline script, no code from a text, no other origin', () => {
   const links = [
     'http://www.w3.org/2000/svg', // names, not addresses
     'https://github.com/Noircis/Inkline/blob/main/CHANGELOG.md', // a link to follow
+    // YouTube (A35): its player, in a frame, after the user accepted; the rest are links to follow.
+    'https://www.youtube-nocookie.com',
+    'https://www.youtube.com/watch?v=',
+    'https://www.youtube.com/t/terms',
+    'https://policies.google.com/privacy',
   ];
   for (const [m, n] of nodes(APP, () => true)) {
     const s = n.type === 'TemplateElement' ? n.value.raw : n.type === 'Literal' ? String(n.value) : '';

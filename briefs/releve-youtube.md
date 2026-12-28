@@ -351,7 +351,7 @@ Chacune attend ton « go ».
 3. **Fait** : maquettes, interface A (montage) choisie.
 4. **Fait, 2.48.0** : lot 1, fichier audio, stockage, bloc, table de montage, écriture sous le lecteur. Aucun site extérieur. Ses axiomes sont dans `AXIOMS.md` (A29 à A34).
    Essayé sur téléphone : mp3 concluant. **Révision codée, 2.49.0** : la table (forme d'onde, un seul bouton pour marquer, suppression à l'écart, vitesse en une ligne) : `design/mockups/releve-2/`.
-5. **Code, lot 2** : accord, lecteur YouTube, lien collé. A18 et README corrigés.
+5. **Codé, 2.50.0** : lot 2, accord, lecteur YouTube, lien collé (axiome A35). Essayé sur PC avec une vraie vidéo : trou de 0,12 s par tour à 100 %, 0,17 s à 55 %. Reste à essayer sur téléphone.
 6. **Code, lot 3** : recherche avec la clé.
 7. **Plus tard** : partager depuis l'appli YouTube vers Inkline, vitesse qui monte à chaque tour, relevé dans un programme de travail, sauvegarde avec les sons.
 
