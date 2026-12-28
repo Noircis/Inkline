@@ -109,6 +109,7 @@ const CORE = [
   './js/zip.js',
   './js/musicxml.js',
   './js/sheets.js',
+  './js/transcription.js',
   './js/metronome.js',
   './js/metronome/dial.js',
   './js/metronome/grouping.js',
