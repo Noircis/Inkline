@@ -4,7 +4,7 @@ import { openApp, newNoteWith, seedStorage, collectErrors } from './helpers.js';
 
 const DAY = 86_400_000;
 const NAMES = {
-  'fr-FR': ['Notes', 'Partitions', 'Travail', 'Métronome', 'Options'],
+  'fr-FR': ['Notes', 'Répertoire', 'Travail', 'Métronome', 'Options'],
   'en-US': ['Notes', 'Sheets', 'Practice', 'Metronome', 'Settings'],
 };
 
@@ -18,7 +18,7 @@ test('from one screen to another, back to the notes, bar hidden in a note', asyn
   const y = await titleY();
   await expect(current).toHaveText('Notes');
   for (const [id, name] of [
-    ['#sheetsBtn', 'Partitions'],
+    ['#sheetsBtn', 'Répertoire'],
     ['#trainBtn', 'Travail'],
     ['#optBtn', 'Options'],
   ]) {
@@ -54,7 +54,7 @@ test('metronome from the bar: the mini-bar sits just above it', async ({ page })
   const bar = await page.locator('.tabs').boundingBox();
   expect(Math.abs(mini.y + mini.height - bar.y)).toBeLessThan(2);
   await page.click('#sheetsBtn');
-  await expect(page.locator('.top-title')).toHaveText('Partitions');
+  await expect(page.locator('.top-title')).toHaveText('Répertoire');
   await page.click('.mm-stop');
 });
 

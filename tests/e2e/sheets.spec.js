@@ -38,7 +38,7 @@ K:Gm
 /** Opens the library from home. */
 async function openLibrary(page) {
   await page.click('#sheetsBtn');
-  await expect(page.locator('h1.top-title')).toHaveText('Partitions');
+  await expect(page.locator('h1.top-title')).toHaveText('Répertoire');
 }
 
 /** Pastes ABC text in the import panel and imports it. */
@@ -129,7 +129,7 @@ test('a sheet opens with its endings, goes back to the library, is added to a no
 
   // Back goes to the library.
   await page.click('#back');
-  await expect(page.locator('h1.top-title')).toHaveText('Partitions');
+  await expect(page.locator('h1.top-title')).toHaveText('Répertoire');
   // The notebook's note pickers do not offer sheets.
   ({ notes } = await storedNotes(page));
   expect(notes.length).toBe(3);
@@ -224,4 +224,20 @@ test('MusicXML: a .mxl file and pasted MusicXML become sheets', async ({ page })
   );
   await expect(page.locator('#titleIn')).toHaveValue('Sans titre');
   expect(errors).toEqual([]);
+});
+
+test('header of a sheet: nothing out of the screen on a narrow phone', async ({ page }) => {
+  await openApp(page);
+  await openLibrary(page);
+  await importAbc(page, BOOK);
+  await page.locator('.sh-row').first().click();
+  await expect(page.locator('.sheet-top #back')).toContainText('Répertoire');
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const right = () =>
+      page.locator('#shareBtn').evaluate((el) => el.getBoundingClientRect().right - innerWidth);
+    await expect.poll(right).toBeLessThanOrEqual(0);
+    const over = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    await expect.poll(over).toBe(0);
+  }
 });

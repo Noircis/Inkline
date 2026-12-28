@@ -4,6 +4,16 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.47.1] - 2026-12-28
+
+### Changed
+
+- In French, the sheets library is now called "Répertoire" (it was "Partitions"): tab, title and back button.
+
+### Fixed
+
+- The header of an open sheet stays on the screen on narrow phones (under 380 px).
+
 ## [2.47.0] - 2026-12-28
 
 ### Added

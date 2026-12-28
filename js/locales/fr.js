@@ -1167,7 +1167,7 @@ export default {
     pdTitle: 'Recueil domaine public',
     pastedBook: 'Import du {date}',
     search: 'Chercher un titre, un compositeur',
-    title: 'Partitions',
+    title: 'Répertoire',
   },
   zoom: {
     label: 'Zoom des portées',

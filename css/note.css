@@ -199,3 +199,16 @@
   display: flex;
   justify-content: center;
 }
+
+/* Header of a sheet on a narrow phone: four buttons, tightened to stay on the screen. */
+@media (max-width: 379px) {
+  .sheet-top {
+    gap: 4px;
+  }
+  .sheet-top .btn {
+    padding-inline: 8px;
+  }
+  .sheet-top #back {
+    padding-inline: 2px;
+  }
+}
