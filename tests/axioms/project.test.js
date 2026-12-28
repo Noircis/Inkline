@@ -270,7 +270,7 @@ test('A19: one version everywhere', () => {
 // ---------- A20: layers ----------
 
 /** The modules of `js/` that talk to the browser (see CLAUDE.md); all the others are pure. */
-const BROWSER = 'audio mic metro-engine storage db export pdf main lang-init'
+const BROWSER = 'audio player sounds mic metro-engine storage db export pdf main lang-init'
   .split(' ')
   .map((x) => `js/${x}.js`);
 const PURE = [...MODULES.values()].filter((m) => !m.path.startsWith('js/ui/') && !BROWSER.includes(m.path));

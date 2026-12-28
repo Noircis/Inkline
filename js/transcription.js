@@ -55,6 +55,7 @@ export const LANDING_MAX = 1500;
  * @property {string} [file] Fingerprint of the file, its id in the audio store (`audio`).
  * @property {string} [name] File name, to find the file again (`audio`).
  * @property {number} [size] File size in bytes (`audio`).
+ * @property {number} [dur] Length in ms (`audio`). Never stored for a video: its data is not ours to keep.
  */
 
 /**
@@ -177,6 +178,7 @@ function sanitizeSource(r) {
   const name = oneLine(r.name, TITLE_MAX);
   if (name) src.name = name;
   if (Number.isSafeInteger(r.size) && r.size > 0) src.size = r.size;
+  if (Number.isSafeInteger(r.dur) && r.dur > 0 && r.dur <= TIME_MAX) src.dur = r.dur;
   return src;
 }
 
@@ -223,6 +225,13 @@ export function sanitizeTranscription(r, lim = { regions: Infinity, text: Infini
  * @returns {Region|undefined}
  */
 const regionOf = (b, id) => b.regions.find((g) => g.id === id);
+
+/**
+ * A new block for a recording.
+ * @param {Source} src
+ * @returns {TranscriptionBlock}
+ */
+export const newTranscription = (src) => ({ id: uid(), type: 'transcription', src, regions: [] });
 
 /**
  * Adds a region between two times, in any order.

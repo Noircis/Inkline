@@ -1,0 +1,499 @@
+/**
+ * @module ui/transcription/deck
+ * @description
+ * **The recording being played** (2.48): one at a time in the whole app, whatever screen shows it (the
+ * editing table, or the dock above a note being written).
+ *
+ * It holds what must outlive a redraw: the player, the position, the region selected, a start mark
+ * waiting for its end. The block itself is looked up at every use ({@link current}): undo replaces the
+ * blocks of the note.
+ *
+ * Screens listen with {@link onDeck}: `change` means "draw again", `time` means that only the position
+ * or the playing state may have moved (several times a second: nothing is rebuilt, a press in progress
+ * would be lost).
+ *
+ * ## Loop
+ *
+ * A timer is set for the end of the passage ({@link module:transcription.loopStep|loopStep}), set again
+ * at every report of the player. Moving out of the passage by hand stops the loop: pulling the user
+ * back would be worse.
+ */
+
+import { clamp } from '../../util.js';
+import { t } from '../../i18n.js';
+import { state, touch, saveArrangement } from '../state.js';
+import { loadSound } from '../../storage.js';
+import { filePlayer } from '../../player.js';
+import { pushSnapshot, popSnapshot } from '../../history.js';
+import { bindLockScreen } from '../../metro-engine.js';
+import * as audio from '../../audio.js';
+import {
+  addRegion,
+  loopStep,
+  moveEdge,
+  positionAt,
+  removeRegion,
+  setLoop,
+  setRate,
+} from '../../transcription.js';
+
+/** Way back of the "back" button (ms). */
+export const BACK = 2000;
+
+/** What is heard before the end of a passage that was just moved (ms). */
+const TAIL = 1500;
+
+/** Snapshots a note keeps (js/history.js). */
+const UNDO_MAX = 80;
+
+/**
+ * State of the deck.
+ *
+ * `none`: no source chosen. `sel`: region selected. `from`: start mark waiting for its end.
+ * `scrub`: position under the finger. `docked`: kept above the note. `write`: staff to open
+ * there. `edits`: changes made here, that undo may take back (never those made elsewhere in the note).
+ * @type {{
+ *   noteId: ?string, blockId: ?string,
+ *   status: ('none'|'loading'|'ready'|'missing'|'broken'|'video'),
+ *   sel: ?string, from: ?number, scrub: ?number, docked: boolean, write: ?string, edits: number
+ * }}
+ */
+export const D = {
+  noteId: null,
+  blockId: null,
+  status: 'none',
+  sel: null,
+  from: null,
+  scrub: null,
+  docked: false,
+  write: null,
+  edits: 0,
+};
+
+/** @type {?module:player~Player} */
+let player = null;
+/** Fingerprint of the file the player holds, or is being given. */
+let held = null;
+/** Position without a player (ms). */
+let resting = 0;
+/** Play as soon as the file is there. */
+let eager = false;
+/** See loopStep. */
+let jumpedAt = null;
+let timer = null;
+
+/** @type {Array.<function(string): void>} */
+const listeners = [];
+
+/**
+ * Listens to the deck.
+ * @param {function(string): void} fn `change` or `time`.
+ */
+export function onDeck(fn) {
+  listeners.push(fn);
+}
+
+/** @param {'change'|'time'} what */
+const tell = (what) => listeners.forEach((fn) => fn(what));
+
+/** Tells that the position or a time moved. */
+export const tellTime = () => tell('time');
+/** Tells that everything must be drawn again. */
+export const tellChange = () => tell('change');
+
+/**
+ * The note of the deck.
+ * @returns {?module:model~Note}
+ */
+export const noteOfDeck = () => (D.noteId && state.notes[D.noteId]) || null;
+
+/**
+ * The block of the deck, as it is now.
+ * @returns {?module:transcription~TranscriptionBlock} `null` if it was deleted.
+ */
+export function current() {
+  const n = noteOfDeck();
+  const b = n && n.blocks.find((x) => x.id === D.blockId);
+  return b && b.type === 'transcription' ? b : null;
+}
+
+/**
+ * The region selected.
+ * @returns {module:transcription~Region|undefined}
+ */
+export const selected = () => current()?.regions.find((g) => g.id === D.sel);
+
+/** The region that loops. */
+const looping = () => {
+  const b = current();
+  return b && b.regions.find((g) => g.id === b.loopId);
+};
+
+// ---------- Opening ----------
+
+/**
+ * Puts a transcription on the deck. The same one goes on playing.
+ * @param {string} noteId
+ * @param {string} blockId
+ */
+export function openDeck(noteId, blockId) {
+  if (D.noteId === noteId && D.blockId === blockId) return loadSource();
+  closeDeck();
+  D.noteId = noteId;
+  D.blockId = blockId;
+  D.edits = 0;
+  const loop = looping();
+  if (loop) {
+    D.sel = loop.id;
+    resting = loop.a;
+  }
+  loadSource();
+}
+
+/** Takes the recording off: sound stopped, everything forgotten. */
+export function closeDeck() {
+  dropPlayer();
+  Object.assign(D, {
+    noteId: null,
+    blockId: null,
+    status: 'none',
+    sel: null,
+    from: null,
+    docked: false,
+    write: null,
+  });
+  resting = 0;
+}
+
+/** Frees the player. */
+function dropPlayer() {
+  clearTimeout(timer);
+  if (player) {
+    player.close();
+    bindLockScreen(); // back to the metronome
+  }
+  player = null;
+  held = null;
+  eager = false;
+  jumpedAt = null;
+  D.scrub = null;
+}
+
+/** Opens the source of the block, if it is not the one already there. */
+export async function loadSource() {
+  const src = current()?.src;
+  if (src && src.kind === 'audio' && held === src.file && D.status !== 'missing') return;
+  resting = position();
+  const wasEager = eager;
+  dropPlayer();
+  eager = wasEager;
+  D.status = !src ? 'none' : src.kind === 'youtube' ? 'video' : 'loading';
+  if (!src || src.kind !== 'audio') return tell('change');
+  held = src.file;
+  tell('change');
+  const sound = await loadSound(src.file);
+  // Something else was put on the deck meanwhile.
+  if (held !== src.file || player) return;
+  if (!sound) {
+    D.status = 'missing';
+    return tell('change');
+  }
+  player = filePlayer(sound.blob, report);
+  player.setRate(current()?.rate || 1);
+  player.seek(resting);
+  D.status = 'ready';
+  if (eager) play();
+  tell('change');
+}
+
+/**
+ * An event of the player.
+ * @param {string} type
+ */
+function report(type) {
+  if (type === 'error') {
+    D.status = 'broken';
+    return tell('change');
+  }
+  const loop = looping();
+  // The passage goes to the very end of the recording: no report comes after it.
+  if (type === 'ended' && loop && D.scrub === null) {
+    jumpedAt = performance.now();
+    player.seek(loop.a);
+    player.play().catch(() => {});
+  } else step();
+  tell('time');
+}
+
+/** Goes back to the start of the passage when it is time, or waits for it. */
+function step() {
+  clearTimeout(timer);
+  const loop = looping();
+  if (!loop || !player || D.scrub !== null) return;
+  const next = loopStep(loop, player.sample(), performance.now(), jumpedAt);
+  jumpedAt = next.jumpedAt;
+  if (next.jump !== undefined) player.seek(next.jump);
+  else if (next.wait !== null) timer = setTimeout(step, next.wait);
+}
+
+// ---------- Reading ----------
+
+/** @returns {boolean} The sound can be played. */
+export const canPlay = () => D.status === 'ready';
+
+/** @returns {boolean} Playing, or about to. */
+export const isPlaying = () => !!player && player.wanted();
+
+/**
+ * Position now, or under the finger.
+ * @returns {number} (ms)
+ */
+export function position() {
+  if (D.scrub !== null) return D.scrub;
+  return player ? positionAt(player.sample(), performance.now()) : resting;
+}
+
+/**
+ * Length of the recording; without it, enough to see every passage.
+ * @returns {number} (ms)
+ */
+export function length() {
+  const b = current();
+  const known = (player && player.length()) || (b && b.src && b.src.dur);
+  return known || Math.max(60000, ...(b ? b.regions : []).map((g) => g.b + 5000));
+}
+
+/**
+ * The passage at the position, the shortest if there are several.
+ * @returns {module:transcription~Region|undefined}
+ */
+export function regionHere() {
+  const at = position();
+  return current()
+    ?.regions.filter((g) => g.a <= at && at < g.b)
+    .sort((p, q) => p.b - p.a - (q.b - q.a))[0];
+}
+
+// ---------- Playing ----------
+
+/** Starts the sound. A staff or a chart being played stops. */
+export function play() {
+  if (!player) {
+    eager = D.status === 'loading';
+    return;
+  }
+  audio.stop();
+  const loop = looping();
+  const at = position();
+  if (loop && (at < loop.a || at >= loop.b)) go(loop.a);
+  else if (at >= length() - 50) go(0);
+  player.play().catch(() => tell('time')); // refused by the browser: the button shows it
+  lockScreen();
+  tell('time');
+}
+
+/** Pauses the sound. */
+export function pause() {
+  eager = false;
+  if (player) player.pause();
+}
+
+/** Play or pause. */
+export const toggle = () => (isPlaying() ? pause() : play());
+
+/** Moves the player, or the position it will start from. */
+function go(ms) {
+  resting = clamp(ms, 0, length());
+  jumpedAt = null;
+  if (player) player.seek(resting);
+}
+
+/**
+ * Goes to a time chosen by the user. Out of the passage that loops, the loop stops.
+ * @param {number} ms
+ */
+export function seek(ms) {
+  const loop = looping();
+  go(ms);
+  if (loop && (resting < loop.a || resting >= loop.b)) {
+    setLoop(current(), null);
+    keep();
+    tell('change');
+  }
+  step();
+  tell('time');
+}
+
+/** Two seconds back, not before the start of the passage that loops. */
+export function back() {
+  const loop = looping();
+  const at = position();
+  seek(loop && at >= loop.a ? Math.max(loop.a, at - BACK) : at - BACK);
+}
+
+/** Lock screen: the name of the recording, and its buttons instead of those of the metronome. */
+function lockScreen() {
+  const b = current();
+  bindLockScreen({
+    title: b.title || (b.src && b.src.name) || t('trans.kind'),
+    play,
+    pause,
+    back,
+  });
+}
+
+// ---------- Changes ----------
+
+/** Saves what is not a change of the music: speed and loop. */
+const keep = () => saveArrangement(noteOfDeck());
+
+/** One more change that undo can take back here. */
+export function countEdit() {
+  D.edits = Math.min(UNDO_MAX, D.edits + 1);
+}
+
+/**
+ * Changes the block, so that it can be undone.
+ * @param {function(module:transcription~TranscriptionBlock): void} fn
+ */
+export function edit(fn) {
+  const n = noteOfDeck();
+  const b = current();
+  if (!b) return;
+  pushSnapshot(n);
+  countEdit();
+  fn(b);
+  touch(n);
+  tell('change');
+}
+
+/** Takes back the last change made here. The speed is a setting: it stays. */
+export function undo() {
+  const n = noteOfDeck();
+  if (!D.edits) return;
+  D.edits--;
+  const { rate = 1 } = current();
+  if (!popSnapshot(n)) return;
+  const b = current();
+  if (b) setRate(b, rate);
+  if (!selected()) D.sel = null;
+  touch(n);
+  loadSource(); // the file may have been the change
+  step();
+  tell('change');
+}
+
+/**
+ * Sets the speed.
+ * @param {number} rate
+ */
+export function changeRate(rate) {
+  const b = current();
+  setRate(b, rate);
+  if (player) player.setRate(b.rate || 1);
+  keep();
+  step();
+  tell('change');
+}
+
+/**
+ * Selects a region, or none.
+ * @param {?string} id
+ */
+export function select(id) {
+  D.sel = id;
+  D.from = null;
+  tell('change');
+}
+
+/**
+ * Loops a region from its start, or stops looping.
+ * @param {?string} id
+ */
+export function loopOn(id) {
+  const b = current();
+  setLoop(b, id);
+  keep();
+  const loop = looping();
+  if (loop) {
+    D.sel = loop.id;
+    D.from = null;
+    const at = position();
+    if (at < loop.a || at >= loop.b) go(loop.a);
+    play();
+  }
+  step();
+  tell('change');
+}
+
+/**
+ * Plays a passage in a loop, from its start.
+ * @param {string} id
+ */
+export function playRegion(id) {
+  const g = current()?.regions.find((x) => x.id === id);
+  if (!g) return;
+  go(g.a);
+  loopOn(id);
+}
+
+/** Marks the start of a new passage, here. */
+export function markStart() {
+  D.sel = null;
+  if (looping()) setLoop(current(), null);
+  D.from = position();
+  tell('change');
+}
+
+/** Ends the passage started: it is selected and loops at once. */
+export function markEnd() {
+  if (D.from === null) return;
+  const from = D.from;
+  const to = position();
+  let made;
+  edit((b) => {
+    made = addRegion(b, from, to);
+    setLoop(b, made.id);
+    D.sel = made.id;
+    D.from = null;
+  });
+  go(made.a);
+  step();
+  tell('change');
+}
+
+/**
+ * Deletes a region.
+ * @param {string} id
+ */
+export function deleteRegion(id) {
+  if (D.sel === id) D.sel = null;
+  edit((b) => removeRegion(b, id));
+  step();
+}
+
+/**
+ * Moves one end of a region by a step, and lets it be heard.
+ * @param {'a'|'b'} edge
+ * @param {number} by (ms)
+ */
+export function nudgeEdge(edge, by) {
+  const g = selected();
+  if (!g) return;
+  edit((b) => moveEdge(b, g.id, edge, Math.min(length(), g[edge] + by)));
+  hearEdge(edge);
+}
+
+/**
+ * After an end was moved: plays from the new start, or a little before the new end.
+ * @param {'a'|'b'} edge
+ */
+export function hearEdge(edge) {
+  const g = selected();
+  if (!g || !isPlaying()) return step();
+  go(edge === 'a' ? g.a : Math.max(g.a, g.b - TAIL));
+  step();
+}
+
+// A staff, a chart or an exercise is played: one thing at a time.
+audio.onPlaybackStart(pause);

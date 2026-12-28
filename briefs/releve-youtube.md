@@ -158,9 +158,16 @@ Mp3 de 4 minutes à 192 kbit/s, une note à 440 Hz, son capté et mesuré. Navig
 | Boucle à 0,5                  | **Environ 1 s de silence par tour**, et de petites coupures juste après le retour. |
 | Deux lecteurs qui se relaient | Aucun gain.                                                                        |
 
-**Résultat à confirmer** : dans la page d'essai (fichier WAV, son non capté), la position annoncée ne perd qu'environ 0,1 s par tour à 50 %. La seconde de silence peut donc venir de ma façon de capter le son, du format mp3, ou ne pas se voir dans la position annoncée. Seule l'écoute tranchera.
+**Mesuré à nouveau avec le vrai lecteur de l'appli** (28 décembre 2026, Chrome sur PC, son capté, passage de 2 s) : la seconde de silence ne se retrouve pas.
 
-**Solution si le trou s'entend** : Inkline calcule lui-même le passage ralenti (étirement sans changer la hauteur, en JavaScript, sans dépendance), puis le joue en boucle. Un premier essai est dans la page : note de 440 Hz gardée à 440 Hz, aucun silence, 2,5 s calculées en 70 ms sur PC. La qualité sur de la vraie musique n'est pas jugée. C'est possible avec un fichier, pas avec YouTube. Son coût est la mémoire : un morceau de 5 minutes décodé occupe environ 115 Mo, donc on ne garde que la région.
+| Fichier                            | Silence par tour à 100 % | À 50 % | Place du retour                                      |
+| ---------------------------------- | ------------------------ | ------ | ---------------------------------------------------- |
+| wav, m4a                           | aucun                    | aucun  | juste                                                |
+| mp3 à débit constant               | 0,02 s                   | 0,02 s | juste                                                |
+| mp3 à débit variable               | 0,13 s                   | 0,25 s | environ 0,2 s trop tard                              |
+| mp3 à débit variable, sans en-tête | 0,15 s                   | 0,3 s  | **environ 5 s trop loin** à 1 min : fichier trompeur |
+
+Inkline ne calcule donc pas le ralenti lui-même pour l'instant. À reprendre si un mp3 à débit variable gêne vraiment. Pas encore écouté sur téléphone.
 
 ### Stockage
 
@@ -340,9 +347,9 @@ Plus aucun choix n'est ouvert pour l'instant.
 Chacune attend ton « go ».
 
 1. **Fait** : logique pure et ses axiomes (données, liens, régions, vitesse, boucle, ménage des fichiers).
-2. **Essai sur ton téléphone** : une petite page de test, `design/essai-releve.html`, publiée sur https://noircis.github.io/Inkline/design/essai-releve.html, hors de l’appli, pour écouter les boucles YouTube et mp3, surtout à 50 %. Elle décide si Inkline doit calculer le ralenti lui-même.
-3. **Maquettes** en images, poussées sur GitHub : feuille Relevé, recherche, bloc, lecteur ouvert, région, erreurs. En clair et en sombre.
-4. **Code, lot 1** : fichier audio, stockage, bloc et régions. Aucun site extérieur.
+2. **Fait** : page d'essai sur téléphone, https://noircis.github.io/Inkline/design/essai-releve.html.
+3. **Fait** : maquettes, interface A (montage) choisie.
+4. **Fait, 2.48.0** : lot 1, fichier audio, stockage, bloc, table de montage, écriture sous le lecteur. Aucun site extérieur. Ses axiomes sont dans `AXIOMS.md` (A29 à A34).
 5. **Code, lot 2** : accord, lecteur YouTube, lien collé. A18 et README corrigés.
 6. **Code, lot 3** : recherche avec la clé.
 7. **Plus tard** : partager depuis l'appli YouTube vers Inkline, vitesse qui monte à chaque tour, relevé dans un programme de travail, sauvegarde avec les sons.

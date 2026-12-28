@@ -124,6 +124,14 @@ let hooks = { onChange: () => {}, meta: () => ({ title: '', artist: '' }), nudge
 export function init(h) {
   hooks = h;
   onPlaybackStart(() => stop());
+  bindLockScreen();
+}
+
+/**
+ * Gives the buttons of the lock screen to a recording (2.48), or back to the metronome.
+ * @param {{title: string, play: function(): void, pause: function(): void, back: function(): void}} [who]
+ */
+export function bindLockScreen(who) {
   const ms = navigator.mediaSession;
   if (!ms) return;
   const on = (action, fn) => {
@@ -133,6 +141,20 @@ export function init(h) {
       /* action not supported */
     }
   };
+  if (who) {
+    ms.playbackState = 'none'; // the browser follows the recording itself
+    if (window.MediaMetadata)
+      ms.metadata = new MediaMetadata({
+        title: who.title,
+        artwork: [{ src: 'icon-192.png', sizes: '192x192', type: 'image/png' }],
+      });
+    on('play', who.play);
+    on('pause', who.pause);
+    on('stop', who.pause);
+    on('seekbackward', who.back);
+    ['previoustrack', 'nexttrack', 'seekforward'].forEach((a) => on(a, null));
+    return;
+  }
   on('play', () => start());
   on('pause', () => stop());
   on('stop', () => stop());
@@ -491,6 +513,7 @@ export function start() {
   if (!c) return;
   running = true;
   holdLockScreen(true);
+  bindLockScreen();
   updateSession();
   hooks.onChange();
   apply(false);

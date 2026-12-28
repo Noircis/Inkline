@@ -1,0 +1,584 @@
+/* Inkline · Transcriptions (2.48): block in a note, editing table, dock above the note. */
+
+/* 1. Block, and what it shares with the rest */
+.tr-top .kind {
+  font-size: var(--t-s);
+  color: var(--muted);
+  font-weight: 600;
+}
+.tr-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.tr-names {
+  flex: 1;
+  min-width: 0;
+}
+.tr-names small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--t-s);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-title {
+  width: 100%;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font-weight: 600;
+  text-overflow: ellipsis;
+}
+.tr-title::placeholder {
+  color: var(--ink);
+  opacity: 1;
+}
+.tr-title:focus {
+  outline: none;
+  box-shadow: 0 2px 0 var(--accent);
+}
+.tr-none {
+  margin: 8px 0 4px;
+  color: var(--muted);
+}
+.tr-more {
+  padding-inline: 0;
+  color: var(--muted);
+}
+.tr-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 6px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  background: none;
+  text-align: left;
+}
+.tr-row:last-child {
+  border-bottom: 0;
+}
+.tr-row svg {
+  flex: none;
+  width: 20px;
+}
+.tr-row.on svg {
+  color: var(--accent);
+}
+.tr-row span {
+  min-width: 0;
+}
+.tr-row b,
+.tr-row small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-row b {
+  font-weight: 600;
+}
+.tr-row small {
+  color: var(--muted);
+  font-size: var(--t-s);
+}
+/* The whole recording */
+.tr-strip {
+  padding: 0 12px;
+  touch-action: pan-y;
+}
+.block .tr-strip {
+  padding: 0;
+}
+.tr-strip > div {
+  position: relative;
+  height: 36px;
+}
+.tr-strip > div::before {
+  content: '';
+  position: absolute;
+  inset: 15px 0;
+  border-radius: var(--r-s);
+  background: var(--fill);
+}
+.tr-bar {
+  position: absolute;
+  top: 9px;
+  height: 18px;
+  min-width: 3px;
+  border-radius: var(--r-s);
+  background: var(--line);
+  opacity: 0.55;
+}
+.tr-bar.on {
+  background: var(--accent);
+  opacity: 1;
+}
+.tr-at {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+}
+.tr-msg {
+  min-height: 1.5em;
+  margin: 10px 2px 0;
+  color: var(--muted);
+}
+.tr-msg.bad {
+  color: var(--danger);
+}
+
+/* 2. Editing table: edge to edge */
+.tr-table {
+  margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px)));
+  padding-bottom: 72px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.tr-hd {
+  display: flex;
+  align-items: center;
+  min-height: 52px;
+  padding: 0 4px;
+}
+.tr-hd h1 {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  font: 700 var(--t-l) var(--f-display);
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-ib {
+  flex: none;
+  width: var(--tap);
+  height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.tr-hd .tr-ib {
+  width: 72px;
+  font-size: var(--g-l);
+}
+.tr-table button:disabled,
+.tr-dock button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.tr-cover {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+  margin: 0 12px;
+  padding: 8px 14px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.tr-cover svg {
+  flex: none;
+}
+.tr-cover span {
+  min-width: 0;
+}
+.tr-cover b,
+.tr-cover small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-cover b {
+  font-weight: 600;
+}
+.tr-cover small {
+  color: var(--muted);
+  font-size: var(--t-s);
+}
+.tr-fail {
+  padding: 20px;
+  background: var(--fill);
+}
+.tr-fail b {
+  font: 700 var(--t-l) var(--f-display);
+}
+.tr-fail p {
+  margin: 8px 0 14px;
+}
+.tr-fail div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tr-transport {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.tr-transport > div {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.tr-transport > div:last-child {
+  justify-content: flex-end;
+  gap: 8px;
+}
+.tr-time {
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.tr-time b {
+  display: block;
+  font-size: var(--t-l);
+}
+.tr-time small {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.tr-play {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-full);
+  background: var(--ink);
+  color: var(--bg);
+}
+.tr-chip {
+  min-width: var(--tap);
+  min-height: var(--tap);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tr-chip[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+/* 3. Timeline */
+.tl {
+  position: relative;
+  overflow: hidden;
+  border-block: 1px solid var(--rule);
+  background: var(--surface);
+  cursor: grab;
+  touch-action: pan-y;
+}
+.tl:focus-visible {
+  outline-offset: -2px;
+}
+.tl-in {
+  position: absolute;
+  inset: 0;
+  will-change: transform;
+}
+.tl-ruler {
+  position: absolute;
+  top: 0;
+  border-bottom: 1px solid var(--rule);
+}
+.tl-ruler path {
+  stroke: var(--line);
+}
+.tl-ruler text {
+  fill: var(--muted);
+  font-size: var(--t-xs);
+  text-anchor: middle;
+}
+.tl-now {
+  position: absolute;
+  top: 14px;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  pointer-events: none;
+}
+.tl-now::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -6px;
+  border: 7px solid transparent;
+  border-top: 9px solid var(--ink);
+  border-bottom: 0;
+}
+.tl-r {
+  position: absolute;
+  height: 38px;
+}
+.tl-r.on {
+  z-index: 1;
+}
+.tl-r button {
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--fill);
+  font-size: var(--t-s);
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+}
+.tl-r button span {
+  display: inline-block;
+}
+.tl-r.on button {
+  border: 2px solid var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+/* Drawn 16 px wide, caught on 32: outside the passage, whose length stays readable. */
+.tl-h {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 16px;
+  border-radius: var(--r);
+  background: var(--accent);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.tl-h[data-edge='a'] {
+  right: 100%;
+}
+.tl-h[data-edge='b'] {
+  left: 100%;
+}
+.tl-h::before {
+  content: '';
+  position: absolute;
+  inset: 12px 5px;
+  border-inline: 2px solid var(--surface);
+}
+.tl-h::after {
+  content: '';
+  position: absolute;
+  inset: -6px -8px;
+}
+.tl-draft {
+  position: absolute;
+  height: 38px;
+  border: 2px dashed var(--accent);
+  border-radius: var(--r);
+  background: var(--accent-soft);
+}
+
+/* 4. Settings of what is selected, tools */
+.tr-table > .tr-strip {
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+.tr-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+}
+.tr-panel h2 {
+  margin: 0;
+  overflow: hidden;
+  font: 700 var(--t-l) var(--f-display);
+  text-overflow: ellipsis;
+}
+.tr-text {
+  margin: 0;
+  color: var(--muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.tr-edges {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.tr-edge {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.tr-edge button {
+  width: var(--tap);
+  min-height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--g-m);
+}
+.tr-edge span {
+  flex: 1;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+.tr-edge b,
+.tr-edge small {
+  display: block;
+}
+.tr-edge small {
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.tr-rates {
+  display: flex;
+  gap: 6px;
+}
+.tr-rates .tr-chip {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+}
+.tr-tools {
+  position: fixed;
+  inset: auto 0 calc(var(--metro-h) + var(--tabs-h));
+  z-index: 6;
+  display: flex;
+  justify-content: center;
+  padding: 4px 4px calc(8px + env(safe-area-inset-bottom, 0px));
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+}
+.tr-tools button {
+  flex: 1;
+  max-width: 120px;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: var(--t-xs);
+}
+.tr-tools svg {
+  width: 22px;
+  height: 22px;
+}
+.tr-tools [aria-pressed='true'],
+.tr-tools.marking [data-a='end'] {
+  color: var(--accent);
+  font-weight: 700;
+}
+.tr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.tr-form label {
+  color: var(--muted);
+  font-size: var(--t-s);
+}
+.tr-form .btn {
+  align-self: flex-end;
+}
+.tr-speed {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+}
+.tr-speed output {
+  min-width: 4em;
+  font: 700 var(--t-title) var(--f-display);
+  text-align: center;
+}
+.tr-speed .tr-chip {
+  font-size: var(--g-m);
+}
+.psheet-body input[type='range'] {
+  width: 100%;
+  min-height: var(--tap);
+  accent-color: var(--accent);
+}
+
+/* 5. Dock above the note */
+.tr-dock {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 7;
+  padding-top: env(safe-area-inset-top, 0px);
+  border-bottom: 1px solid var(--rule);
+  background: var(--surface);
+}
+.tr-dockrow {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 4px 6px 12px;
+}
+.tr-dockrow > span {
+  flex: 1;
+  min-width: 0;
+  margin-left: 6px;
+  line-height: 1.25;
+}
+.tr-dockrow b,
+.tr-dockrow small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tr-dockrow small {
+  color: var(--muted);
+  font-size: var(--t-xs);
+  font-variant-numeric: tabular-nums;
+}
+.tr-dock .tr-play {
+  width: var(--tap);
+  height: var(--tap);
+}
+.tr-dockrow .btn {
+  flex: none;
+  padding-inline: 10px;
+}
+@media (min-width: 1100px) {
+  .tr-dock {
+    left: var(--side-w);
+    right: var(--dock-w);
+  }
+}
+/* A block brought to the top of the screen stops under the dock and the header. */
+.trans,
+.staff {
+  scroll-margin-top: calc(var(--deck-h) + 60px);
+}

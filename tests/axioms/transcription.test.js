@@ -1,8 +1,21 @@
-// Proposed axioms V1 to V8, V16 of briefs/releve-youtube.md: the pure part of the transcription block.
+// Axioms A29 to A32 (and A1, A2 for its block): the pure part of the transcription block. See AXIOMS.md.
 // They get their final numbers in AXIOMS.md with the interface.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { forAll, Rng, json, anyJson, damage, id, text, note, byId, NASTY } from './gen.js';
+import {
+  forAll,
+  Rng,
+  json,
+  anyJson,
+  damage,
+  id,
+  text,
+  note,
+  byId,
+  vid,
+  transcription as block,
+  NASTY,
+} from './gen.js';
 import { matchNote } from '../../js/search.js';
 import {
   RATE_MIN,
@@ -24,27 +37,7 @@ import {
   loopStep,
 } from '../../js/transcription.js';
 
-const VID_CHARS = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'];
-const vid = (r) => r.list(11, 11, () => r.pick(VID_CHARS)).join('');
-
-/** A valid block, as the app makes it. */
-function block(r) {
-  const b = { id: id(r), type: 'transcription', regions: [] };
-  if (r.chance(0.5)) b.src = { kind: 'youtube', vid: vid(r) };
-  else if (r.chance(0.8)) b.src = { kind: 'audio', file: id(r), name: 'solo.mp3', size: r.int(1, 1e8) };
-  if (r.chance(0.5)) b.title = 'Solo';
-  r.list(0, 6, () => {
-    const g = addRegion(b, r.int(0, 300000), r.int(0, 300000));
-    g.id = `r${b.regions.length}${id(r)}`;
-    labelRegion(b, g.id, { name: r.chance(0.5) ? text(r) : '', text: r.chance(0.5) ? text(r, 80) : '' });
-  });
-  if (b.regions.length && r.chance(0.5)) setLoop(b, r.pick(b.regions).id);
-  setRate(b, r.int(5, 40) / 20);
-  if (r.chance(0.2)) b.fold = 'closed';
-  return b;
-}
-
-/** V1 and V2: what is true of every block. */
+/** A29: what is true of every block. */
 function check(b) {
   b.regions.forEach((g, i) => {
     assert.ok(Number.isInteger(g.a) && Number.isInteger(g.b));
@@ -57,7 +50,7 @@ function check(b) {
   if ('rate' in b) assert.ok(b.rate >= RATE_MIN && b.rate <= RATE_MAX && b.rate !== 1);
 }
 
-test('V1 V2 V3: any series of changes keeps a valid block, and touches one region at a time', () => {
+test('A29: any series of changes keeps a valid block, and touches one region at a time', () => {
   for (let seed = 0; seed < 300; seed++) {
     const r = new Rng(seed);
     const b = block(r);
@@ -91,7 +84,7 @@ test('V1 V2 V3: any series of changes keeps a valid block, and touches one regio
   }
 });
 
-test('V3: the speed goes by steps of 0.05, and 1 is absent', () => {
+test('A29: the speed goes by steps of 0.05, and 1 is absent', () => {
   for (let k = 5; k <= 40; k++) {
     assert.equal(cleanRate(k / 20), k / 20);
     const b = { regions: [] };
@@ -102,8 +95,8 @@ test('V3: the speed goes by steps of 0.05, and 1 is absent', () => {
   assert.equal(cleanRate(99), RATE_MAX);
 });
 
-test('V4: every form of a link gives the same video, anything else is refused', () => {
-  forAll('V4 links', vid, (v) => {
+test('A30: every form of a link gives the same video, anything else is refused', () => {
+  forAll('A30 links', vid, (v) => {
     const forms = [
       `https://www.youtube.com/watch?v=${v}`,
       `http://youtube.com/watch?app=desktop&v=${v}&list=PL123&index=2`,
@@ -140,9 +133,9 @@ test('V4: every form of a link gives the same video, anything else is refused', 
   );
 });
 
-test('V4: any text is read without an error, in bounded time', () => {
+test('A30: any text is read without an error, in bounded time', () => {
   forAll(
-    'V4 any',
+    'A30 any',
     (r) => r.pick([text(r, 200), `https://youtu.be/${text(r)}`, anyJson(r)]),
     (x) => {
       const v = parseYoutube(x);
@@ -158,7 +151,7 @@ test('V4: any text is read without an error, in bounded time', () => {
 
 const FIELDS = {
   block: 'id type src title rate regions loopId fold',
-  src: 'kind vid file name size',
+  src: 'kind vid file name size dur',
   region: 'id a b name text',
 };
 const only = (kind, o) =>
@@ -167,9 +160,9 @@ const only = (kind, o) =>
     assert.ok(v !== undefined && v !== null && v !== false && v !== '', `${kind}.${k} is empty`);
   });
 
-test('V5 V6: any data gives a valid block, the same the second time', () => {
+test('A1 A2: any data gives a valid block, the same the second time', () => {
   const hostile = (r) => ({ ...json(damage(r, block(r), 0.1)), type: 'transcription' });
-  forAll('V6 hostile', hostile, (raw) => {
+  forAll('A2 transcription hostile', hostile, (raw) => {
     const b = sanitizeTranscription(raw);
     if (!b) return;
     check(b);
@@ -182,13 +175,13 @@ test('V5 V6: any data gives a valid block, the same the second time', () => {
     if (b.src.kind === 'youtube') assert.match(b.src.vid, /^[\w-]{11}$/);
     else assert.match(b.src.file, /^[a-z0-9]{1,32}$/);
   });
-  forAll('V6 valid', block, (b) => assert.deepEqual(sanitizeTranscription(json(b)), b), {
+  forAll('A2 transcription valid', block, (b) => assert.deepEqual(sanitizeTranscription(json(b)), b), {
     valid: () => false,
   });
-  forAll('V6 anything', anyJson, (raw) => void sanitizeTranscription(raw));
+  forAll('A2 transcription anything', anyJson, (raw) => void sanitizeTranscription(raw));
 });
 
-test('V6: a wrong source never takes the regions away', () => {
+test('A2: a wrong source never takes the regions away', () => {
   const regions = [{ id: 'a', a: 0, b: 2000, name: 'Bridge', text: 'x' }];
   for (const bad of [null, 'x', { kind: 'youtube', vid: '"><script>' }, { kind: 'audio', file: '../x' }])
     assert.deepEqual(sanitizeTranscription({ id: 'b', type: 'transcription', src: bad, regions }), {
@@ -198,7 +191,7 @@ test('V6: a wrong source never takes the regions away', () => {
     });
 });
 
-test('V6: sizes are limited for the data of others only', () => {
+test('A2: sizes are limited for the data of others only', () => {
   const regions = Array.from({ length: 900 }, (_, k) => ({
     id: 'r' + k,
     a: k,
@@ -212,7 +205,7 @@ test('V6: sizes are limited for the data of others only', () => {
   assert.equal(cutDown.regions[0].text.length, 100);
 });
 
-test('V6: the names and comments of the regions are found by the search', () => {
+test('A2: the names and comments of the regions are found by the search', () => {
   const b = { id: 'b', type: 'transcription', title: 'Donna Lee', regions: [] };
   labelRegion(b, addRegion(b, 0, 4000).id, { name: 'Pont', text: 'Débute sur la tierce' });
   const n = { id: 'n', title: '', created: 1, updated: 1, blocks: [b] };
@@ -220,9 +213,9 @@ test('V6: the names and comments of the regions are found by the search', () => 
   assert.ok(!matchNote(n, 'blues'));
 });
 
-test('V16: a stored audio file stays as long as a note uses it', () => {
+test('A32: a stored audio file stays as long as a note uses it', () => {
   forAll(
-    'V16',
+    'A32',
     (r) => {
       const files = r.list(1, 6, () => id(r));
       const notes = byId(r.list(0, 5, () => note(r)));
@@ -291,7 +284,7 @@ function playLoop(r, region, rate, laps) {
   return jumps;
 }
 
-test('V8: a loop always goes back to its start, once a lap, at most 50 ms after its end', () => {
+test('A31: a loop always goes back to its start, once a lap, at most 50 ms after its end', () => {
   for (let seed = 0; seed < 300; seed++) {
     const r = new Rng(seed);
     const a = r.int(0, 200000);
@@ -307,7 +300,7 @@ test('V8: a loop always goes back to its start, once a lap, at most 50 ms after 
   }
 });
 
-test('V8: paused, nothing jumps; a jump that never lands is asked again', () => {
+test('A31: paused, nothing jumps; a jump that never lands is asked again', () => {
   const region = { id: 'x', a: 1000, b: 3000 };
   const s = { pos: 3500, at: 0, rate: 1, playing: false };
   assert.equal(positionAt(s, 500), 3500);

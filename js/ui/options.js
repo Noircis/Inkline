@@ -36,6 +36,8 @@ import {
   getMeta,
   setMeta,
   storageBackend,
+  listSounds,
+  deleteSounds,
 } from '../storage.js';
 import { sanitizeBlock } from '../sanitize.js';
 import { parseIRealAll, songToGrid } from '../ireal.js';
@@ -43,12 +45,13 @@ import { sortedFolders, countByFolder } from '../folders.js';
 import { notebookNotes } from '../sheets.js';
 import { download } from '../export.js';
 import { LIST_VIEWS } from './list-view.js';
-import { APP_VERSION, readFile } from './common.js';
+import { APP_VERSION, readFile, confirmTap } from './common.js';
 import { registerScreen, renderScreen, openNote } from './nav.js';
 import { mainHeader, backupDue, clearBackupDot } from './tabs.js';
 import { openFolderSheet } from './folder-sheet.js';
 import { FOLD_MIN_LINES, FOLD_PREVIEW_LINES } from './fold.js';
 import { staffWidth, staffFormat } from './staff-size.js';
+import { sizeText } from './transcription/shared.js';
 import { zoomSliderHtml, bindZoomSlider } from './zoom.js';
 import { SPACINGS, PER_LINE } from '../layout.js';
 import { staffSvg } from '../render-staff.js';
@@ -358,6 +361,29 @@ function bindNotebook() {
   app.querySelector('#optImport').onchange = (e) => readFile(e, importChosenFile);
 }
 
+/** Sound files of the transcriptions (2.48): room taken, and a way to take them off. */
+async function showSounds() {
+  const sounds = await listSounds();
+  const box = /** @type {HTMLElement} */ (app.querySelector('#optSounds'));
+  if (!box) return;
+  box.hidden = !sounds.length;
+  const total = sounds.reduce((sum, s) => sum + s.size, 0);
+  box.innerHTML = `<h2 class="eyebrow">${esc(t('trans.sounds'))}</h2><div class="opt-group">${sounds
+    .map(
+      (s) =>
+        `<div class="opt-row static"><span>${esc(s.name)}<small>${esc(sizeText(s.size))}</small></span><button class="btn" type="button" data-sound="${esc(s.id)}">${esc(t('trans.takeOff'))}</button></div>`,
+    )
+    .join('')}<p class="opt-note">${esc(t('trans.soundsHint', { size: sizeText(total) }))}</p></div>`;
+  box.querySelectorAll('[data-sound]').forEach((el) => {
+    const btn = /** @type {HTMLButtonElement} */ (el);
+    btn.onclick = () =>
+      confirmTap(btn, t('common.confirm'), async () => {
+        await deleteSounds([btn.dataset.sound]);
+        showSounds();
+      });
+  });
+}
+
 /** Wires the iReal Pro section. */
 function bindIReal() {
   const field = /** @type {HTMLTextAreaElement} */ (app.querySelector('#optIr'));
@@ -385,6 +411,7 @@ function renderOptions() {
   </section>
   ${analysisHtml(meta)}
   ${notebookHtml(meta)}
+  <section class="opt" id="optSounds" hidden></section>
   ${irealHtml()}
   ${aboutHtml()}`;
   bindLanguage();
@@ -392,6 +419,7 @@ function renderOptions() {
   bindFolders();
   bindAnalysis();
   bindNotebook();
+  showSounds();
   bindIReal();
 }
 

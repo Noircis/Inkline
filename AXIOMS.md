@@ -26,7 +26,7 @@ it here.
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------- |
 | A1  | Validating twice gives the same as validating once: notes, every type of block, folders, programs, sessions, settings.                                                                                 | random              |
 | A2  | Validation never throws, whatever it is given. Only known fields come out; an optional one is absent, never `false`. Sizes are limited for the data of others only, never for the user's own notebook. | random              |
-| A3  | Saved then loaded (IndexedDB, or localStorage), or exported then imported, a notebook is the same, however large.                                                                                      | random              |
+| A3  | Saved then loaded (IndexedDB, or localStorage), or exported then imported, a notebook is the same, however large. Only the sound files of transcriptions stay out of the exports (A34).                | random              |
 | A4  | Notes and backups of every format since 1.0 (v1, v2, v3) still load, whole.                                                                                                                            | files (`fixtures/`) |
 | A5  | A shared `.inkline` note carries no folder, pin or category. A sheet of the library is never filed nor pinned, and never in the lists of the notebook.                                                 | random, static      |
 | A22 | The blocks of a note have distinct ids.                                                                                                                                                                | random              |
@@ -54,6 +54,17 @@ it here.
 | A26 | No sign is drawn over another one: clef, key and time signatures, notes, accidentals, flags, chord symbols, triplets, endings, barlines. Excepted: a tie over a barline or an accidental, and a measure wider than the line, which is squeezed. | random, ink measured in the browser    |
 | A27 | The band of a staff holds everything its notes draw: stems, beams, accidentals.                                                                                                                                                                 | random                                 |
 
+## Recordings (`transcription.test.js`, `sounds.test.js`, `../e2e/transcription.spec.js`)
+
+| Id  | Axiom                                                                                                                                                                                                                                   | Checked by                    |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- |
+| A29 | A passage of a transcription starts at 0 or later and lasts at least 0.5 s; the list is sorted, ids are distinct. Changing one passage changes no other. The one that loops exists. The speed is between 25 and 200 %, by steps of 5 %. | random                        |
+| A30 | Every form of a YouTube link gives the same video; any other text is refused, without an error, in bounded time.                                                                                                                        | random                        |
+| A31 | A loop always goes back to the start of its passage, once a lap, at most 50 ms after its end by the clock of the player, at every speed.                                                                                                | random, simulated player, e2e |
+| A32 | A sound file stays stored while a note uses it. The cleaning at startup deletes only unused files, never one added within the hour.                                                                                                     | random                        |
+| A33 | A sound file is stored whole, byte for byte, once whatever the number of notes. A file that is refused (size, room, format, failed write) leaves nothing, and the note is unchanged.                                                    | random, e2e                   |
+| A34 | A sound file is in no backup and in no shared note: only its name, size, length and fingerprint are.                                                                                                                                    | random                        |
+
 ## Imports (`imports.test.js`, `../sheets.test.js`)
 
 | Id  | Axiom                                                                                                                                                                                                                                                             | Checked by     |
@@ -76,7 +87,8 @@ it here.
 ## Not covered
 
 - The sound itself (`audio.js`, `metro-engine.js`): only the list of events it plays is checked, not the timing of
-  the browser.
+  the browser. For transcriptions, the place where the browser really goes back in a compressed file: a variable
+  bitrate mp3 may land up to a few tenths of a second away.
 - The microphone and pitch detection on real voices.
 - PNG and PDF files as opened by other apps: only the SVG they are made from is checked.
 - The order of blocks, the shape of beams and ties, and everything a matter of taste: no rule says when they are

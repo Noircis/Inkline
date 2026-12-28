@@ -49,6 +49,9 @@ function blocksOf(it) {
  */
 function blockHtml(b, k) {
   if (b.type === 'text') return b.text.trim() ? `<p class="pv-text">${esc(b.text)}</p>` : '';
+  // The recording is played from its note.
+  if (b.type === 'transcription')
+    return `<div class="pv-block"><div class="pv-head"><span>${esc(blockName(b))}</span></div></div>`;
   const play = `<button type="button" class="playbtn" data-play="${esc(b.id)}" data-pvplay="${k}">&#9654; ${esc(t('play.listen'))}</button>`;
   return `<div class="pv-block"><div class="pv-head"><span>${esc(blockName(b))}</span>${play}</div><div class="pv-draw ${b.type === 'grid' ? 'pv-grid' : 'pv-staff'}" data-pv="${k}"></div></div>`;
 }

@@ -50,7 +50,7 @@
 // First: the language must be set before screens build their labels.
 import './lang-init.js';
 import { state, app } from './ui/state.js';
-import { loadAll, flushSave, requestPersistence, getMeta, setMeta } from './storage.js';
+import { loadAll, flushSave, requestPersistence, getMeta, setMeta, purgeSounds } from './storage.js';
 import { renderScreen, onHistoryBack } from './ui/nav.js';
 import { redrawStaff } from './ui/staff/index.js';
 import { syncPaletteSpace } from './ui/common.js';
@@ -75,6 +75,8 @@ import './ui/practice/session.js';
 import './ui/practice/log.js';
 // Metronome (2.11): sheet and mini-bar, reachable from every screen.
 import './ui/metronome/index.js';
+// Transcriptions (2.48): block, editing table, dock.
+import './ui/transcription/index.js';
 // Banner when a new version is ready (2.34).
 import { watchUpdates } from './ui/update.js';
 // Tablet and PC (2.34.2): notes on the side, computer keyboard.
@@ -98,6 +100,7 @@ Object.values(state.notes).forEach((n) => {
 // date of notes from before 1.7.0). The result is written back right away
 // to freeze these values: otherwise they would be recomputed at each launch.
 flushSave(state.notes);
+purgeSounds(state.notes); // recordings of deleted transcriptions (2.48)
 if (!getMeta().firstUse) setMeta({ firstUse: Date.now() }); // starting point of the backup reminder
 if (getMeta().dataVersion !== 2) setMeta({ dataVersion: 2 }); // 2.0 format (folders) in place
 // At startup we are always on the list: a history entry left by a previous

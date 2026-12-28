@@ -84,7 +84,10 @@ js/
   sanitize.js         validation of imported data (allowlist)
   folders.js          folders and categories: model, selection, counters, deletion
   search.js           search (titles, texts, chords, regions) and sort
-  transcription.js    transcription block (no screen yet): YouTube links, regions, speed, loop
+  transcription.js    transcription block: source, regions, speed, loop, YouTube links (not used yet)
+  timeline.js         timeline of a transcription: ruler, lanes, times as text
+  player.js           plays a sound file slower or faster, pitch kept
+  sounds.js           bringing a sound file into the notebook: checks, fingerprint, copy
   folding.js          collapsed display rule for long blocks
   placements.js       rhythm practice: time signatures, subdivisions, writing placements, series
   analysis.js         harmonic analysis of charts: degrees, writing styles, links, key areas
@@ -172,6 +175,7 @@ js/
     staff-size.js     staff size, note spacing and measures per line chosen in Settings
     options.js        Settings screen: language, display, folders, backup, import, iReal, about
     list-view.js      list displays: Cards, Mosaic, List
+    transcription/    recordings: block, table (editing screen), timeline, deck (playback, loop, changes), dock (above the note)
 tests/                unit tests of the pure modules
 tests/axioms/         axioms: rules always true, see AXIOMS.md
 tests/e2e/            interface tests (Playwright)
@@ -182,8 +186,8 @@ docs/                 generated documentation (npm run docs)
 
 The code is split into two layers:
 
-- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `stems`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
-- **Interface** (`ui/*`, `audio`, `mic`, `storage`, `main`): wires the logic to the browser.
+- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `stems`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
+- **Interface** (`ui/*`, `audio`, `player`, `sounds`, `mic`, `storage`, `main`): wires the logic to the browser.
 
 Screens (`ui/home`, `ui/note`, `ui/options`…) and musical blocks (`ui/staff`, `ui/grid-ui`) **register** at load time with two registries, `ui/nav` and `ui/blocks`, which then call them by name. These registries import no screen: the import graph has no cycle (see the `main` module).
 
@@ -201,7 +205,7 @@ The app has no server and no account: the only untrusted input is **imported fil
 
 1. **Validation** (`sanitize`): all imported or loaded data is rebuilt field by field from an allowlist (types, enumerations, bounds, lengths); invalid ids are regenerated. Sizes are bounded for what comes from someone else; the user's own notebook (storage, backups) is never cut.
 2. **Escaping**: every value inserted into HTML or SVG goes through `esc()`; CSS selectors through `CSS.escape()`.
-3. **Content Security Policy** (`index.html`): only the app's `.js` files can run; no third-party origin is contacted. `media-src blob:` only lets the metronome play the near-silent loop it builds in memory (lock-screen player).
+3. **Content Security Policy** (`index.html`): only the app's `.js` files can run; no third-party origin is contacted. `media-src blob:` lets the metronome play the near-silent loop it builds in memory (lock-screen player), and the transcriptions play the sound files stored in the notebook.
 
 `tests/security-export.test.js` checks that a booby-trapped file is neutralized.
 
@@ -209,7 +213,7 @@ The app has no server and no account: the only untrusted input is **imported fil
 
 See the `model` module for the details of the types. In short:
 
-- a note = a list of blocks (text, staff, chart);
+- a note = a list of blocks (text, staff, chart, transcription);
 - a pitch is stored as a **position on the staff** (what you touch), converted to MIDI on demand;
 - a chord (2.17) is one item with its own note (`s`, `a`) and the stacked ones in `x` (`[{ s, a }]`);
 - a staff block (2.17) is its own first staff (`clef`, `items`, `tr`, `ks`); the other staves are in `more`, with the same four fields. Time signature, tempo and swing are shared;
@@ -228,11 +232,12 @@ A backup is JSON `{ app, version: 3, exported, notes, folders, programs, session
 
 ## Storage
 
-Since 2.1, the notebook is stored in **IndexedDB** (database `inkline`, stores `notes` and `folders`, one entry per note and per folder; since 2.16 also `programs` and `sessions`, schema version 2). The metadata (display, selected folder, sorts, language, last backup date) stay in `localStorage` (key `inkline-meta`).
+Since 2.1, the notebook is stored in **IndexedDB** (database `inkline`, stores `notes` and `folders`, one entry per note and per folder; since 2.16 also `programs` and `sessions`, schema version 2; since 2.48 `audio`, version 3). The metadata (display, selected folder, sorts, language, last backup date) stay in `localStorage` (key `inkline-meta`).
 
 - **Migration**: on the first launch of 2.1, the `localStorage` notebook (keys `carnet-portees-v1` and `inkline-folders`) is copied in one transaction, only if the database is empty. The old copy is kept, frozen at the migration date.
 - **Writes**: only the changed note is written; after a bulk operation, a comparison with the last written version (JSON) detects every change and deletion.
 - **Fallback**: if IndexedDB is unavailable, the app works as before with `localStorage`. Settings show the storage in use (About).
+- **Sounds** (2.48): the files of the transcriptions are in the store `audio` under their fingerprint (start of the SHA-256), read only when played. They are in no backup and no shared note. Those that no note uses are deleted at startup, one hour after they were added at the earliest (undo, other tabs). Without IndexedDB they cannot be stored.
 - **Tests**: `tests/storage-idb.test.js` uses `fake-indexeddb`, an in-memory IndexedDB implementation for Node.
 
 ## License

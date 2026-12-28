@@ -220,6 +220,7 @@ function openAdd() {
         return;
       }
       body.innerHTML = `<h3 class="eyebrow">${esc(noteTitle(n))}</h3><div class="opt-group">${n.blocks
+        .filter((b) => b.type !== 'transcription')
         .map(
           (b) =>
             `<button type="button" class="opt-row" data-a="block" data-note="${esc(n.id)}" data-id="${esc(b.id)}"><span>${esc(blockName(b))}</span><span class="opt-chev" aria-hidden="true">+</span></button>`,

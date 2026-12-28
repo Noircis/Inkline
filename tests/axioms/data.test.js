@@ -18,6 +18,7 @@ import {
   staff,
   grid,
   textBlock,
+  transcription,
   folder,
   program,
   session,
@@ -43,6 +44,7 @@ const VALIDATORS = {
   'staff block': [sanitizeBlock, staff],
   'chart block': [sanitizeBlock, grid],
   'text block': [sanitizeBlock, textBlock],
+  'transcription block': [sanitizeBlock, transcription],
   note: [sanitizeNote, note],
   notes: [sanitizeNotes, (r) => byId(r.list(0, 4, () => note(r)))],
   folders: [sanitizeFolders, (r) => byId(r.list(0, 4, () => folder(r)))],
@@ -109,6 +111,9 @@ const FIELDS = {
   item: 'd dot r s a x c bar rs end tie tup auto',
   head: 's a',
   grid: 'id type time tempo key style measures fold click',
+  transcription: 'id type src title rate regions loopId fold',
+  source: 'kind vid file name size dur',
+  region: 'id a b name text',
   measure: 'ch sec rs re dbl fin ending an ak',
   analysis: 'd a of sub ln',
   click: 'on beats accent countIn',
@@ -143,6 +148,10 @@ function checkBlock(b) {
         (it.x || []).forEach((h) => onlyFields('head', h));
       });
     });
+  if (b.type === 'transcription') {
+    if (b.src) onlyFields('source', b.src);
+    b.regions.forEach((g) => onlyFields('region', g));
+  }
   if (b.type === 'grid')
     b.measures.forEach((m) => {
       onlyFields('measure', m);

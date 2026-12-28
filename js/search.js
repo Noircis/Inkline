@@ -58,8 +58,7 @@ function searchableText(note) {
     if (b.type === 'text') parts.push(b.text);
     else if (b.type === 'grid') b.measures.forEach((m) => parts.push(m.ch.join(' ')));
     else if (b.type === 'staff') partsOf(b).forEach((p) => p.items.forEach((it) => it.c && parts.push(it.c)));
-    else if (/** @type {any} */ (b).type === 'transcription')
-      parts.push(transcriptionText(/** @type {any} */ (b)));
+    else if (b.type === 'transcription') parts.push(transcriptionText(b));
   });
   return normalize(parts.join('\n'));
 }

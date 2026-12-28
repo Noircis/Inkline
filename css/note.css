@@ -194,6 +194,12 @@
   min-width: 70px;
   padding: 8px 6px;
 }
+/* Five buttons on a phone: three, then two. */
+@media (max-width: 559px) {
+  .addbar .btn {
+    flex-basis: 30%;
+  }
+}
 .notefoot {
   margin-top: 24px;
   display: flex;

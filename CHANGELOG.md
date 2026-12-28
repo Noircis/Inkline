@@ -4,6 +4,24 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.48.0] - 2026-12-28
+
+### Added
+
+- **Transcriptions** ("Relevé" in French): a new block in a note, to work out a solo or a tune from an audio file. Choose an mp3 (or m4a, wav, ogg, flac; 100 MB at most): it is copied into Inkline and works offline.
+  - **Editing table**, laid out like a video editor: slide the timeline under the line of now, pinch to zoom. Start and End, while listening, mark a passage, which loops at once. Its ends move with a finger or by 0.1 s.
+  - **Speed** from 25 to 200 % by steps of 5 %, with the pitch kept.
+  - Passages have a name and a comment, shown in the note and found by the search. One tap plays a passage in a loop.
+  - **Write**: the recording stays above the note, with its loop, while you write the staff.
+  - The sound goes on with the screen locked; the lock screen can pause it or go back 2 seconds.
+  - PNG and PDF exports list the passages and their comments.
+- Settings › Sounds of the transcriptions: room taken by the files, and a button to remove each one.
+
+### Notes
+
+- Backups and shared notes hold the passages and the comments, not the sounds: Inkline asks for the file again, and says so if it is a different one.
+- A sound that no note uses any more is deleted at a later launch.
+
 ## [2.47.1] - 2026-12-28
 
 ### Changed

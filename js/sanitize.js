@@ -40,6 +40,7 @@ import { HEADS_MAX } from './noteheads.js';
 import { PARTS_MAX } from './parts.js';
 import { sanitizeMeasureAnalysis, sanitizeAreaKey } from './analysis.js';
 import { sanitizeClick } from './block-click.js';
+import { sanitizeTranscription } from './transcription.js';
 
 /** iReal key: letter, optional accidental, `-` for minor. */
 const KEY_RE = /^[A-G][b#]?-?$/;
@@ -58,6 +59,7 @@ const SECTION_RE = /^[A-Za-z]{1,6}$/;
  * @property {number} items Items of a staff.
  * @property {number} measures Measures of a chart.
  * @property {number} slot Characters of a chord of a chart.
+ * @property {number} regions Passages of a transcription.
  */
 
 /**
@@ -73,6 +75,7 @@ const LIMITS = {
   items: 5000,
   measures: 1000,
   slot: 64,
+  regions: 1000,
 };
 
 /**
@@ -89,6 +92,7 @@ const NO_LIMITS = {
   items: Infinity,
   measures: Infinity,
   slot: Infinity,
+  regions: Infinity,
 };
 
 /** Longest chord symbol of a staff (its input stops there too). */
@@ -286,6 +290,7 @@ export function sanitizeBlock(r, opt) {
     if (click) grid.click = click;
     return grid;
   }
+  if (r.type === 'transcription') return sanitizeTranscription(r, lim);
   return null;
 }
 

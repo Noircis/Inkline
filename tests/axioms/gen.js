@@ -9,6 +9,7 @@ import { normalizeStaff } from '../../js/measure-fit.js';
 import { FOLDER_COLORS } from '../../js/folders.js';
 import { cut } from '../../js/util.js';
 import { groupingPart } from '../../js/practice.js';
+import { addRegion, labelRegion, setLoop, setRate } from '../../js/transcription.js';
 
 /**
  * Seeded generator of numbers in [0, 1) (mulberry32).
@@ -375,8 +376,32 @@ export const okStaff = (b) =>
 /** A valid text block. */
 export const textBlock = (r) => ({ id: id(r), type: 'text', text: text(r, 80) });
 
+const VID_CHARS = [...'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'];
+/** The id of a YouTube video. */
+export const vid = (r) => r.list(11, 11, () => r.pick(VID_CHARS)).join('');
+
+/** A valid transcription block, as the app makes it. */
+export function transcription(r) {
+  const b = { id: id(r), type: 'transcription', regions: [] };
+  if (r.chance(0.5)) b.src = { kind: 'youtube', vid: vid(r) };
+  else if (r.chance(0.8)) {
+    b.src = { kind: 'audio', file: id(r), name: 'solo.mp3', size: r.int(1, 1e8) };
+    if (r.chance(0.8)) b.src.dur = r.int(1, 6e5);
+  }
+  if (r.chance(0.5)) b.title = 'Solo';
+  r.list(0, 6, () => {
+    const g = addRegion(b, r.int(0, 300000), r.int(0, 300000));
+    g.id = `r${b.regions.length}${id(r)}`;
+    labelRegion(b, g.id, { name: r.chance(0.5) ? text(r) : '', text: r.chance(0.5) ? text(r, 80) : '' });
+  });
+  if (b.regions.length && r.chance(0.5)) setLoop(b, r.pick(b.regions).id);
+  setRate(b, r.int(5, 40) / 20);
+  if (r.chance(0.2)) b.fold = 'closed';
+  return b;
+}
+
 /** A valid block of any type. */
-export const block = (r) => r.pick([staff, grid, textBlock])(r);
+export const block = (r) => r.pick([staff, grid, textBlock, transcription])(r);
 
 /** A valid note, maybe filed, or a sheet. */
 export function note(r) {

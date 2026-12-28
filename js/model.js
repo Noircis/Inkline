@@ -160,7 +160,7 @@ import { uid } from './util.js';
  */
 
 /**
- * @typedef {TextBlock|StaffBlock|GridBlock} Block
+ * @typedef {TextBlock|StaffBlock|GridBlock|module:transcription~TranscriptionBlock} Block
  */
 
 /**

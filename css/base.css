@@ -19,6 +19,7 @@
  *   staff-modes  staff input modes, key signature (2.5)
  *   chord-keys   chord keyboard (2.8.5)
  *   metronome    metronome sheet, mini-bar and flash (2.11)
+ *   transcription  recordings: block, editing table, dock (2.48)
  *   tabs         navigation bar of the main screens (2.47)
  *
  * No color, text size, corner or shadow is hard-coded outside the tokens (base.css); a unit test
@@ -66,6 +67,7 @@ img {
   --f-music: 'Noto Music', 'Noto Sans Symbols 2', 'Segoe UI Symbol', serif;
   --pal-h: 0px;
   --metro-h: 0px;
+  --deck-h: 0px;
   --tabs-h: 0px;
   /* Folder colors (2.0): only the key is stored, the hue follows the theme. */
   --fc-red: #d23c3c;
@@ -208,11 +210,11 @@ select {
   margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 0 calc(32px + var(--pal-h) + var(--metro-h) + var(--tabs-h));
+  padding-block: var(--deck-h) calc(32px + var(--pal-h) + var(--metro-h) + var(--tabs-h));
 }
 .top {
   position: sticky;
-  top: env(safe-area-inset-top, 0px);
+  top: calc(env(safe-area-inset-top, 0px) + var(--deck-h));
   z-index: 5;
   background: var(--bg);
   display: flex;

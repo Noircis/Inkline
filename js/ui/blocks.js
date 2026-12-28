@@ -34,7 +34,7 @@ const kinds = {};
 
 /**
  * Registers a block type.
- * @param {'staff'|'grid'} type
+ * @param {'staff'|'grid'|'transcription'} type
  * @param {BlockKind} kind
  */
 export function registerBlockKind(type, kind) {

@@ -52,6 +52,12 @@
  * - `navigator.storage.persist()` asks the browser not to evict the data
  *   when disk space runs low.
  *
+ * ## Sound files (2.48)
+ *
+ * The recordings of the transcriptions are in their own store, `audio`, under their fingerprint: opening
+ * the notebook never reads them, and the same file used by several notes is stored once. They are not
+ * in the backups nor in the shared notes. Without IndexedDB there is no room for them.
+ *
  * Writes are asynchronous and their errors (quota exceeded…) do not block
  * the app: a note that was not written stays "different" and will be retried
  * on the next write.
@@ -60,7 +66,7 @@
 import { isId } from './util.js';
 import { sanitizeNote, sanitizeNotes, sanitizeFolders } from './sanitize.js';
 import { SORT_KEYS } from './search.js';
-import { openDb, getAll, write, STORES } from './db.js';
+import { openDb, getAll, getOne, write, STORES } from './db.js';
 import { METERS, meterOf, slotsOf, SUBS, subOk, gridKey } from './placements.js';
 import { sanitizeMetro, sanitizePresets } from './metronome.js';
 import { sanitizePrograms, sanitizeSessions, putSession } from './practice.js';
@@ -72,6 +78,7 @@ import { sanitizeDictation, sanitizeBest } from './ear-grid.js';
 import { CADENCES, sanitizeCadenceSettings, sanitizeCadenceQuiz } from './cadences.js';
 import { sanitizeBass, sanitizeBassBest, ROLES as BASS_ROLES } from './ear-bass.js';
 import { sanitizeLists } from './metro-lists.js';
+import { unusedAudio } from './transcription.js';
 
 /** `localStorage` key of the notebook up to 2.0 (historical: do not change). */
 const STORAGE_KEY = 'carnet-portees-v1';
@@ -240,6 +247,83 @@ async function migrateFromLocal(database) {
   const notes = Object.values(sanitizeNotes(readLocal(STORAGE_KEY), OWN));
   const folders = Object.values(sanitizeFolders(readLocal(FOLDERS_KEY), OWN));
   await write(database, { [STORES.notes]: { put: notes }, [STORES.folders]: { put: folders } }, true);
+}
+
+/**
+ * A stored sound file.
+ * @typedef {Object} SoundFile
+ * @property {string} id Fingerprint of the file.
+ * @property {string} name File name.
+ * @property {number} size In bytes.
+ * @property {number} added When it was stored (ms).
+ * @property {Blob} blob The file itself.
+ */
+
+/**
+ * Stores a sound file: whole, or not at all.
+ * @param {SoundFile} sound
+ * @returns {Promise<void>}
+ * @throws {Error} No room left, or no IndexedDB.
+ */
+export async function saveSound(sound) {
+  if (!db) throw new Error('no store for sounds');
+  await write(db, { [STORES.audio]: { put: [sound] } }, true);
+}
+
+/**
+ * Reads a sound file.
+ * @param {string} id
+ * @returns {Promise<?SoundFile>} `null` if it is not on this device.
+ */
+export async function loadSound(id) {
+  if (!db) return null;
+  try {
+    return (await getOne(db, STORES.audio, id)) || null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * Every stored sound file. The files themselves are not read, only opened by whoever uses `blob`.
+ * @returns {Promise<Array.<SoundFile>>}
+ */
+export async function listSounds() {
+  if (!db) return [];
+  try {
+    return await getAll(db, STORES.audio);
+  } catch (e) {
+    return [];
+  }
+}
+
+/**
+ * Deletes sound files.
+ * @param {Array.<string>} ids
+ * @returns {Promise<void>}
+ */
+export async function deleteSounds(ids) {
+  if (!db || !ids.length) return;
+  try {
+    await write(db, { [STORES.audio]: { del: ids } });
+  } catch (e) {
+    /* tried again at the next launch */
+  }
+}
+
+/** Time a new sound is safe from {@link purgeSounds} (ms): another tab may be adding its block. */
+const SOUND_GRACE = 3600000;
+
+/**
+ * Deletes the sounds that no note uses any more. To call when the app starts, never right after a
+ * deletion: undo may bring the block back.
+ * @param {Object.<string, module:model~Note>} notes The whole notebook.
+ * @param {number} [now]
+ * @returns {Promise<void>}
+ */
+export async function purgeSounds(notes, now = Date.now()) {
+  const old = (await listSounds()).filter((s) => now - s.added > SOUND_GRACE).map((s) => s.id);
+  await deleteSounds(unusedAudio(old, notes));
 }
 
 /**

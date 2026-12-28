@@ -12,7 +12,7 @@
  * object after writing it does not change what is stored).
  *
  * - A **database** (`inkline`) contains **object stores**, the equivalent of
- *   tables: `notes`, `folders`, and since 2.16 `programs` and `sessions`. Each object is stored under its key, here
+ *   tables: `notes`, `folders`, since 2.16 `programs` and `sessions`, since 2.48 `audio`. Each object is stored under its key, here
  *   its `id` field (`keyPath: 'id'`).
  * - Every read or write happens in a **transaction**: either all its
  *   operations succeed, or none do (atomicity, as in SQL). This is what makes
@@ -34,11 +34,18 @@ const DB_NAME = 'inkline';
 /**
  * Schema (stores) version. Increase it for any structural change.
  * 2 (2.16): `programs` and `sessions` of the practice notebook.
+ * 3 (2.48): `audio`, the sound files of the transcriptions.
  */
-const DB_VERSION = 2;
+const DB_VERSION = 3;
 
 /** Stores of the database. */
-export const STORES = { notes: 'notes', folders: 'folders', programs: 'programs', sessions: 'sessions' };
+export const STORES = {
+  notes: 'notes',
+  folders: 'folders',
+  programs: 'programs',
+  sessions: 'sessions',
+  audio: 'audio',
+};
 
 /**
  * Wraps an IndexedDB request in a `Promise`.
@@ -95,6 +102,17 @@ export function openDb(name = DB_NAME) {
  */
 export function getAll(db, store) {
   return done(db.transaction(store, 'readonly').objectStore(store).getAll());
+}
+
+/**
+ * Reads one object of a store.
+ * @param {IDBDatabase} db
+ * @param {string} store
+ * @param {string} id
+ * @returns {Promise<Object|undefined>}
+ */
+export function getOne(db, store, id) {
+  return done(db.transaction(store, 'readonly').objectStore(store).get(id));
 }
 
 /**

@@ -1,0 +1,281 @@
+// Transcriptions (2.48): choosing a sound file, marking passages, looping, writing under the recording,
+// and what happens when the file is refused or missing.
+import { test, expect } from '@playwright/test';
+import { openApp, collectErrors, storedNotes, seedStorage, tapStaff } from './helpers.js';
+
+/** A WAV file: a note that changes every second. */
+function wav(seconds, name = 'solo.wav', base = 220) {
+  const rate = 8000;
+  const n = rate * seconds;
+  const b = Buffer.alloc(44 + n * 2);
+  b.write('RIFF', 0);
+  b.writeUInt32LE(36 + n * 2, 4);
+  b.write('WAVEfmt ', 8);
+  b.writeUInt32LE(16, 16);
+  b.writeUInt16LE(1, 20);
+  b.writeUInt16LE(1, 22);
+  b.writeUInt32LE(rate, 24);
+  b.writeUInt32LE(rate * 2, 28);
+  b.writeUInt16LE(2, 32);
+  b.writeUInt16LE(16, 34);
+  b.write('data', 36);
+  b.writeUInt32LE(n * 2, 40);
+  for (let i = 0; i < n; i++) {
+    const f = base * 2 ** (Math.floor(i / rate) / 12);
+    b.writeInt16LE(Math.round(6000 * Math.sin((2 * Math.PI * f * i) / rate)), 44 + i * 2);
+  }
+  return { name, mimeType: 'audio/wav', buffer: b };
+}
+
+/** The deck as the app sees it. */
+const deck = (page) =>
+  page.evaluate(async () => {
+    const d = await import('/js/ui/transcription/deck.js');
+    const b = d.current();
+    return { at: d.position(), playing: d.isPlaying(), status: d.D.status, sel: d.D.sel, block: b };
+  });
+
+/** Moves the recording. */
+const seek = (page, ms) =>
+  page.evaluate(async (x) => (await import('/js/ui/transcription/deck.js')).seek(x), ms);
+
+/** Place of an element, read in one go: the timeline is redrawn when the position moves. */
+const rect = (page, selector) =>
+  page.evaluate((x) => document.querySelector(x).getBoundingClientRect().toJSON(), selector);
+
+/** A new note with a transcription, its table open. */
+async function newTranscription(page, file = wav(30)) {
+  await openApp(page);
+  await page.click('#newNote');
+  await page.click('[data-add=transcription]');
+  await page.setInputFiles('#trFile', file);
+  await page.locator('.tr-table').waitFor();
+  await expect(page.locator('.tr-play')).toBeEnabled();
+}
+
+const tool = (page, name) => page.locator('.tr-tools').getByRole('button', { name, exact: true });
+
+/** Marks a passage with Start and End. */
+async function mark(page, a, b) {
+  await seek(page, a);
+  await tool(page, 'Début').click();
+  await seek(page, b);
+  await tool(page, 'Fin').click();
+}
+
+const sounds = (page) =>
+  page.evaluate(async () => (await import('/js/storage.js')).listSounds().then((l) => l.map((s) => s.name)));
+
+test('from the file to the loop, then back to the note', async ({ page }) => {
+  const errors = collectErrors(page);
+  await newTranscription(page);
+  await expect(page.locator('.tr-hd h1')).toHaveText('solo');
+  await expect(tool(page, 'Fin')).toBeDisabled();
+  await mark(page, 4000, 5000);
+  let d = await deck(page);
+  expect(d.block.regions).toHaveLength(1);
+  expect(d.block.loopId).toBe(d.block.regions[0].id);
+  expect(d.sel).toBe(d.block.loopId);
+
+  // It plays, slower, and never leaves the passage.
+  await page.locator('.tr-rates').getByRole('button', { name: '80' }).click();
+  await page.click('.tr-play');
+  let last = 0;
+  let laps = 0;
+  for (let i = 0; i < 40; i++) {
+    const { at } = await deck(page);
+    expect(at).toBeGreaterThan(3950);
+    expect(at).toBeLessThan(5150);
+    if (at < last - 300) laps++;
+    last = at;
+    await page.waitForTimeout(100);
+  }
+  expect(laps).toBeGreaterThan(1);
+
+  await tool(page, 'Annoter').click();
+  await page.fill('#trName', 'Pont');
+  await page.fill('#trText', 'Attention au saut <b>');
+  await page.click('.tr-form [type=submit]');
+  await expect(page.locator('.tr-panel h2').first()).toHaveText('Pont');
+
+  // Speed and loop are settings: undo takes back the comment, then the passage, not the speed.
+  await page.click('[data-a=undo]');
+  await expect(page.locator('.tr-panel h2').first()).toHaveText('Passage 1');
+  d = await deck(page);
+  expect(d.block.rate).toBe(0.8);
+
+  await page.click('[data-a=leave]');
+  await expect(page.locator('.block.trans')).toContainText('Passage 1');
+  await expect(page.locator('.block.trans')).toContainText('0:04,0 à 0:05,0');
+  expect((await deck(page)).playing).toBe(false);
+  await expect.poll(async () => (await storedNotes(page)).notes[0].blocks.at(-1).regions.length).toBe(1);
+
+  // Everything is there after a reload, without network.
+  await page.reload();
+  await page.locator('.card').first().click();
+  await page.locator('.tr-row').click();
+  await expect.poll(async () => (await deck(page)).playing).toBe(true);
+  expect(errors).toEqual([]);
+});
+
+test('timeline: slide, momentum, handles, tap, zoom', async ({ page }) => {
+  const errors = collectErrors(page);
+  await newTranscription(page);
+  await mark(page, 10000, 14000);
+  await seek(page, 12000);
+  const box = await page.locator('#trLine').boundingBox();
+  const mid = box.x + box.width / 2;
+  const low = box.y + box.height - 12;
+  // To the left: later. Held still before leaving, it stays there.
+  await page.mouse.move(mid + 100, low);
+  await page.mouse.down();
+  await page.mouse.move(mid - 20, low, { steps: 8 });
+  await page.waitForTimeout(120);
+  await page.mouse.up();
+  let d = await deck(page);
+  expect(d.at).toBeGreaterThan(16000);
+  expect(d.at).toBeLessThan(17100);
+  expect(d.block.loopId).toBeUndefined(); // left the passage
+  // A handle follows the finger.
+  await seek(page, 12000);
+  const h = await rect(page, '.tl-h[data-edge=b]');
+  await page.mouse.move(h.x + 8, h.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(h.x + 32, h.y + 20, { steps: 6 });
+  await page.mouse.up();
+  d = await deck(page);
+  expect(d.block.regions[0].b).toBeGreaterThan(14900);
+  expect(d.block.regions[0].b).toBeLessThan(15100);
+  await page.click('[data-a=undo]');
+  expect((await deck(page)).block.regions[0].b).toBe(14000);
+  // Tap elsewhere: nothing selected; on the passage: selected.
+  await page.mouse.click(mid, low);
+  expect((await deck(page)).sel).toBe(null);
+  await page.locator('.tl-r').click();
+  expect((await deck(page)).sel).not.toBe(null);
+  // Zoom from the keyboard, seconds with the arrows.
+  const before = (await rect(page, '.tl-r')).width;
+  await page.locator('#trLine').press('+');
+  expect((await rect(page, '.tl-r')).width).toBeGreaterThan(before * 1.2);
+  await page.locator('#trLine').press('ArrowRight');
+  expect((await deck(page)).at).toBeCloseTo(13000, -2);
+  expect(errors).toEqual([]);
+});
+
+test('timeline: two fingers zoom, and the finger that stays goes on sliding', async ({ page }) => {
+  const errors = collectErrors(page);
+  await newTranscription(page);
+  await mark(page, 10000, 14000);
+  await seek(page, 12000);
+  const box = await page.locator('#trLine').boundingBox();
+  const mid = box.x + box.width / 2;
+  const y = box.y + 60;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, ...xs) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: xs.map((x, id) => ({ x, y, id })) });
+  const width = async () => (await rect(page, '.tl-r')).width;
+  const before = await width();
+  await page.evaluate(() => addEventListener('pointerdown', (e) => (window.lastFinger = e.pointerId), true));
+  await touch('touchStart', mid - 40);
+  await touch('touchStart', mid - 40, mid + 40);
+  for (const d of [50, 60, 70, 80]) await touch('touchMove', mid - d, mid + d);
+  expect(await width()).toBeGreaterThan(before * 1.7);
+  expect((await deck(page)).at).toBeCloseTo(12000, -1);
+  // The second finger is lifted (the browser's test tool can only lift them all).
+  await page.evaluate(() => {
+    const pointerId = window.lastFinger;
+    document.querySelector('#trLine').dispatchEvent(new PointerEvent('pointerup', { pointerId }));
+  });
+  for (const d of [90, 100, 120]) await touch('touchMove', mid - d);
+  await page.waitForTimeout(100);
+  await touch('touchEnd');
+  const { at, block } = await deck(page);
+  expect(at).toBeGreaterThan(12300);
+  expect(at).toBeLessThan(13500);
+  expect(block.regions).toMatchObject([{ a: 10000, b: 14000 }]);
+  expect(errors).toEqual([]);
+});
+
+test('writing under the recording', async ({ page }) => {
+  const errors = collectErrors(page);
+  await newTranscription(page);
+  await mark(page, 2000, 6000);
+  await page.click('.tr-play');
+  await tool(page, 'Écrire').click();
+  await expect(page.locator('.tr-dock')).toBeVisible();
+  await expect(page.locator('.block.staff.active')).toBeVisible();
+  await expect(page.locator('#palette')).toBeVisible();
+  expect((await deck(page)).playing).toBe(true);
+  // The staff is not under the dock.
+  const dock = await page.locator('.tr-dock').boundingBox();
+  const staff = await page.locator('.block.staff.active').boundingBox();
+  expect(staff.y).toBeGreaterThanOrEqual(dock.y + dock.height);
+  // The staff played: the recording waits.
+  await tapStaff(page, { t: 'append', s: 4 });
+  await page.locator('.block.staff.active [data-play]').first().click();
+  await expect.poll(async () => (await deck(page)).playing).toBe(false);
+  await page.click('.tr-dock [data-a=table]');
+  await expect(page.locator('.tr-table')).toBeVisible();
+  await expect(page.locator('.tr-dock')).toBeHidden();
+  await page.click('[data-a=leave]');
+  await page.click('.tr-dock [data-a=close]');
+  await expect(page.locator('.tr-dock')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('a refused file changes nothing, and says why', async ({ page }) => {
+  await openApp(page);
+  await page.click('#newNote');
+  await page.click('[data-add=transcription]');
+  await page.setInputFiles('#trFile', {
+    name: 'notes.mp3',
+    mimeType: 'audio/mpeg',
+    buffer: Buffer.from('no'),
+  });
+  await expect(page.locator('.tr-msg')).toContainText('ne sait pas lire notes.mp3');
+  expect(await sounds(page)).toEqual([]);
+  await expect(page.locator('.block.trans')).toHaveCount(0);
+  await page.setInputFiles('#trFile', wav(3));
+  await expect(page.locator('.tr-table')).toBeVisible();
+  expect(await sounds(page)).toEqual(['solo.wav']);
+});
+
+test('missing sound: the passages stay, another file has to be confirmed', async ({ page, context }) => {
+  const errors = collectErrors(page);
+  const block = {
+    id: 'tr',
+    type: 'transcription',
+    title: 'Solo',
+    src: { kind: 'audio', file: 'a'.repeat(32), name: 'autre.mp3', size: 1000, dur: 20000 },
+    regions: [{ id: 'r1', a: 1000, b: 3000, name: 'Pont' }],
+  };
+  await seedStorage(context, {
+    'carnet-portees-v1': { n: { id: 'n', title: 'Note', created: 1, updated: 1, blocks: [block] } },
+    'inkline-meta': { firstUse: Date.now() },
+  });
+  await openApp(page);
+  await page.locator('.card').first().click();
+  await page.locator('.tr-row').click();
+  await expect(page.locator('.tr-fail')).toContainText('n’est pas sur ce téléphone');
+  await expect(page.locator('.tr-play')).toBeDisabled();
+  await expect(page.locator('.tl-r')).toHaveCount(1);
+  await page.click('.tr-fail [data-a=file]');
+  await page.setInputFiles('#trFile', wav(20));
+  await expect(page.locator('.tr-fail')).toContainText('pas le même fichier');
+  await page.click('[data-a=useOther]');
+  await expect(page.locator('.tr-play')).toBeEnabled();
+  expect((await deck(page)).block.regions).toHaveLength(1);
+  expect(errors).toEqual([]);
+});
+
+test('settings: the sounds and their room, removed in two taps', async ({ page }) => {
+  await newTranscription(page, wav(5));
+  await page.click('[data-a=leave]');
+  await page.evaluate(async () => (await import('/js/ui/nav.js')).go('options'));
+  await expect(page.locator('#optSounds')).toContainText('solo.wav');
+  await page.click('[data-sound]');
+  expect(await sounds(page)).toHaveLength(1);
+  await page.click('[data-sound]');
+  await expect(page.locator('#optSounds')).toBeHidden();
+  expect(await sounds(page)).toEqual([]);
+});

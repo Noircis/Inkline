@@ -76,6 +76,7 @@ export function blockName(b) {
     return first.length > 40 ? first.slice(0, 39) + '…' : first || t('note.text');
   }
   if (b.type === 'grid') return t('grid.kind');
+  if (b.type === 'transcription') return b.title || t('trans.kind');
   return b.clef === 'rhythm' ? t('staff.rhythm') : t('staff.staff');
 }
 

@@ -32,6 +32,7 @@ import { noteFileJson, getMeta } from './storage.js';
 import { formatOf } from './layout.js';
 import { buildPdf, A4 } from './pdf.js';
 import { partsOf } from './parts.js';
+import { clockText } from './timeline.js';
 
 /** Logical width of the image (px); the final image is twice as wide. */
 const W = 720;
@@ -59,6 +60,7 @@ const SVG_CSS = `
 .glk{fill:none;stroke:${C.ink};stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}.glk.dash{stroke-dasharray:3 3}
 .ttl{fill:${C.ink};font-family:"Bricolage Grotesque",sans-serif;font-weight:700;font-size:30px}
 .txt{fill:${C.ink};font-family:"Instrument Sans",sans-serif;font-size:16px}
+.trt{font-weight:600}
 .cap{fill:${C.muted};font-family:"Instrument Sans",sans-serif;font-size:12px;font-weight:600;letter-spacing:.06em}
 .foot{fill:${C.muted};font-family:"Instrument Sans",sans-serif;font-size:11px}`;
 
@@ -237,6 +239,29 @@ const BLOCK_SVG = {
     return {
       svg: `<text class="cap" x="${PAD}" y="${y + 30}">${esc(caption(b))}</text><g transform="translate(${PAD},${y + 34})">${svg}</g>`,
       height: 30 + L.height - 6,
+    };
+  },
+  // The passages and what was written about them; the recording itself stays on the phone.
+  transcription: (b, y, ctx) => {
+    let h = 30;
+    let svg = '';
+    const line = (text, css = 'txt') => {
+      wrap(ctx, text, CW).forEach((l) => {
+        h += 24;
+        svg += `<text class="${css}" x="${PAD}" y="${y + h}">${esc(l)}</text>`;
+      });
+    };
+    ctx.font = '16px "Instrument Sans", sans-serif';
+    if (b.title) line(b.title, 'txt trt');
+    b.regions.forEach((g, i) => {
+      const time = (ms) => clockText(ms, t('trans.point'));
+      const name = g.name || t('trans.passageN', { n: i + 1 });
+      line(`${t('trans.fromTo', { a: time(g.a), b: time(g.b) })} · ${name}`, 'txt trt');
+      if (g.text) line(g.text);
+    });
+    return {
+      svg: `<text class="cap" x="${PAD}" y="${y + 30}">${esc(t('trans.kind').toUpperCase())}</text>${svg}`,
+      height: h + 12,
     };
   },
   grid: (b, y) => {

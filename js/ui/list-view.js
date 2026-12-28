@@ -89,6 +89,8 @@ export function noteSummary(n) {
   if (p) parts.push(t('list.staves', { n: p }));
   if (r) parts.push(t('list.rhythms', { n: r }));
   if (gr) parts.push(t('list.grids', { n: gr }));
+  const tr = n.blocks.filter((b) => b.type === 'transcription').length;
+  if (tr) parts.push(t('list.transcriptions', { n: tr }));
   return parts.join(' · ');
 }
 

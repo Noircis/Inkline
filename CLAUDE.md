@@ -5,7 +5,7 @@ format, storage, security); this file is the short version plus the rules that a
 
 ## What Inkline is
 
-A music notebook PWA for Android phones: a note is a list of blocks (text, staff, rhythm line, chord chart; a
+A music notebook PWA for Android phones: a note is a list of blocks (text, staff, rhythm line, chord chart, transcription; a
 staff block may hold up to four staves, and chords),
 entered with a finger and playable. **No framework, no build step, no runtime dependencies**: native ES
 modules served as is (`index.html` → `js/main.js`), offline via `sw.js`, data in IndexedDB. `node_modules`
@@ -33,12 +33,12 @@ npm run docs                     # regenerate JSDoc into docs/
 
 Two layers:
 
-- **Pure modules** (`js/*.js` except `audio`, `mic`, `metro-engine`, `storage`, `db`, `export`, `pdf`, `main`): no DOM, no side
+- **Pure modules** (`js/*.js` except `audio`, `player`, `sounds`, `mic`, `metro-engine`, `storage`, `db`, `export`, `pdf`, `main`): no DOM, no side
   effects, tested under Node. All musical/organizational logic lives here — `model` (types/factories),
   `pitch`, `rhythm`, `layout`, `stems`, `render-staff` (SVG as string), `chords`, `grid`, `ireal`, `measure-fit`,
   `transpose`, `folders`, `search`, `folding`, `placements`, `exercise`, `chord-keys`, `i18n`, `sanitize`,
-  `metronome`, `metro-clock`, `practice`, `noteheads`, `play-order`, `parts`, `score`, `random-grid`, `scales`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`.
-- **Interface / browser glue**: `js/ui/**`, `audio` (Web Audio synth), `mic` (microphone, 2.32), `storage` + `db` (IndexedDB with
+  `metronome`, `metro-clock`, `practice`, `noteheads`, `play-order`, `parts`, `score`, `random-grid`, `scales`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`.
+- **Interface / browser glue**: `js/ui/**`, `audio` (Web Audio synth), `player` + `sounds` (sound files of transcriptions, 2.48), `mic` (microphone, 2.32), `storage` + `db` (IndexedDB with
   localStorage fallback), `export` + `pdf`, `main`.
 
 Key patterns:
@@ -73,6 +73,9 @@ Main files by size/importance: `render-staff.js`, `layout.js`, `score.js`, `stor
   / `sanitize.js`.
 - Notes may carry `folder`, `pinned`, `cats`; shared `.inkline` files strip those. Backups are
   `{ app, version: 3, exported, notes, folders, programs, sessions }` (v1 and v2 still importable).
+- Transcriptions (2.48): block `{ type: 'transcription', src, title, rate, regions: [{ id, a, b, name, text }], loopId }`, times in
+  ms. The sound is in the IndexedDB store `audio`, never in a backup or a shared note. Playback state lives in
+  `js/ui/transcription/deck.js`; look the block up by id at every use (undo replaces it).
 - Practice notebook (2.16): programs and sessions live in their own IndexedDB stores, validated by
   `practice.js`. Screens in `js/ui/practice/`. A screen can register a `leave` hook with `registerScreen`.
 

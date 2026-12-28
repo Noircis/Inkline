@@ -31,6 +31,12 @@ import { openArrangeSheet } from './folder-sheet.js';
 import { sheetInfoHtml, openSheetInfo } from './sheet-info.js';
 import { zoomChipHtml, zoomBarHtml, bindZoomChip } from './zoom.js';
 import { openAddTo } from './practice/add-to.js';
+import { newTranscription } from '../transcription.js';
+import { chooseSource } from './transcription/shared.js';
+import { openTable } from './transcription/open.js';
+
+/** CSS class of each type of block. */
+const BLOCK_CLASS = { text: 'text', staff: 'staff', grid: 'gridblk', transcription: 'trans' };
 
 /**
  * Filing button of a note (2.8.6): "● Saxophone › Technique, Son".
@@ -72,7 +78,7 @@ function renderNote(opts = {}) {
   <div class="note-meta">${sheet ? sheetInfoHtml(n) : folderButtonHtml(n)}${zoomChipHtml()}</div>
   ${zoomBarHtml()}
   <div class="blocks" id="blocks"></div>
-  <div class="addbar"><button class="btn" data-add="text" type="button">${esc(t('note.addText'))}</button><button class="btn" data-add="staff" type="button">${esc(t('note.addStaff'))}</button><button class="btn" data-add="rhythm" type="button">${esc(t('note.addRhythm'))}</button><button class="btn" data-add="grid" type="button">${esc(t('note.addGrid'))}</button></div>
+  <div class="addbar"><button class="btn" data-add="text" type="button">${esc(t('note.addText'))}</button><button class="btn" data-add="staff" type="button">${esc(t('note.addStaff'))}</button><button class="btn" data-add="rhythm" type="button">${esc(t('note.addRhythm'))}</button><button class="btn" data-add="grid" type="button">${esc(t('note.addGrid'))}</button><button class="btn" data-add="transcription" type="button">${esc(t('note.addTranscription'))}</button></div>
   <div class="notefoot"><button class="btn ghost danger" id="delNote" type="button">${esc(sheet ? t('sheets.delete') : t('note.delete'))}</button></div>`;
 
   bindTitle(n);
@@ -90,7 +96,8 @@ function renderNote(opts = {}) {
       backToList();
     });
   app.querySelectorAll('[data-add]').forEach((btn) => {
-    btn.onclick = () => addBlock(n, btn.dataset.add);
+    const kind = btn.dataset.add;
+    btn.onclick = () => (kind === 'transcription' ? addTranscription(n) : addBlock(n, kind));
   });
 
   const bl = app.querySelector('#blocks');
@@ -251,11 +258,9 @@ function bindShare(n) {
  * @param {'text'|'staff'|'rhythm'|'grid'} kind
  */
 function addBlock(n, kind) {
-  pushSnapshot(n);
   const b =
     kind === 'grid' ? newGridBlock() : kind === 'text' ? newTextBlock() : newStaffBlock(kind === 'rhythm');
-  n.blocks.push(b);
-  touch(n);
+  append(n, b);
   state.activeId = b.id;
   state.sel = kind === 'grid' ? 0 : null; // a chart opens on its first measure
   renderScreen({ keepScroll: true });
@@ -269,6 +274,27 @@ function addBlock(n, kind) {
   }
 }
 
+/** Puts a block at the end of the note. */
+function append(n, b) {
+  pushSnapshot(n);
+  n.blocks.push(b);
+  touch(n);
+}
+
+/**
+ * Adds a transcription (2.48): the recording is chosen first, then its editing table opens. Nothing is
+ * added if the file is refused or the sheet closed.
+ * @param {module:model~Note} n
+ */
+function addTranscription(n) {
+  setActive(null);
+  chooseSource(t('trans.new'), (src) => {
+    const b = newTranscription(src);
+    append(n, b);
+    openTable(n.id, b.id);
+  });
+}
+
 /**
  * Creates a block's DOM element and wires its tools.
  * @param {module:model~Note} n
@@ -278,7 +304,7 @@ function addBlock(n, kind) {
  */
 function blockEl(n, b, bi) {
   const el = document.createElement('div');
-  el.className = 'block ' + (b.type === 'text' ? 'text' : b.type === 'grid' ? 'gridblk' : 'staff');
+  el.className = 'block ' + BLOCK_CLASS[b.type];
   el.dataset.block = b.id;
   if (b.type === 'text') {
     el.innerHTML =

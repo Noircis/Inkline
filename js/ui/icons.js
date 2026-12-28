@@ -86,6 +86,31 @@ export const PLAY =
 export const STOP =
   '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 6h12v12H6z"/></svg>';
 
+/** Pause: two bars. */
+export const PAUSE =
+  '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg>';
+
+/** Two seconds back. */
+export const BACK = outline('M11 6l-6 6 6 6M19 6l-6 6 6 6');
+
+/** Start and end of a passage. */
+export const MARK_IN = outline('M6 4v16M20 12H10M14 8l-4 4 4 4');
+export const MARK_OUT = outline('M18 4v16M4 12h10M10 8l4 4-4 4');
+
+/** Speech bubble: a comment. */
+export const COMMENT = outline('M4 5h16v11H11l-4 4v-4H4z');
+
+/** Bin: delete. */
+export const TRASH = outline('M5 7h14M10 4h4M7 7l1 13h8l1-13');
+
+/** List of passages. */
+export const LIST = outline('M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01');
+
+/** Two notes: a recording. */
+export const SOUND = outline(
+  'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
+);
+
 /** Loop: play again and again. */
 export const LOOP = outline(
   'M17 2.5 20.5 6 17 9.5M3.5 11.5V9a3 3 0 0 1 3-3h14M7 21.5 3.5 18 7 14.5M20.5 12.5V15a3 3 0 0 1-3 3h-14',
