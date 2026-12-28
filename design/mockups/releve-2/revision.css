@@ -1,0 +1,188 @@
+/* Revised editing table. Tokens of css/base.css only; the rest comes from ../releve/releve.css. */
+.tr2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 8px 12px;
+  flex: none;
+}
+.tr2 .time {
+  flex: 0 0 72px;
+}
+.speed {
+  display: flex;
+  align-items: stretch;
+  height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--r);
+  background: var(--surface);
+}
+.speed button {
+  min-width: 44px;
+  font-size: var(--g-m);
+}
+.speed .v {
+  min-width: 56px;
+  font-size: var(--t-m);
+  line-height: 1.1;
+  border-inline: 1px solid var(--rule);
+}
+.speed small {
+  display: block;
+  color: var(--muted);
+  font-size: var(--t-xs);
+}
+.room {
+  flex: 1;
+  min-height: 0;
+  padding: 12px;
+}
+.pc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 8px 12px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-l);
+  background: var(--surface);
+}
+.pc.plain {
+  border-color: transparent;
+  background: none;
+  gap: 4px;
+}
+.pc b {
+  font: 700 var(--t-l) var(--f-display);
+}
+.ph {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.down {
+  border-radius: var(--r);
+  background: var(--fill);
+}
+.cmt {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  text-align: left;
+}
+.cmt svg {
+  flex: none;
+}
+.menu {
+  position: absolute;
+  top: 56px;
+  right: 12px;
+  z-index: 2;
+  width: 250px;
+  padding: 4px 0;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.menu button {
+  width: 100%;
+  min-height: 52px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.menu .bad {
+  border-top: 1px solid var(--rule);
+  color: var(--danger);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+  padding: 8px 8px 16px;
+  border-top: 1px solid var(--rule);
+  background: var(--surface);
+}
+.bar .side {
+  width: 80px;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: var(--t-xs);
+}
+.bar .side:disabled {
+  opacity: 0.4;
+}
+.bar .mark {
+  flex: 1;
+  min-height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--bg);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.bar .mark.on {
+  background: var(--accent);
+}
+.bar .mark small {
+  display: block;
+  font-weight: 400;
+}
+.snack {
+  position: absolute;
+  inset: auto 12px 96px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 4px 0 16px;
+  border-radius: var(--r);
+  background: var(--ink);
+  color: var(--bg);
+  box-shadow: var(--shadow);
+}
+.snack button {
+  min-height: 44px;
+  padding: 0 14px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+.veil,
+.sheet {
+  z-index: 3;
+}
+.slide {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  color: var(--muted);
+}
+.slide i {
+  flex: 1;
+  height: 4px;
+  border-radius: var(--r-s);
+  background: var(--line);
+}
+.slide u {
+  display: block;
+  width: 24px;
+  height: 24px;
+  margin: -10px 0 0 24%;
+  border-radius: var(--r-full);
+  background: var(--accent);
+}

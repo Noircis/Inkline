@@ -350,6 +350,7 @@ Chacune attend ton « go ».
 2. **Fait** : page d'essai sur téléphone, https://noircis.github.io/Inkline/design/essai-releve.html.
 3. **Fait** : maquettes, interface A (montage) choisie.
 4. **Fait, 2.48.0** : lot 1, fichier audio, stockage, bloc, table de montage, écriture sous le lecteur. Aucun site extérieur. Ses axiomes sont dans `AXIOMS.md` (A29 à A34).
+   Essayé sur téléphone : mp3 concluant. **Révision proposée** de la table (forme d'onde, un seul bouton pour marquer, suppression à l'écart, vitesse en une ligne) : `design/mockups/releve-2/`. Attend un « go ».
 5. **Code, lot 2** : accord, lecteur YouTube, lien collé. A18 et README corrigés.
 6. **Code, lot 3** : recherche avec la clé.
 7. **Plus tard** : partager depuis l'appli YouTube vers Inkline, vitesse qui monte à chaque tour, relevé dans un programme de travail, sauvegarde avec les sons.
