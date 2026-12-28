@@ -338,7 +338,7 @@ Plus aucun choix n'est ouvert pour l'instant.
 Chacune attend ton « go ».
 
 1. **Fait** : logique pure et ses axiomes (données, liens, régions, vitesse, boucle, ménage des fichiers).
-2. **Essai sur ton téléphone** : une petite page de test, `design/essai-releve.html`, prête mais pas encore publiée, hors de l'appli, pour écouter les boucles YouTube et mp3, surtout à 50 %. Elle décide si Inkline doit calculer le ralenti lui-même.
+2. **Essai sur ton téléphone** : une petite page de test, `design/essai-releve.html`, publiée sur https://noircis.github.io/Inkline/design/essai-releve.html, hors de l’appli, pour écouter les boucles YouTube et mp3, surtout à 50 %. Elle décide si Inkline doit calculer le ralenti lui-même.
 3. **Maquettes** en images, poussées sur GitHub : feuille Relevé, recherche, bloc, lecteur ouvert, région, erreurs. En clair et en sombre.
 4. **Code, lot 1** : fichier audio, stockage, bloc et régions. Aucun site extérieur.
 5. **Code, lot 2** : accord, lecteur YouTube, lien collé. A18 et README corrigés.
