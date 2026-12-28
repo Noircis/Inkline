@@ -34,7 +34,7 @@ test('staff size: Settings, larger staves, input still works', async ({ page }) 
   await page.reload();
   await page.click('#optBtn');
   await expect(page.locator('#optZoom')).toHaveValue('6');
-  await page.click('#back');
+  await page.click('#notesBtn');
 
   // A new staff: laid out 1.4 times narrower, drawn at full width.
   await newNoteWith(page, 'staff');
@@ -80,7 +80,7 @@ test('spacing and measures per line: Settings, then a staff of 4 measures', asyn
   await expect(page.locator('[data-per-line="0"]')).toHaveAttribute('aria-checked', 'true');
   await page.click('[data-spacing="tighter"]');
   await expect(page.locator('[data-spacing="tighter"]')).toHaveAttribute('aria-checked', 'true');
-  await page.click('#back');
+  await page.click('#notesBtn');
   await page.locator('.card').first().click();
   await page.locator('.staff-wrap svg').waitFor();
   const tight = await lineCounts(page);
@@ -90,7 +90,7 @@ test('spacing and measures per line: Settings, then a staff of 4 measures', asyn
   await page.click('#optBtn');
   await page.click('[data-per-line="2"]');
   await expect(page.locator('[data-per-line="2"]')).toHaveAttribute('aria-checked', 'true');
-  await page.click('#back');
+  await page.click('#notesBtn');
   await page.locator('.card').first().click();
   await page.locator('.staff-wrap svg').waitFor();
   expect(await lineCounts(page)).toEqual([2, 2]);

@@ -18,8 +18,7 @@
  * main
  *  ├─ lang-init ───── i18n ── locales/en, locales/fr   (imported first)
  *  ├─ ui/home ─────┬─ ui/list-view       (list displays)
- *  │               ├─ ui/folder-sheet    (folder editor)
- *  │               └─ ui/options         (backup reminder)
+ *  │               └─ ui/folder-sheet    (folder editor)
  *  ├─ ui/note ─────── export ── pdf
  *  ├─ ui/options ──── ireal
  *  ├─ ui/training, ui/exercises ── ui/drill-kit, exercise ── placements
@@ -30,6 +29,7 @@
  *  ├─ ui/nav         screen registry, navigation, back button
  *  ├─ ui/blocks      musical block registry, active block, undo
  *  ├─ ui/common      version, small interface helpers
+ *  ├─ ui/tabs        navigation bar of the main screens
  *  ├─ ui/state       interface state
  *  ├─ storage ─────── sanitize ── folders
  *  ├─ search, folders

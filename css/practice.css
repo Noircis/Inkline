@@ -209,7 +209,7 @@
 .ptoast {
   position: fixed;
   left: 50%;
-  bottom: calc(16px + var(--metro-h, 0px) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(16px + var(--metro-h, 0px) + var(--tabs-h) + env(safe-area-inset-bottom, 0px));
   z-index: 65; /* over the metronome */
   display: flex;
   align-items: center;

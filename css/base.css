@@ -19,6 +19,7 @@
  *   staff-modes  staff input modes, key signature (2.5)
  *   chord-keys   chord keyboard (2.8.5)
  *   metronome    metronome sheet, mini-bar and flash (2.11)
+ *   tabs         navigation bar of the main screens (2.47)
  *
  * No color, text size, corner or shadow is hard-coded outside the tokens (base.css); a unit test
  * (axiom A28) checks it. The accent color only shows what is chosen or playing: the main
@@ -65,6 +66,7 @@ img {
   --f-music: 'Noto Music', 'Noto Sans Symbols 2', 'Segoe UI Symbol', serif;
   --pal-h: 0px;
   --metro-h: 0px;
+  --tabs-h: 0px;
   /* Folder colors (2.0): only the key is stored, the hue follows the theme. */
   --fc-red: #d23c3c;
   --fc-orange: #e07316;
@@ -206,7 +208,7 @@ select {
   margin: 0 auto;
   padding-left: max(16px, env(safe-area-inset-left, 0px));
   padding-right: max(16px, env(safe-area-inset-right, 0px));
-  padding-block: 0 calc(32px + var(--pal-h) + var(--metro-h));
+  padding-block: 0 calc(32px + var(--pal-h) + var(--metro-h) + var(--tabs-h));
 }
 .top {
   position: sticky;
@@ -222,14 +224,6 @@ select {
 .top .grow {
   flex: 1;
   min-width: 0;
-}
-.brand {
-  font-family: var(--f-display);
-  font-weight: 700;
-  font-size: var(--t-l);
-  letter-spacing: -0.01em;
-  line-height: 1.1;
-  margin: 0;
 }
 .status {
   font-size: var(--t-xs);

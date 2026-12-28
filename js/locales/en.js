@@ -782,6 +782,10 @@ export default {
     gapModes: { bars: 'Whole bars', grow: 'Growing', off: 'Off', random: 'Random' },
     rampEnds: { loop: 'Start again', stay: 'Stay at the target', stop: 'Stop' },
   },
+  nav: {
+    label: 'Screens',
+    notes: 'Notes',
+  },
   note: {
     addGrid: '+ Chart',
     addRhythm: '+ Rhythm',

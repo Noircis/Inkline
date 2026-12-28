@@ -788,6 +788,10 @@ export default {
     gapModes: { bars: 'Mesures', grow: 'Progressif', off: 'Aucun', random: 'Hasard' },
     rampEnds: { loop: 'Recommencer', stay: 'Rester au tempo final', stop: 'S’arrêter' },
   },
+  nav: {
+    label: 'Écrans',
+    notes: 'Notes',
+  },
   note: {
     addGrid: '+ Grille',
     addRhythm: '+ Rythme',

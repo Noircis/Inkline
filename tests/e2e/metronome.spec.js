@@ -86,7 +86,7 @@ test('from a note: bars, tempo, start, mini-bar, back closes the sheet', async (
 
   // The mini-bar follows the navigation, and stops the metronome.
   await page.click('#back');
-  await expect(page.locator('.brand')).toBeVisible();
+  await expect(page.locator('#newNote')).toBeVisible();
   await expect(mini(page)).toBeVisible();
   await mini(page).locator('[data-m="plus"]').click();
   await expect(mini(page).locator('.mm-tempo')).toHaveText('♩ 126');

@@ -27,7 +27,7 @@
  *   - revalidation with cache: 'no-cache' (the server confirms or resends).
  */
 
-const CACHE = 'inkline-2.46.0';
+const CACHE = 'inkline-2.47.0';
 
 /** Files preloaded on install: everything needed to start offline. */
 const CORE = [
@@ -51,6 +51,7 @@ const CORE = [
   './css/metronome.css',
   './css/practice.css',
   './css/ear.css',
+  './css/tabs.css',
   './css/wide.css',
   './css/fonts.css',
   './fonts/bricolage-grotesque-latin-600-normal.woff2',
@@ -187,6 +188,7 @@ const CORE = [
   './js/ui/update.js',
   './js/ui/keys.js',
   './js/ui/side.js',
+  './js/ui/tabs.js',
   './js/ui/ear-bass-kit.js',
   './js/ui/ear-bass-quiz.js',
   './js/ui/ear-bass-sing.js',

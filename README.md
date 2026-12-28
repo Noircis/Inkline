@@ -126,6 +126,7 @@ js/
     common.js         version, small shared interface helpers
     icons.js          SVG pictograms
     home.js           home: search, folder bar, categories, sort, list
+    tabs.js           navigation bar and header of the main screens, backup reminder
     note.js           note screen: title, filing, pin, blocks, sharing
     folder-sheet.js   folder editor, categories panel, File note panel
     fold.js           collapsed long blocks: button, fade, tap

@@ -4,11 +4,12 @@
  * **Home**: search, folder bar, sort and note list.
  *
  * ```
- * ┌ Inkline ─────────────── ⚙  + Note ┐
+ * ┌ Inkline ────────────────── + Note ┐
  * │ 🔍 Search…                         │
  * │ [All 12] [● Jazz 5] [● Lessons 4] [Unfiled 3] [+] │  ← scrolls horizontally
  * │ Jazz · 5 notes       Edit  [Sort ▾]│
  * │ ┌ card ┐ ┌ card ┐ …                │
+ * │ Notes Sheets Practice Metro. Settings│  ← ui/tabs.js
  * ```
  *
  * ## Rules
@@ -47,12 +48,11 @@ import { notebookNotes } from '../sheets.js';
 import { getMeta, setMeta } from '../storage.js';
 import { staffSvg } from '../render-staff.js';
 import * as audio from '../audio.js';
-import { registerScreen, openNote, go } from './nav.js';
+import { registerScreen, openNote } from './nav.js';
 import { hideAllPalettes } from './blocks.js';
-import { backupDue } from './options.js';
 import { renderNoteList } from './list-view.js';
-import { GEAR, LOUPE, PRACTICE, SHEETS } from './icons.js';
-import { metroButton } from './common.js';
+import { LOUPE } from './icons.js';
+import { mainHeader } from './tabs.js';
 import { openFolderSheet, openCategoriesSheet } from './folder-sheet.js';
 
 /**
@@ -166,12 +166,8 @@ function renderHome() {
   state.activeId = null;
   state.sel = null;
   hideAllPalettes();
-  const due = backupDue();
-  app.innerHTML = `<header class="top"><div class="grow"><h1 class="brand">Inkline</h1></div>${metroButton()}<button class="btn icon-btn" id="sheetsBtn" type="button" aria-label="${esc(t('sheets.title'))}">${SHEETS}</button><button class="btn icon-btn" id="trainBtn" type="button" aria-label="${esc(t('home.training'))}">${PRACTICE}</button><button class="btn icon-btn" id="optBtn" type="button" aria-label="${esc(due ? t('home.optionsBackup') : t('home.options'))}">${GEAR}${due ? '<span class="dot" aria-hidden="true"></span>' : ''}</button><button class="btn primary" id="newNote" type="button">${esc(t('home.newNoteBtn'))}</button></header>
+  app.innerHTML = `${mainHeader('list', 'Inkline', `<button class="btn primary" id="newNote" type="button">${esc(t('home.newNoteBtn'))}</button>`)}
   <div id="homeBody"></div>`;
-  app.querySelector('#optBtn').onclick = () => go('options');
-  app.querySelector('#trainBtn').onclick = () => go('training');
-  app.querySelector('#sheetsBtn').onclick = () => go('sheets');
   app.querySelector('#newNote').onclick = newNote;
   const body = app.querySelector('#homeBody');
 

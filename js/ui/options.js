@@ -17,9 +17,9 @@
  * ## Backup reminder
  *
  * Notes live only on the phone. After
- * {@link module:ui/options~BACKUP_REMINDER_DAYS|BACKUP_REMINDER_DAYS} days
+ * {@link module:ui/tabs~BACKUP_REMINDER_DAYS|BACKUP_REMINDER_DAYS} days
  * without an export, a dot appears on the gear
- * ({@link module:ui/options.backupDue|backupDue}): a visible reminder, but
+ * ({@link module:ui/tabs.backupDue|backupDue}): a visible reminder, but
  * never a blocking one.
  */
 
@@ -43,8 +43,9 @@ import { sortedFolders, countByFolder } from '../folders.js';
 import { notebookNotes } from '../sheets.js';
 import { download } from '../export.js';
 import { LIST_VIEWS } from './list-view.js';
-import { APP_VERSION, readFile, metroButton } from './common.js';
-import { registerScreen, renderScreen, openNote, backToList } from './nav.js';
+import { APP_VERSION, readFile } from './common.js';
+import { registerScreen, renderScreen, openNote } from './nav.js';
+import { mainHeader, backupDue, clearBackupDot } from './tabs.js';
 import { openFolderSheet } from './folder-sheet.js';
 import { FOLD_MIN_LINES, FOLD_PREVIEW_LINES } from './fold.js';
 import { staffWidth, staffFormat } from './staff-size.js';
@@ -53,27 +54,10 @@ import { SPACINGS, PER_LINE } from '../layout.js';
 import { staffSvg } from '../render-staff.js';
 import { exampleNote } from '../model.js';
 
-/** Number of days without a backup before showing the reminder. */
-const BACKUP_REMINDER_DAYS = 30;
-
 const DAY = 24 * 3600 * 1000;
 
 /** Address of the changelog on GitHub. */
 const CHANGELOG_URL = 'https://github.com/Noircis/Inkline/blob/main/CHANGELOG.md';
-
-/**
- * Should a backup be suggested? Yes if there are notes and the last backup
- * (or, failing that, the first use) is more than {@link BACKUP_REMINDER_DAYS}
- * days old.
- * @param {number} [now=Date.now()]
- * @returns {boolean}
- */
-export function backupDue(now = Date.now()) {
-  if (!Object.keys(state.notes).length) return false;
-  const meta = getMeta();
-  const ref = meta.lastExport || meta.firstUse || now;
-  return now - ref > BACKUP_REMINDER_DAYS * DAY;
-}
 
 /**
  * Readable wording of the last backup date.
@@ -365,6 +349,7 @@ function bindNotebook() {
     setMeta({ lastExport: Date.now() });
     const last = app.querySelector('#optLast');
     last.textContent = lastExportLabel(Date.now());
+    clearBackupDot();
     last.classList.remove('due');
     app.querySelector('#optMsg').textContent = t('note.downloaded');
   };
@@ -391,7 +376,7 @@ function bindIReal() {
  */
 function renderOptions() {
   const meta = getMeta();
-  app.innerHTML = `<header class="top"><button class="btn ghost" id="back" type="button">&#8249; ${esc(t('note.back'))}</button><div class="grow"></div><h1 class="top-title">${esc(t('home.options'))}</h1>${metroButton()}</header>
+  app.innerHTML = `${mainHeader('options', t('home.options'))}
   ${languageHtml(meta)}
   ${displayHtml(meta)}
   <section class="opt">
@@ -402,7 +387,6 @@ function renderOptions() {
   ${notebookHtml(meta)}
   ${irealHtml()}
   ${aboutHtml()}`;
-  app.querySelector('#back').onclick = backToList;
   bindLanguage();
   bindDisplay();
   bindFolders();

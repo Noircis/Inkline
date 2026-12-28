@@ -12,9 +12,9 @@ import { t } from '../../i18n.js';
 import { esc } from '../../util.js';
 import { state, app } from '../state.js';
 import * as audio from '../../audio.js';
-import { registerScreen, goChild, backToList } from '../nav.js';
+import { registerScreen, goChild } from '../nav.js';
 import { hideAllPalettes } from '../blocks.js';
-import { header } from '../drill-kit.js';
+import { mainHeader } from '../tabs.js';
 import { sortedPrograms, lastPlayed, newProgram } from '../../practice.js';
 import { saveProgram, relDay, startSession } from './shared.js';
 
@@ -55,7 +55,7 @@ function renderHub() {
   audio.stop();
   hideAllPalettes();
   const sessions = Object.keys(state.sessions).length;
-  app.innerHTML = `${header(t('note.back'), t('home.training'))}
+  app.innerHTML = `${mainHeader('training', t('home.training'))}
   ${programsHtml()}
   <section class="opt">
     <h2 class="eyebrow">${esc(t('practice.exercises'))}</h2>
@@ -81,7 +81,6 @@ function renderHub() {
       <button class="opt-row" type="button" id="goHistory"><span>${esc(t('practice.history'))}${sessions ? `<small>${esc(t('practice.sessionsN', { n: sessions }))}</small>` : ''}</span><span class="opt-chev" aria-hidden="true">&#8250;</span></button>
     </div>
   </section>`;
-  app.querySelector('#back').addEventListener('click', backToList);
   app.querySelector('#goPlacements').addEventListener('click', () => goChild('rhythm'));
   app.querySelector('#goExercises').addEventListener('click', () => goChild('gen'));
   app.querySelector('#goRgrid').addEventListener('click', () => goChild('rgrid'));

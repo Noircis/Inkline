@@ -4,6 +4,18 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.47.0] - 2026-12-28
+
+### Added
+
+- **Navigation bar**: Notes, Sheets, Practice, Metronome and Settings, each one with its name. On a phone it is at the bottom of the screen, under the thumb; from 900 px wide it is in the header. It stays on the four main screens, shows where you are, and goes away in a note or an exercise. The metronome mini-bar sits just above it, and the bar leaves its place to the results when the keyboard is open.
+
+### Changed
+
+- **New pictograms**: a target for Practice, a metronome with its arm and weight, two sheets of music for Sheets, an outlined gear for Settings.
+- The row of unnamed buttons at the top of home is gone. "‹ Notes" in Sheets, Practice and Settings is replaced by the Notes tab; Android's back button still goes back to the notes.
+- The backup reminder (the dot on Settings) shows on the four main screens, and goes away as soon as the backup is made.
+
 ## [2.46.0] - 2026-12-27
 
 ### Added

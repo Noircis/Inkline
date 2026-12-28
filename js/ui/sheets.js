@@ -36,8 +36,8 @@ import {
 import { parseXml, child } from '../xml.js';
 import { readZip, mxlScore } from '../zip.js';
 import { looksLikeAbc } from '../abc.js';
-import { registerScreen, goChild, backToList } from './nav.js';
-import { metroButton } from './common.js';
+import { registerScreen, goChild } from './nav.js';
+import { mainHeader } from './tabs.js';
 import { openSheet } from './practice/shared.js';
 import { LOUPE } from './icons.js';
 
@@ -122,7 +122,7 @@ function listHtml() {
  */
 function renderSheets() {
   const all = sheetsOf(state.notes);
-  app.innerHTML = `<header class="top"><button class="btn ghost" id="back" type="button">&#8249; ${esc(t('note.back'))}</button><div class="grow"></div><h1 class="top-title">${esc(t('sheets.title'))}</h1>${metroButton()}<button class="btn primary" id="shImport" type="button">${esc(t('sheets.import'))}</button></header>
+  app.innerHTML = `${mainHeader('sheets', t('sheets.title'), `<button class="btn primary" id="shImport" type="button">${esc(t('sheets.import'))}</button>`)}
   ${notice ? `<div class="status sh-notice" role="status">${esc(notice)}</div>` : ''}
   ${
     all.length
@@ -130,7 +130,6 @@ function renderSheets() {
       : `<div class="sh-empty"><p>${esc(t('sheets.empty'))}</p><p class="muted">${esc(t('sheets.emptyHint'))}</p></div>`
   }`;
   notice = '';
-  app.querySelector('#back').onclick = backToList;
   app.querySelector('#shImport').onclick = openImport;
   const q = /** @type {?HTMLInputElement} */ (app.querySelector('#shQ'));
   if (q) {

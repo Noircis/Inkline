@@ -71,7 +71,7 @@ test('import a tunebook: a book of sheets, kept out of the notebook', async ({ p
   await page.waitForTimeout(300);
   const { notes } = await storedNotes(page);
   expect(notes.filter((n) => n.sheet).length).toBe(2);
-  await page.click('#back');
+  await page.click('#notesBtn');
   await expect(page.locator('#newNote')).toBeVisible();
   await expect(page.getByText('Blue Monk')).toHaveCount(0);
   expect(errors).toEqual([]);
@@ -195,7 +195,7 @@ test('public-domain book: added on the first visit, once; missing tunes can be a
   await page.click('#delNote');
   await expect(page.locator('.sh-book summary')).toHaveText('Domaine public · 40');
   // A second visit adds nothing.
-  await page.click('#back');
+  await page.click('#notesBtn');
   await openLibrary(page);
   await expect(page.locator('.sh-notice')).toHaveCount(0);
   await expect(page.locator('.sh-row')).toHaveCount(40);

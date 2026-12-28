@@ -11,30 +11,44 @@
 export const PIN_ICON =
   '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M15.5 2.5 21.5 8.5 19.4 9.3 15.9 12.8 16.3 17.6 14.6 19.3 10.4 15.1 4.6 20.9 3.1 20.9 3.1 19.4 8.9 13.6 4.7 9.4 6.4 7.7 11.2 8.1 14.7 4.6Z"/></svg>';
 
-/** Gear icon (SVG: the ⚙ character would show as a colored emoji on Android). */
-export const GEAR =
-  '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M19.84 10.41 L22.42 10.74 L22.42 13.26 L19.84 13.59 L18.67 16.42 L20.26 18.48 L18.48 20.26 L16.42 18.67 L13.59 19.84 L13.26 22.42 L10.74 22.42 L10.41 19.84 L7.58 18.67 L5.52 20.26 L3.74 18.48 L5.33 16.42 L4.16 13.59 L1.58 13.26 L1.58 10.74 L4.16 10.41 L5.33 7.58 L3.74 5.52 L5.52 3.74 L7.58 5.33 L10.41 4.16 L10.74 1.58 L13.26 1.58 L13.59 4.16 L16.42 5.33 L18.48 3.74 L20.26 5.52 L18.67 7.58 Z M15.4 12 A3.4 3.4 0 1 0 8.6 12 A3.4 3.4 0 1 0 15.4 12 Z"/></svg>';
+/**
+ * A pictogram of the navigation: 22 px, outlined, 24-unit drawing. One line width for the whole set.
+ * @param {string} d Path data.
+ * @param {string} [filled=''] Filled shapes added to the outline.
+ * @returns {string}
+ */
+const navIcon = (d, filled = '') =>
+  `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" d="${d}"/>${filled}</svg>`;
+
+/** Gear: options. Drawn here, the ⚙ character would show as a colored emoji on Android. */
+export const GEAR = navIcon(
+  'M19.84 10.41 22 10.74V13.26L19.84 13.59 18.67 16.42 20.26 18.48 18.48 20.26 16.42 18.67 13.59 19.84 13.26 22H10.74L10.41 19.84 7.58 18.67 5.52 20.26 3.74 18.48 5.33 16.42 4.16 13.59 2 13.26V10.74L4.16 10.41 5.33 7.58 3.74 5.52 5.52 3.74 7.58 5.33 10.41 4.16 10.74 2H13.26L13.59 4.16 16.42 5.33 18.48 3.74 20.26 5.52 18.67 7.58ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0z',
+);
 
 /** Magnifier of the search field. */
 export const LOUPE =
   '<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 1 0 0-13zM15.4 15.4 20 20"/></svg>';
 
-/** Metronome (metronome button, 2.10; was the Practice button before). */
-export const METRONOME =
-  '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" d="M9.2 3h5.6l4.2 18H5L9.2 3zM6.6 15h10.8M12 15l5.5-9.5"/></svg>';
+/** Notes: a pencil. */
+export const NOTES = navIcon(
+  'M4 20l1-4.4L16.2 4.4a2 2 0 0 1 2.9 0l.6.6a2 2 0 0 1 0 2.9L8.4 19 4 20zM14 6.6l3.5 3.5',
+);
 
-/**
- * Practice (2.10): a loop arrow around a quarter note, practice is
- * repetition. Replaces the metronome on the Practice button.
- */
-export const PRACTICE =
-  '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" d="M20.5 12a8.5 8.5 0 1 1-2.5-6M14.6 6H18V2.6M12.6 14V8.2"/><ellipse fill="currentColor" cx="10.6" cy="14.2" rx="2.1" ry="1.6" transform="rotate(-20 10.6 14.2)"/></svg>';
+/** Metronome: the case, its foot, and the arm swung to the right with its weight. */
+export const METRONOME = navIcon(
+  'M8.9 2.8h4.2c.6 0 1.1.4 1.2 1l3.2 16c.2.8-.4 1.5-1.2 1.5H5.7c-.8 0-1.4-.7-1.2-1.5l3.2-16c.1-.6.6-1 1.2-1zM5.5 15.6c2.3 0 3-2 5.5-2s3.2 2 5.5 2M13 13.8 18.4 5.6M18.6 2.3l2.8 1.8-1.9 2.4-2.2-1.4z',
+);
 
-/**
- * Sheets library (2.37): a page with staff lines and a note, the score you read from.
- */
-export const SHEETS =
-  '<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" stroke-linecap="round" d="M6 2.8h9l4 4V21.2H6zM15 2.8v4h4M8.6 11h7.8M8.6 14h7.8M14.4 17.2V9.6"/><ellipse fill="currentColor" cx="12.6" cy="17.3" rx="2" ry="1.5" transform="rotate(-20 12.6 17.3)"/></svg>';
+/** Practice: a target and its arrow (2.10 to 2.46: a loop arrow around a note). */
+export const PRACTICE = navIcon(
+  'M14.6 5a9 9 0 1 0 4.4 4.4M13.1 8.7a5 5 0 1 0 2.2 2.2M10.8 13.2 17 7M17 7V4.3l3-3 .6 2.1 2.1.6-3 3z',
+);
+
+/** Sheets library (2.37): two sheets of music, the front one with a curled corner and a note. */
+export const SHEETS = navIcon(
+  'M4.8 5.4h10.4a2 2 0 0 1 2 2v12.4a2 2 0 0 1-2 2H8.2a5.4 5.4 0 0 1-5.4-5.4V7.4a2 2 0 0 1 2-2zM2.9 16.8h2.2a1.7 1.7 0 0 1 1.7 1.7v3M6.6 2.2h12.2a2.4 2.4 0 0 1 2.4 2.4v13.6M11.7 14.8v-6l2.7-.7',
+  '<ellipse fill="currentColor" cx="9.7" cy="15.3" rx="2.2" ry="1.7" transform="rotate(-20 9.7 15.3)"/>',
+);
 
 /**
  * A pictogram next to a word in a button (2.41): 18 px, outlined, 24-unit drawing.

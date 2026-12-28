@@ -24,7 +24,7 @@ test('A5: the interface lists the notes through notebookNotes()', () => {
   const allowed = [
     'js/ui/folder-sheet.js', // notes of a folder: a sheet is never filed (tested in data.test.js)
     'js/main.js', // repairs what was loaded
-    'js/ui/options.js', // is there anything at all to back up?
+    'js/ui/tabs.js', // is there anything at all to back up?
   ];
   const bad = nodes(UI, (n) => /^(values|keys|entries)$/.test(method(n)))
     .filter(([m, n]) => textOf(m, n).includes('(state.notes)') && !allowed.includes(m.path))
