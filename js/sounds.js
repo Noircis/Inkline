@@ -11,6 +11,7 @@
 
 import { saveSound } from './storage.js';
 import { probeAudio } from './player.js';
+import { addPeaks, mp3Slices, packPeaks } from './waveform.js';
 
 /** Largest file accepted (bytes). */
 export const SOUND_MAX = 100 * 1024 * 1024;
@@ -83,4 +84,37 @@ export async function importSound(file, probe = probeAudio) {
     throw new SoundError('store');
   }
   return { kind: 'audio', file: id, name, size: file.size, dur };
+}
+
+/** Piece of an mp3 decoded at once (bytes): about 40 s of music. */
+const SLICE = 1024 * 1024;
+/** Longest file of another kind: it is decoded whole, 20 MB of memory per minute (ms). */
+const WHOLE_MAX = 600000;
+/** Samples per second kept: enough for the shape of the sound. */
+const RATE = 8000;
+
+/**
+ * Works out the waveform of a sound file.
+ * @param {Blob} blob
+ * @param {number} dur Its length (ms).
+ * @returns {Promise<Uint8Array>} See {@link module:waveform}. Empty: too long, or not readable.
+ */
+export async function soundPeaks(blob, dur) {
+  const peaks = [];
+  try {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    const slices = mp3Slices(bytes, SLICE);
+    if (!slices.length) {
+      if (!dur || dur > WHOLE_MAX) return new Uint8Array(0);
+      slices.push({ from: 0, to: bytes.length, at: 0 });
+    }
+    const ctx = new OfflineAudioContext(1, 1, RATE);
+    for (const s of slices) {
+      const sound = await ctx.decodeAudioData(bytes.slice(s.from, s.to).buffer);
+      addPeaks(peaks, sound.getChannelData(0), RATE, s.at);
+    }
+  } catch (e) {
+    return new Uint8Array(0);
+  }
+  return packPeaks(peaks);
 }

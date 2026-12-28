@@ -86,6 +86,7 @@ js/
   search.js           search (titles, texts, chords, regions) and sort
   transcription.js    transcription block: source, regions, speed, loop, YouTube links (not used yet)
   timeline.js         timeline of a transcription: ruler, lanes, times as text
+  waveform.js         waveform of a recording: cutting an mp3 between frames, peaks
   player.js           plays a sound file slower or faster, pitch kept
   sounds.js           bringing a sound file into the notebook: checks, fingerprint, copy
   folding.js          collapsed display rule for long blocks
@@ -186,7 +187,7 @@ docs/                 generated documentation (npm run docs)
 
 The code is split into two layers:
 
-- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `stems`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
+- **Pure modules** (`model`, `pitch`, `rhythm`, `score`, `parts`, `noteheads`, `layout`, `stems`, `render-staff`, `chords`, `grid`, `ireal`, `folders`, `search`, `folding`, `placements`, `exercise`, `random-grid`, `scales`, `transpose`, `chord-keys`, `measure-fit`, `i18n`, `metronome`, `metro-clock`, `metro-lists`, `analysis`, `auto-analysis`, `ear`, `ear-chords`, `ear-bass`, `pitch-detect`, `ear-grid`, `cadences`, `block-click`, `abc`, `abc-staff`, `sheets`, `xml`, `zip`, `musicxml`, `transcription`, `timeline`, `waveform`): no DOM, no side effects, tested under Node. They hold all the musical and organizational logic.
 - **Interface** (`ui/*`, `audio`, `player`, `sounds`, `mic`, `storage`, `main`): wires the logic to the browser.
 
 Screens (`ui/home`, `ui/note`, `ui/options`…) and musical blocks (`ui/staff`, `ui/grid-ui`) **register** at load time with two registries, `ui/nav` and `ui/blocks`, which then call them by name. These registries import no screen: the import graph has no cycle (see the `main` module).
@@ -237,7 +238,7 @@ Since 2.1, the notebook is stored in **IndexedDB** (database `inkline`, stores `
 - **Migration**: on the first launch of 2.1, the `localStorage` notebook (keys `carnet-portees-v1` and `inkline-folders`) is copied in one transaction, only if the database is empty. The old copy is kept, frozen at the migration date.
 - **Writes**: only the changed note is written; after a bulk operation, a comparison with the last written version (JSON) detects every change and deletion.
 - **Fallback**: if IndexedDB is unavailable, the app works as before with `localStorage`. Settings show the storage in use (About).
-- **Sounds** (2.48): the files of the transcriptions are in the store `audio` under their fingerprint (start of the SHA-256), read only when played. They are in no backup and no shared note. Those that no note uses are deleted at startup, one hour after they were added at the earliest (undo, other tabs). Without IndexedDB they cannot be stored.
+- **Sounds** (2.48): the files of the transcriptions are in the store `audio` under their fingerprint (start of the SHA-256), read only when played. Each keeps its waveform (`peaks`, 50 values per second, 2.49). They are in no backup and no shared note. Those that no note uses are deleted at startup, one hour after they were added at the earliest (undo, other tabs). Without IndexedDB they cannot be stored.
 - **Tests**: `tests/storage-idb.test.js` uses `fake-indexeddb`, an in-memory IndexedDB implementation for Node.
 
 ## License

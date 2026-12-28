@@ -4,6 +4,23 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.49.0] - 2026-12-28
+
+Editing table of the transcriptions, revised after a trial on a phone.
+
+### Added
+
+- **Waveform**: the sound is drawn in the timeline and in the strip of the whole recording, also above the note while writing. The selected passage is a window on it. Worked out once, then kept with the file; recordings already in the notebook get theirs when opened. Files other than mp3 longer than 10 minutes stay without one.
+
+### Changed
+
+- **One large button marks a passage**: "Mark a passage", then "End here" at the same place, with the length so far. "Give up" leaves no trace.
+- The bar at the bottom keeps its three places. Until now, "Delete" took the place of "Speed" as soon as a passage was made.
+- **Deleting a passage** is in the menu of its card, and a message offers to undo it for 8 seconds.
+- **Speed** is one control beside Play: − and + by 5 %, and the usual speeds with a tap on the number.
+- The loop belongs to the passage: its button is on the card, and it follows the passage you choose.
+- A passage is also selected by a tap on its sound.
+
 ## [2.48.0] - 2026-12-28
 
 ### Added

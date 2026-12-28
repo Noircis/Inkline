@@ -33,7 +33,7 @@ function draw() {
   const off = deck.canPlay() ? '' : ' disabled';
   const speed = t('trans.percent', { n: Math.round((b.rate || 1) * 100) });
   dock.setAttribute('aria-label', t('trans.kind'));
-  dock.innerHTML = `${stripHtml(b, deck.length(), b.loopId, deck.position())}<div class="tr-dockrow"><button type="button" class="tr-play" data-a="play"${off}></button><span><b>${esc(g ? regionName(b, g) : nameOf(b))}</b><small>${esc(g ? t('trans.looped') : '')}${g ? ' · ' : ''}${esc(speed)} · <span data-now></span></small></span><button type="button" class="tr-ib" data-a="back" aria-label="${esc(t('trans.back'))}"${off}>${BACK}</button><button type="button" class="btn" data-a="table">${esc(t('trans.table'))}</button><button type="button" class="tr-ib" data-a="close" aria-label="${esc(t('common.close'))}">${CROSS}</button></div>`;
+  dock.innerHTML = `${stripHtml(b, deck.length(), b.loopId, deck.position(), deck.peaks())}<div class="tr-dockrow"><button type="button" class="tr-play" data-a="play"${off}></button><span><b>${esc(g ? regionName(b, g) : nameOf(b))}</b><small>${esc(g ? t('trans.looped') : '')}${g ? ' · ' : ''}${esc(speed)} · <span data-now></span></small></span><button type="button" class="tr-ib" data-a="back" aria-label="${esc(t('trans.back'))}"${off}>${BACK}</button><button type="button" class="btn" data-a="table">${esc(t('trans.table'))}</button><button type="button" class="tr-ib" data-a="close" aria-label="${esc(t('common.close'))}">${CROSS}</button></div>`;
   paint();
 }
 
@@ -62,6 +62,7 @@ function run() {
 }
 
 deck.onDeck((what) => {
+  if (what === 'wave') return show(!dock.hidden);
   if (what === 'change') draw();
   run();
 });

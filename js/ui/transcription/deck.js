@@ -8,7 +8,7 @@
  * waiting for its end. The block itself is looked up at every use ({@link current}): undo replaces the
  * blocks of the note.
  *
- * Screens listen with {@link onDeck}: `change` means "draw again", `time` means that only the position
+ * Screens listen with {@link onDeck}: `change` means "draw again", `wave` that the waveform is there, `time` means that only the position
  * or the playing state may have moved (several times a second: nothing is rebuilt, a press in progress
  * would be lost).
  *
@@ -22,12 +22,14 @@
 import { clamp } from '../../util.js';
 import { t } from '../../i18n.js';
 import { state, touch, saveArrangement } from '../state.js';
-import { loadSound } from '../../storage.js';
+import { loadSound, savePeaks } from '../../storage.js';
+import { soundPeaks } from '../../sounds.js';
 import { filePlayer } from '../../player.js';
 import { pushSnapshot, popSnapshot } from '../../history.js';
 import { bindLockScreen } from '../../metro-engine.js';
 import * as audio from '../../audio.js';
 import {
+  REGION_MIN,
   addRegion,
   loopStep,
   moveEdge,
@@ -70,6 +72,9 @@ export const D = {
   edits: 0,
 };
 
+/** Waveform of the recording, `null` until it is known. @type {?Uint8Array} */
+let wave = null;
+
 /** @type {?module:player~Player} */
 let player = null;
 /** Fingerprint of the file the player holds, or is being given. */
@@ -87,13 +92,13 @@ const listeners = [];
 
 /**
  * Listens to the deck.
- * @param {function(string): void} fn `change` or `time`.
+ * @param {function(string): void} fn `change`, `wave` or `time`.
  */
 export function onDeck(fn) {
   listeners.push(fn);
 }
 
-/** @param {'change'|'time'} what */
+/** @param {'change'|'wave'|'time'} what */
 const tell = (what) => listeners.forEach((fn) => fn(what));
 
 /** Tells that the position or a time moved. */
@@ -174,6 +179,7 @@ function dropPlayer() {
   }
   player = null;
   held = null;
+  wave = null;
   eager = false;
   jumpedAt = null;
   D.scrub = null;
@@ -203,8 +209,28 @@ export async function loadSource() {
   player.seek(resting);
   D.status = 'ready';
   if (eager) play();
+  wave = sound.peaks || null;
   tell('change');
+  if (!wave) drawWave(sound);
 }
+
+/**
+ * Works out the waveform of a sound just opened, once: it is then kept with the file.
+ * @param {module:storage~SoundFile} sound
+ */
+async function drawWave(sound) {
+  const peaks = await soundPeaks(sound.blob, current()?.src?.dur || 0);
+  await savePeaks(sound.id, peaks);
+  if (held !== sound.id) return;
+  wave = peaks;
+  tell('wave');
+}
+
+/**
+ * Waveform of the recording.
+ * @returns {?Uint8Array} `null`: not known yet, or never (video, file that cannot be read).
+ */
+export const peaks = () => (wave && wave.length ? wave : null);
 
 /**
  * An event of the player.
@@ -264,11 +290,11 @@ export function length() {
 }
 
 /**
- * The passage at the position, the shortest if there are several.
+ * The passage at a time, the shortest if there are several.
+ * @param {number} at (ms)
  * @returns {module:transcription~Region|undefined}
  */
-export function regionHere() {
-  const at = position();
+export function regionAt(at) {
   return current()
     ?.regions.filter((g) => g.a <= at && at < g.b)
     .sort((p, q) => p.b - p.a - (q.b - q.a))[0];
@@ -397,12 +423,21 @@ export function changeRate(rate) {
 }
 
 /**
- * Selects a region, or none.
+ * Selects a region, or none. The loop follows: it is always the one of the passage shown.
  * @param {?string} id
  */
 export function select(id) {
+  const loop = looping();
   D.sel = id;
   D.from = null;
+  if (loop && loop.id !== id) {
+    setLoop(current(), id);
+    keep();
+    const next = looping();
+    const at = position();
+    if (next && (at < next.a || at >= next.b)) go(next.a);
+    step();
+  }
   tell('change');
 }
 
@@ -445,9 +480,15 @@ export function markStart() {
   tell('change');
 }
 
-/** Ends the passage started: it is selected and loops at once. */
+/** Forgets the start mark. */
+export function markCancel() {
+  D.from = null;
+  tell('change');
+}
+
+/** Ends the passage started: it is selected and loops at once. Too short, it goes on: a double tap. */
 export function markEnd() {
-  if (D.from === null) return;
+  if (D.from === null || Math.abs(position() - D.from) < REGION_MIN) return;
   const from = D.from;
   const to = position();
   let made;

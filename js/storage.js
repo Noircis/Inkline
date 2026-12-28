@@ -257,6 +257,7 @@ async function migrateFromLocal(database) {
  * @property {number} size In bytes.
  * @property {number} added When it was stored (ms).
  * @property {Blob} blob The file itself.
+ * @property {Uint8Array} [peaks] Its waveform (2.49), empty if it cannot be read. See {@link module:waveform}.
  */
 
 /**
@@ -281,6 +282,22 @@ export async function loadSound(id) {
     return (await getOne(db, STORES.audio, id)) || null;
   } catch (e) {
     return null;
+  }
+}
+
+/**
+ * Keeps the waveform of a sound file, if the file is still there.
+ * @param {string} id
+ * @param {Uint8Array} peaks
+ * @returns {Promise<void>}
+ */
+export async function savePeaks(id, peaks) {
+  const sound = await loadSound(id);
+  if (!sound) return;
+  try {
+    await write(db, { [STORES.audio]: { put: [{ ...sound, peaks }] } });
+  } catch (e) {
+    /* worked out again next time */
   }
 }
 

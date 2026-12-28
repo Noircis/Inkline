@@ -8,6 +8,7 @@
 import { esc, clamp } from '../../util.js';
 import { t, locale } from '../../i18n.js';
 import { clockText } from '../../timeline.js';
+import { loudest } from '../../waveform.js';
 import { importSound, SOUND_MAX } from '../../sounds.js';
 import { LOOP, PLAY } from '../icons.js';
 import { openSheet } from '../practice/shared.js';
@@ -73,15 +74,34 @@ export function regionRow(b, g, on) {
   return `<button type="button" class="tr-row${on ? ' on' : ''}" data-a="passage" data-id="${esc(g.id)}">${on ? LOOP : PLAY}<span><b>${esc(regionName(b, g))}</b><small>${esc(t('trans.fromTo', { a: timeText(g.a), b: timeText(g.b) }))}${text ? ' · ' + esc(text) : ''}</small></span></button>`;
 }
 
+/** Columns of the waveform of the strip. */
+const COLUMNS = 180;
+
+/**
+ * Waveform of the whole recording, stretched to the width it is given.
+ * @param {Uint8Array} peaks
+ * @param {number} total Length (ms).
+ * @returns {string}
+ */
+function stripWave(peaks, total) {
+  let d = '';
+  for (let k = 0; k < COLUMNS; k++) {
+    const h = 1 + 23 * loudest(peaks, (k * total) / COLUMNS, ((k + 1) * total) / COLUMNS);
+    d += `M${k} ${(12 - h / 2).toFixed(1)}h.6v${h.toFixed(1)}h-.6z`;
+  }
+  return `<svg viewBox="0 0 ${COLUMNS} 24" preserveAspectRatio="none" aria-hidden="true"><path d="${d}"/></svg>`;
+}
+
 /**
  * The whole recording in one strip, with its passages.
  * @param {module:transcription~TranscriptionBlock} b
  * @param {number} total Length (ms).
  * @param {?string} [sel] Region to show.
  * @param {?number} [at] Position; `null`: no line.
+ * @param {?Uint8Array} [peaks] Waveform.
  * @returns {string}
  */
-export function stripHtml(b, total, sel = null, at = null) {
+export function stripHtml(b, total, sel = null, at = null, peaks = null) {
   const pc = (ms) => (clamp(ms / total, 0, 1) * 100).toFixed(3);
   const bars = b.regions
     .map(
@@ -89,7 +109,7 @@ export function stripHtml(b, total, sel = null, at = null) {
         `<i class="tr-bar${g.id === sel ? ' on' : ''}" style="left:${pc(g.a)}%;width:${pc(g.b - g.a)}%"></i>`,
     )
     .join('');
-  return `<div class="tr-strip" data-strip><div>${bars}${at === null ? '' : `<i class="tr-at" data-at style="left:${pc(at)}%"></i>`}</div></div>`;
+  return `<div class="tr-strip${peaks ? ' waved' : ''}" data-strip><div>${peaks ? stripWave(peaks, total) : ''}${bars}${at === null ? '' : `<i class="tr-at" data-at style="left:${pc(at)}%"></i>`}</div></div>`;
 }
 
 /**

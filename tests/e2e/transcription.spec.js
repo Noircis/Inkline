@@ -58,9 +58,9 @@ const tool = (page, name) => page.locator('.tr-tools').getByRole('button', { nam
 /** Marks a passage with Start and End. */
 async function mark(page, a, b) {
   await seek(page, a);
-  await tool(page, 'Début').click();
+  await tool(page, 'Marquer un passage').click();
   await seek(page, b);
-  await tool(page, 'Fin').click();
+  await page.click('.tr-mark');
 }
 
 const sounds = (page) =>
@@ -70,7 +70,6 @@ test('from the file to the loop, then back to the note', async ({ page }) => {
   const errors = collectErrors(page);
   await newTranscription(page);
   await expect(page.locator('.tr-hd h1')).toHaveText('solo');
-  await expect(tool(page, 'Fin')).toBeDisabled();
   await mark(page, 4000, 5000);
   let d = await deck(page);
   expect(d.block.regions).toHaveLength(1);
@@ -78,7 +77,8 @@ test('from the file to the loop, then back to the note', async ({ page }) => {
   expect(d.sel).toBe(d.block.loopId);
 
   // It plays, slower, and never leaves the passage.
-  await page.locator('.tr-rates').getByRole('button', { name: '80' }).click();
+  for (let i = 0; i < 4; i++) await page.click('[data-a=slower]');
+  await expect(page.locator('.tr-rate [data-a=speed]')).toContainText('80');
   await page.click('.tr-play');
   let last = 0;
   let laps = 0;
@@ -92,7 +92,8 @@ test('from the file to the loop, then back to the note', async ({ page }) => {
   }
   expect(laps).toBeGreaterThan(1);
 
-  await tool(page, 'Annoter').click();
+  await page.click('[data-a=comment]');
+  await expect(page.locator('#trText')).toBeFocused();
   await page.fill('#trName', 'Pont');
   await page.fill('#trText', 'Attention au saut <b>');
   await page.click('.tr-form [type=submit]');
@@ -149,9 +150,13 @@ test('timeline: slide, momentum, handles, tap, zoom', async ({ page }) => {
   await page.click('[data-a=undo]');
   expect((await deck(page)).block.regions[0].b).toBe(14000);
   // Tap elsewhere: nothing selected; on the passage: selected.
-  await page.mouse.click(mid, low);
+  await page.mouse.click(mid + 150, low);
   expect((await deck(page)).sel).toBe(null);
   await page.locator('.tl-r').click();
+  expect((await deck(page)).sel).not.toBe(null);
+  // By its sound too.
+  await page.mouse.click(mid + 150, low);
+  await page.mouse.click(mid, low);
   expect((await deck(page)).sel).not.toBe(null);
   // Zoom from the keyboard, seconds with the arrows.
   const before = (await rect(page, '.tl-r')).width;
@@ -160,6 +165,66 @@ test('timeline: slide, momentum, handles, tap, zoom', async ({ page }) => {
   await page.locator('#trLine').press('ArrowRight');
   expect((await deck(page)).at).toBeCloseTo(13000, -2);
   expect(errors).toEqual([]);
+});
+
+test('marking: one button, nothing lost by a tap, given up without a trace', async ({ page }) => {
+  await newTranscription(page);
+  await seek(page, 5000);
+  const mark = page.locator('.tr-mark');
+  const place = await mark.boundingBox();
+  await mark.click();
+  await expect(mark).toContainText('Finir ici');
+  expect(await mark.boundingBox()).toEqual(place);
+  // A double tap does not make an empty passage.
+  await mark.click();
+  expect((await deck(page)).block.regions).toHaveLength(0);
+  await seek(page, 8500);
+  await expect(mark).toContainText('3,5 s');
+  const box = await page.locator('#trLine').boundingBox();
+  await page.mouse.click(box.x + 20, box.y + box.height - 20);
+  await expect(mark).toContainText('Finir ici');
+  await tool(page, 'Abandonner').click();
+  await expect(mark).toContainText('Marquer un passage');
+  await expect(page.locator('[data-a=undo]')).toBeDisabled();
+});
+
+test('deleting: in a menu, never in the bar, and taken back from its message', async ({ page }) => {
+  const errors = collectErrors(page);
+  await newTranscription(page);
+  const names = () => page.locator('.tr-tools button').allTextContents();
+  const before = await names();
+  await mark(page, 4000, 9000);
+  expect(await names()).toEqual(before);
+  await page.click('[data-a=menu]');
+  await page.locator('.tr-panel h2').click();
+  await expect(page.locator('.tr-menu')).toBeHidden();
+  const { block } = await deck(page);
+  await page.click('[data-a=menu]');
+  await page.click('.tr-menu [data-a=delete]');
+  expect((await deck(page)).block.regions).toEqual([]);
+  await expect(page.locator('.tr-snack')).toContainText('« Passage 1 » supprimé');
+  await page.click('[data-a=restore]');
+  const back = await deck(page);
+  expect(back.block).toEqual(block);
+  expect(back.sel).toBe(block.regions[0].id);
+  await expect(page.locator('.tr-snack')).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('waveform: worked out once, kept with the file', async ({ page }) => {
+  await newTranscription(page, wav(5));
+  await expect(page.locator('.tr-strip.waved')).toBeVisible();
+  const kept = () =>
+    page.evaluate(async () => {
+      const [s] = await (await import('/js/storage.js')).listSounds();
+      return { n: s.peaks.length, low: Math.min(...s.peaks.slice(2, -2)), size: s.blob.size };
+    });
+  const { n, low, size } = await kept();
+  expect(n).toBeGreaterThanOrEqual(250);
+  expect(n).toBeLessThan(255);
+  expect(low).toBeGreaterThan(200); // a steady sound
+  expect(size).toBe(wav(5).buffer.length);
+  await expect(page.locator('.tl-wave path').first()).toHaveAttribute('d', /v9\d/);
 });
 
 test('timeline: two fingers zoom, and the finger that stays goes on sliding', async ({ page }) => {
