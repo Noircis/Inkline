@@ -431,3 +431,79 @@ button {
   position: static;
   flex: none;
 }
+/* States of the chosen direction, consent, errors */
+.sheet.under {
+  top: 271px;
+  bottom: auto;
+  border-radius: 0;
+  box-shadow: none;
+}
+.sheet.under.full {
+  bottom: 0;
+}
+.fld.on {
+  border-color: var(--accent);
+}
+.fld.bad {
+  border-color: var(--danger);
+}
+.err {
+  color: var(--danger);
+}
+.caret {
+  width: 2px;
+  height: 20px;
+  margin-left: -6px;
+  background: var(--accent);
+}
+.kb {
+  position: absolute;
+  inset: auto 0 0;
+  height: 290px;
+  background: var(--fill);
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.bh {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.bh b,
+.bh small {
+  display: block;
+}
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
+.links u {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+.fail {
+  flex: none;
+  min-height: 219px;
+  padding: 20px;
+  background: var(--fill);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+}
+.fail b {
+  font: 700 var(--t-l) var(--f-display);
+}
+.fail div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 4px;
+}
+.tools2 button:disabled {
+  opacity: 0.4;
+}

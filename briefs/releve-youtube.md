@@ -331,6 +331,8 @@ Les tests e2e utilisent un **faux lecteur** servi par Playwright : la suite ne c
 9. Un fichier fait 100 Mo au plus, avec un avertissement si la place manque.
 10. Un fichier audio continue écran verrouillé, comme le métronome. Une vidéo YouTube, jamais.
 
+11. Interface A, « table de montage » : un écran ouvert depuis le bloc de la note, avec une frise sous un trait fixe. Images : `design/mockups/releve/README.md`.
+
 Plus aucun choix n'est ouvert pour l'instant.
 
 ## 13. Phases suivantes

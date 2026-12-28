@@ -77,7 +77,7 @@ function wave(x0, x1, mid, h) {
 /**
  * Timeline as in a video editor: the red line of now stays in the middle, time slides under it.
  */
-function timeline({ sound = false, selected = SEL, draft = null, px = 24 } = {}) {
+function timeline({ sound = false, selected = SEL, draft = null, px = 24, regions = REGIONS } = {}) {
   const x = (s) => 195 + (s - NOW) * px;
   const top = 30;
   const lane = 46;
@@ -92,7 +92,7 @@ function timeline({ sound = false, selected = SEL, draft = null, px = 24 } = {})
   }
   s += `<path d="M0 27H390" stroke="var(--rule)"/>`;
   if (sound) s += wave(0, 390, wt + 28, 22);
-  const shown = draft ? [...REGIONS.filter((g) => g !== SEL), draft] : REGIONS;
+  const shown = draft ? [...REGIONS.filter((g) => g !== SEL), draft] : regions;
   for (const g of shown) {
     const y = top + (g.n === 'Pont' ? lane : 0) + 4;
     const [l, r] = [x(g.a), x(g.b)];
@@ -112,21 +112,23 @@ function timeline({ sound = false, selected = SEL, draft = null, px = 24 } = {})
     s += `<text class="rn" x="${Math.max(l, 0) + 10}" y="${y + 24}">${g === draft ? '' : esc(g.n)}</text></g>`;
   }
   s += `<path d="M195 14V${H}" stroke="var(--ink)" stroke-width="2.5"/><path d="M188 12h14l-7 9z" fill="var(--ink)"/>`;
-  return `<div class="tl"><svg viewBox="0 0 390 ${H}" height="${H}">${s}</svg></div><div class="tl over">${strip(36)}</div>`;
+  return `<div class="tl"><svg viewBox="0 0 390 ${H}" height="${H}">${s}</svg></div><div class="tl over">${strip(36, regions)}</div>`;
 }
 
 /** The whole recording in one strip, with its passages. */
-function strip(h = 40) {
+function strip(h = 40, regions = REGIONS, playing = true) {
   const x = (s) => 12 + (s / LENGTH) * 366;
-  const bars = REGIONS.map(
-    (g) =>
-      `<rect x="${x(g.a)}" y="${h / 2 - 9}" width="${x(g.b) - x(g.a)}" height="18" rx="4" fill="var(${g === SEL ? '--accent' : '--line'})"${g === SEL ? '' : ' opacity=".55"'}/>`,
-  ).join('');
-  return `<svg viewBox="0 0 390 ${h}" height="${h}" width="100%" style="display:block;flex:none"><rect x="12" y="${h / 2 - 3}" width="366" height="6" rx="3" fill="var(--fill)"/>${bars}<path d="M${x(NOW)} 4V${h - 4}" stroke="var(--ink)" stroke-width="2.5"/></svg>`;
+  const bars = regions
+    .map(
+      (g) =>
+        `<rect x="${x(g.a)}" y="${h / 2 - 9}" width="${x(g.b) - x(g.a)}" height="18" rx="4" fill="var(${g === SEL && playing ? '--accent' : '--line'})"${g === SEL && playing ? '' : ' opacity=".55"'}/>`,
+    )
+    .join('');
+  return `<svg viewBox="0 0 390 ${h}" height="${h}" width="100%" style="display:block;flex:none"><rect x="12" y="${h / 2 - 3}" width="366" height="6" rx="3" fill="var(--fill)"/>${bars}${playing ? `<path d="M${x(NOW)} 4V${h - 4}" stroke="var(--ink)" stroke-width="2.5"/>` : ''}</svg>`;
 }
 
 const tools = (list) =>
-  `<nav class="tools2">${list.map(([i, l, on]) => `<button class="${on ? 'on' : ''}">${i}<span>${l}</span></button>`).join('')}</nav>`;
+  `<nav class="tools2">${list.map(([i, l, on, off]) => `<button class="${on ? 'on' : ''}"${off ? ' disabled' : ''}>${i}<span>${l}</span></button>`).join('')}</nav>`;
 
 const edges = `<div class="edges num">${[
   ['Début', SEL.a],
@@ -300,4 +302,120 @@ page(
   'Résultats de recherche',
   header('Retour', 'Chercher une vidéo', '<span class="ib"></span>') +
     `<div class="pn"><div class="fld" style="background:var(--surface);flex:none">${icons.LOUPE}<span class="grow">blues for alice</span>${icons.CROSS}</div><div>${FOUND.map(([t, c]) => `<div class="ch"><div class="grow"><b>${esc(t)}</b><small>${esc(c)}</small></div>${I.plus}</div>`).join('')}</div><p class="muted" style="font-size:var(--t-s)">Résultats fournis par YouTube.</p></div>`,
+);
+
+// ---------- A, the other states ----------
+
+page(
+  'a-vide',
+  'A, aucun passage',
+  header('Note', TITLE, undo) +
+    player +
+    transport({ loop: false, rate: '100 %' }) +
+    timeline({ regions: [], selected: null }) +
+    `<div class="pn"><h2>Aucun passage</h2><p class="cm">Pendant l’écoute, appuie sur Début, puis sur Fin. Le passage tournera en boucle.</p><h2>Vitesse</h2>${rates.replace(' on">70', '">70').replace('">100', ' on">100')}</div>` +
+    tools(NONE.map(([i, l]) => [i, l, false, l === 'Fin'])),
+);
+page(
+  'a-annoter',
+  'A, annoter un passage',
+  header('Note', TITLE, undo) +
+    player +
+    `<div class="sheet under"><div class="shead"><h2 class="grow">Annoter</h2><button class="tb"><b>Terminé</b></button></div><div class="fld">${SEL.n}</div><div class="fld area on">${SEL.c}<i class="caret"></i></div></div><div class="kb">Clavier du téléphone</div>`,
+);
+page(
+  'a-passages',
+  'A, tous les passages',
+  header('Note', TITLE, undo) +
+    player +
+    `<div class="sheet under full"><div class="shead"><h2 class="grow">4 passages</h2><button class="ib" aria-label="Fermer">${icons.CROSS}</button></div><div class="flat">${REGIONS.map((g) => row(g)).join('')}</div></div>`,
+);
+
+/** The block as it stays in the note: everything can be read without contacting anyone. */
+const block = (source, open, message = '') =>
+  `<div class="card"><h2>Relevé</h2><div class="bh"><div class="grow"><b>${TITLE}</b><small class="muted">${source}</small></div>${open}</div>${message}${strip(36, REGIONS, false)}<div class="flat">${REGIONS.slice(
+    0,
+    3,
+  )
+    .map((g) => row(g).replace('ps on', 'ps').replace(icons.LOOP, icons.PLAY))
+    .join('')}</div><p class="muted" style="padding-top:10px">et 1 autre passage</p></div>`;
+const noteHead = `${header('Notes', '', `<button class="chip">Partager</button>`)}`;
+const noteTitle = `<h1 style="font:700 var(--t-title)/1.15 var(--f-display);padding:4px 5px 12px">Blues en fa, idées de solo</h1>`;
+const ink = (label) => `<button class="chip ink">${label}</button>`;
+page(
+  'a-bloc',
+  'Le bloc dans la note',
+  noteHead +
+    `<div class="note">${noteTitle}${block('YouTube · 5:32', ink('Ouvrir'))}${staff(16, false).replace(' act', '')}</div>`,
+);
+
+// ---------- Consent and errors ----------
+
+page(
+  'e-accord',
+  'Premier contact avec YouTube',
+  noteHead +
+    `<div class="note">${noteTitle}${block('YouTube · 5:32', ink('Ouvrir'))}</div>` +
+    `<div class="veil"></div><div class="sheet"><div class="shead"><h2>Ouvrir une vidéo YouTube ?</h2></div><p>Inkline va contacter YouTube, un service de Google. Il verra ton adresse internet et la vidéo ouverte, et peut montrer de la publicité.</p><p>Tes notes, tes passages et tes commentaires restent sur ce téléphone.</p><div class="links"><u>Conditions de YouTube</u><u>Confidentialité de Google</u></div><div class="rates"><button class="chip">Pas maintenant</button><button class="chip ink">Accepter et ouvrir</button></div><p class="muted" style="font-size:var(--t-s)">Demandé une seule fois. Se retire dans les Réglages.</p></div>`,
+);
+
+/** What stands where the picture would be, when it cannot be there. */
+const failure = (title, text, buttons) =>
+  `<div class="fail"><b>${title}</b><p>${text}</p><div>${buttons}</div></div>`;
+const silent = `${timeline()}<div class="pn"><h2>${SEL.n}</h2>${edges}<p class="cm">${SEL.c}</p></div>${tools(CHOSEN.map(([i, l]) => (l === 'Boucler' ? [i, l, false, true] : [i, l])))}`;
+page(
+  'e-video',
+  'Vidéo refusée',
+  header('Note', TITLE, undo) +
+    failure(
+      'Cette vidéo ne peut pas être lue ici',
+      'Son auteur l’interdit, ou elle n’existe plus. Tes passages sont gardés.',
+      `<button class="chip">Ouvrir dans YouTube</button><button class="chip">Changer de vidéo</button>`,
+    ) +
+    silent,
+);
+page(
+  'e-reseau',
+  'Pas de réseau',
+  header('Note', TITLE, undo) +
+    failure(
+      'Pas de connexion',
+      'La vidéo a besoin d’internet. Tu peux lire et modifier tes passages en attendant.',
+      `<button class="chip">Réessayer</button>`,
+    ) +
+    silent,
+);
+page(
+  'e-fichier',
+  'Fichier absent',
+  header('Note', TITLE, undo) +
+    failure(
+      'Le son n’est pas sur ce téléphone',
+      'Les partages et les sauvegardes ne contiennent pas les sons. Choisis de nouveau solo-parker.mp3.',
+      `<button class="chip ink">Choisir le fichier</button>`,
+    ) +
+    silent,
+);
+const wrong = (name, title, value, error, file) =>
+  page(
+    name,
+    title,
+    behind +
+      `<div class="veil"></div><div class="sheet"><div class="shead"><h2 class="grow">Nouveau relevé</h2><button class="ib" aria-label="Fermer">${icons.CROSS}</button></div>
+<div class="fld${file ? '' : ' bad'}">${icons.LOUPE}<span class="${file ? 'muted' : ''}">${value}</span></div>${file ? '' : `<p class="err">${error}</p>`}
+<div><div class="ch">${I.file}<div class="grow"><b>Fichier audio</b><small>Copié dans Inkline. Marche hors ligne, sans publicité.</small></div>${icons.CHEVRON_RIGHT}</div></div>${file ? `<p class="err">${error}</p>` : ''}</div>`,
+  );
+wrong(
+  'e-lien',
+  'Lien non reconnu',
+  'https://vimeo.com/76979871',
+  'Ce lien n’est pas une vidéo YouTube. Colle un lien YouTube, ou tape des mots pour chercher.',
+  false,
+);
+wrong(
+  'e-place',
+  'Plus assez de place',
+  'Chercher sur YouTube ou coller un lien',
+  'concert-entier.mp3 pèse 84 Mo, il reste 61 Mo pour Inkline. Rien n’a été copié. Libère de la place, ou choisis un fichier plus court.',
+  true,
 );

@@ -1,6 +1,36 @@
-# Relevé : trois directions
+# Relevé : A, table de montage (retenue)
 
 Maquettes, aucun code de l'appli. Concept : [`briefs/releve-youtube.md`](../../../briefs/releve-youtube.md). Pour les refaire : `node design/releve-mock.mjs` puis `node design/shoot.mjs mock releve`.
+
+## Le parcours
+
+| Le bloc dans la note                                                        | Premier contact avec YouTube                                                          | Aucun passage                                                        | Début posé                                                         |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| <img src="a-bloc-light.png" width="100%" alt="Le bloc dans la note">        | <img src="e-accord-light.png" width="100%" alt="Premier contact avec YouTube">        | <img src="a-vide-light.png" width="100%" alt="Aucun passage">        | <img src="a-debut-light.png" width="100%" alt="Début posé">        |
+| <img src="a-bloc-dark.png" width="100%" alt="Le bloc dans la note, sombre"> | <img src="e-accord-dark.png" width="100%" alt="Premier contact avec YouTube, sombre"> | <img src="a-vide-dark.png" width="100%" alt="Aucun passage, sombre"> | <img src="a-debut-dark.png" width="100%" alt="Début posé, sombre"> |
+
+| Passage choisi                                                           | Annoter                                                           | Tous les passages                                                            | On écrit la musique                                                          |
+| ------------------------------------------------------------------------ | ----------------------------------------------------------------- | ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| <img src="a-passage-light.png" width="100%" alt="Passage choisi">        | <img src="a-annoter-light.png" width="100%" alt="Annoter">        | <img src="a-passages-light.png" width="100%" alt="Tous les passages">        | <img src="a-ecrire-light.png" width="100%" alt="On écrit la musique">        |
+| <img src="a-passage-dark.png" width="100%" alt="Passage choisi, sombre"> | <img src="a-annoter-dark.png" width="100%" alt="Annoter, sombre"> | <img src="a-passages-dark.png" width="100%" alt="Tous les passages, sombre"> | <img src="a-ecrire-dark.png" width="100%" alt="On écrit la musique, sombre"> |
+
+Les feuilles s'ouvrent sous le lecteur : YouTube interdit de le couvrir.
+
+## Quand ça ne marche pas
+
+| Vidéo refusée                                                         | Pas de connexion                                                          | Son absent                                                           |
+| --------------------------------------------------------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| <img src="e-video-light.png" width="100%" alt="Vidéo refusée">        | <img src="e-reseau-light.png" width="100%" alt="Pas de connexion">        | <img src="e-fichier-light.png" width="100%" alt="Son absent">        |
+| <img src="e-video-dark.png" width="100%" alt="Vidéo refusée, sombre"> | <img src="e-reseau-dark.png" width="100%" alt="Pas de connexion, sombre"> | <img src="e-fichier-dark.png" width="100%" alt="Son absent, sombre"> |
+
+| Lien non reconnu                                                        | Plus assez de place                                                         |
+| ----------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| <img src="e-lien-light.png" width="100%" alt="Lien non reconnu">        | <img src="e-place-light.png" width="100%" alt="Plus assez de place">        |
+| <img src="e-lien-dark.png" width="100%" alt="Lien non reconnu, sombre"> | <img src="e-place-dark.png" width="100%" alt="Plus assez de place, sombre"> |
+
+Dans tous les cas, les passages et les commentaires restent lisibles et modifiables.
+
+# Le choix entre trois directions
 
 ## A · Table de montage
 
@@ -44,7 +74,3 @@ La liste est au centre, avec les vitesses toujours visibles.
 | <img src="s-source-dark.png" width="100%" alt="Choisir la source, sombre"> | <img src="s-recherche-dark.png" width="100%" alt="Recherche, sombre"> |
 
 La recherche dans l'appli demande une clé YouTube personnelle ; sans clé, le bouton ouvre YouTube.
-
-## Conseil
-
-A pour repérer, avec son écran d'écriture (4e image) quand on passe à la portée.
