@@ -43,7 +43,8 @@
  *
  * - **Silences**, to work on the inner tempo: whole bars (2 with click, 2
  *   without…), pulses silenced at random (10 to 90 %), or random silences
- *   that grow over the session. The lights go on during the silence.
+ *   that grow over the session. Random silences cut whole pulses with their
+ *   subdivision, or each click on its own (2.53). The lights go on during the silence.
  * - **Tempo ramp**: from the tempo of the main page to a target, by steps
  *   (+4 every 4 bars…); at the end, stay, start again or stop.
  *
@@ -51,7 +52,7 @@
  *
  * A second voice plays `n` evenly spaced hits over `bars` bars, on top of
  * the pulses: 3 over one bar of 4/4 is 3:4, 5 over 2 bars is 5:8. Each hit
- * has its own level. A hit falling on a silenced pulse is silenced too.
+ * has its own level. A hit falling on a silenced pulse (or click) is silenced too.
  *
  * ## Grouping (2.45)
  *

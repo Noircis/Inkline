@@ -318,6 +318,7 @@ export function onChange(e) {
   if (k === 'sound' || k === 'jazz') return update({ [k]: el.value });
   if (k === 'onceBeat') return update({ onceBeat: Number(el.value) });
   if (k === 'gapMode') return update({ gap: { ...M.s.gap, mode: el.value } });
+  if (k === 'gapPer') return update({ gap: { ...M.s.gap, per: el.value } });
   if (k && k.startsWith('gap.')) return update({ gap: { ...M.s.gap, [k.slice(4)]: Number(el.value) } });
   if (k === 'polyOn') return replace(withPoly(M.s, { on: el.checked }));
   if (k === 'poly.sound') return replace(withPoly(M.s, { sound: el.value }));

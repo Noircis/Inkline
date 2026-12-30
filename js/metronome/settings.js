@@ -128,6 +128,7 @@ function sanitizeGap(r, twoBars) {
   const from = pct(o.from, 0, 80, d.from);
   return {
     mode: GAP_MODES.includes(o.mode) ? o.mode : 'off',
+    ...(o.per === 'click' ? { per: 'click' } : {}),
     on: int(o.on, 1, 8, d.on),
     off: int(o.off, 1, 8, d.off),
     pct: pct(o.pct, 10, 90, d.pct),

@@ -12,6 +12,7 @@ import {
   LEVEL_MAX,
   SWING_MIN,
   dialSvg,
+  gapByClick,
   groupHeads,
   grouped,
   heardLevels,
@@ -98,7 +99,7 @@ function toolsHtml() {
   const detail = {
     ramp: () =>
       `${M.s.ramp.to >= M.s.tempo ? '+' : '−'}${M.s.ramp.step} / ${t('metro.barsN', { n: M.s.ramp.every })}`,
-    gap: () => (M.s.gap.mode === 'off' ? '' : t('metro.gapModes.' + M.s.gap.mode)),
+    gap: () => t((gapByClick(M.s) ? 'metro.gapClickModes.' : 'metro.gapModes.') + M.s.gap.mode),
     poly: () => t('metro.sounds.' + M.s.poly.sound),
     grouping: () => phraseText(0),
   };

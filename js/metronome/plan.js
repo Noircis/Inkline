@@ -40,6 +40,7 @@ export function subOffsets(s) {
  * @property {number} phrase Bar since the start of the grouping (2.45).
  * @property {number} level Effective level (0 = silent by setting).
  * @property {boolean} silent Silenced by the silence modes (2.14).
+ * @property {Array.<boolean>} [cut] Clicks silenced one by one (2.53), the pulse itself first.
  * @property {number} tempo Tempo of the bar (changes during a tempo ramp).
  */
 
@@ -48,15 +49,30 @@ export function subOffsets(s) {
  * @typedef {Object} PolyMark
  * @property {number} t Time (s) from the start of the cycle (or chunk).
  * @property {number} hit Hit index (from 0 to `n - 1`).
- * @property {boolean} silent Falls on a silenced pulse.
+ * @property {boolean} silent Falls on a silenced pulse, or a silenced click (2.53).
  */
 
 /**
- * What one bar plays: its tempo and which pulses are silenced.
+ * What one bar plays: its tempo and which pulses, or which clicks, are silenced.
  * @typedef {Object} BarPlan
  * @property {number} tempo
  * @property {?Array.<boolean>} mute Silenced pulses (`null`: none).
+ * @property {Array.<boolean>} [cut] Silenced clicks (2.53), pulse after pulse, the pulse itself first in each.
  */
+
+/**
+ * Is what sounds at position `x` of a bar silenced? It goes with its pulse,
+ * or with the click it starts on or after.
+ * @param {BarPlan} plan
+ * @param {Array.<number>} offs Offsets of the subdivision clicks.
+ * @param {number} x Position in pulses, from the start of the bar.
+ * @returns {boolean}
+ */
+function silentAt(plan, offs, x) {
+  const i = Math.floor(x + 1e-9);
+  if (!plan.cut) return !!(plan.mute && plan.mute[i]);
+  return plan.cut[i * (offs.length + 1) + offs.filter((f) => f <= x - i + 1e-9).length];
+}
 
 /**
  * Sounds and pulse starts of one bar.
@@ -76,26 +92,28 @@ function barEvents(s, plan, t0, bar, phrase, events, marks, polys) {
   const levels = heardLevels(s);
   for (let i = 0; i < s.num; i++) {
     const at = t0 + i * p;
-    const silent = !!(plan.mute && plan.mute[i]);
-    marks.push({ t: at, beat: i, bar, phrase, level: levels[i], silent, tempo: plan.tempo });
-    if (silent) continue; // a silenced pulse takes its subdivisions with it
-    if (levels[i]) events.push({ t: at, kind: 'pulse', level: levels[i] });
+    const n = offs.length + 1;
+    const cut = plan.cut && plan.cut.slice(i * n, (i + 1) * n);
+    const silent = cut ? cut[0] : !!(plan.mute && plan.mute[i]);
+    const mark = { t: at, beat: i, bar, phrase, level: levels[i], silent, tempo: plan.tempo };
+    marks.push(cut ? { ...mark, cut } : mark);
+    if (silent && !cut) continue; // a silenced pulse takes its subdivisions with it
+    if (levels[i] && !silent) events.push({ t: at, kind: 'pulse', level: levels[i] });
     offs.forEach((f, k) => {
       const lv = audible(s.subLevels[i * offs.length + k]);
-      if (lv) events.push({ t: at + f * p, kind: 'sub', level: lv });
+      if (lv && !(cut && cut[k + 1])) events.push({ t: at + f * p, kind: 'sub', level: lv });
     });
   }
   for (const h of polyHits(s, bar)) {
     const at = t0 + h.f * s.num * p;
-    const i = Math.min(s.num - 1, Math.floor(h.f * s.num + 1e-9));
-    const silent = !!(plan.mute && plan.mute[i]);
+    const silent = silentAt(plan, offs, h.f * s.num);
     polys.push({ t: at, hit: h.hit, silent });
     const lv = audible(s.poly.levels[h.hit]);
     if (lv && !silent) events.push({ t: at, kind: 'poly', level: lv });
   }
   if (s.grouping.on)
     for (const n of groupingNotes(s, phrase)) {
-      const silent = !!(plan.mute && plan.mute[Math.floor(n.a * s.num + 1e-9)]);
+      const silent = silentAt(plan, offs, n.a * s.num);
       if (n.level && !n.held && !silent)
         events.push({ t: t0 + n.a * s.num * p, kind: 'group', level: n.level });
     }
@@ -166,6 +184,8 @@ export function polyRatio(s) {
  * random; random silences growing over the session.
  */
 export const GAP_MODES = Object.freeze(['off', 'bars', 'random', 'grow']);
+/** What random silences cut (2.53): whole pulses, or each click of the subdivision on its own. */
+export const GAP_PER = Object.freeze(['pulse', 'click']);
 /** Ends of a tempo ramp: stay at the target, start again, stop. */
 export const RAMP_ENDS = Object.freeze(['stay', 'loop', 'stop']);
 /** Durations offered for growing silences (minutes). */
@@ -177,6 +197,7 @@ export const GROW_MINUTES = Object.freeze([1, 2, 3, 5, 10, 15, 20, 30]);
  * @property {string} mode One of {@link GAP_MODES}.
  * @property {number} on Bars with click (1 to 8), `bars` mode.
  * @property {number} off Bars without click (1 to 8), `bars` mode.
+ * @property {'click'} [per] The random silences cut click by click (2.53); absent: whole pulses.
  * @property {number} pct Silenced pulses (%), 10 to 90, `random` mode.
  * @property {number} from Silenced pulses at the start (%), 0 to 80, `grow` mode.
  * @property {number} to Silenced pulses at the end (%), 10 to 90, `grow` mode.
@@ -254,7 +275,18 @@ export function rampTempo(s, i) {
 }
 
 /**
- * Silenced share of the pulses (0 to 1) after `elapsed` seconds.
+ * Do the random silences cut click by click now (2.53)? Without a subdivision
+ * (none chosen, /8 and /16, grouping), a pulse has one click: whole pulses are cut.
+ * @param {module:metronome~MetroSettings} s
+ * @returns {boolean}
+ */
+export function gapByClick(s) {
+  const drawn = s.gap.mode === 'random' || s.gap.mode === 'grow';
+  return drawn && s.gap.per === 'click' && subOffsets(s).length > 0;
+}
+
+/**
+ * Silenced share of the pulses, or of the clicks (0 to 1), after `elapsed` seconds.
  * @param {module:metronome~MetroSettings} s
  * @param {number} elapsed
  * @returns {number}
@@ -288,7 +320,8 @@ function rng(seed) {
  *
  * - `bars`: the whole bar is silent when `i mod (on + off) >= on`;
  * - `random` and `grow`: each pulse is silenced with the probability given
- *   by {@link gapShare}, drawn from `seed` and `i` (reproducible).
+ *   by {@link gapShare}, drawn from `seed` and `i` (reproducible); click by
+ *   click ({@link gapByClick}), each click is drawn, the one of the pulse too.
  *
  * @param {module:metronome~MetroSettings} s
  * @param {number} i Bar index since the start.
@@ -307,7 +340,9 @@ export function planBar(s, i, elapsed, seed) {
   const share = gapShare(s, elapsed);
   if (!share) return { tempo, mute: null };
   const next = rng(seed ^ Math.imul(i + 1, 0x9e3779b1));
-  return { tempo, mute: Array.from({ length: s.num }, () => next() < share) };
+  const draw = (length) => Array.from({ length }, () => next() < share);
+  if (gapByClick(s)) return { tempo, mute: null, cut: draw(s.num * (subOffsets(s).length + 1)) };
+  return { tempo, mute: draw(s.num) };
 }
 
 /**

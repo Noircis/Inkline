@@ -16,6 +16,7 @@ import { t } from '../../i18n.js';
 import {
   DENS,
   GAP_MODES,
+  GAP_PER,
   GROUP_BARS_MAX,
   GROUP_SIZES,
   GROUP_VALUES,
@@ -39,6 +40,7 @@ import {
   barRows,
   canCountGroups,
   canTwoFour,
+  gapByClick,
   groupChoices,
   groupHeads,
   grouped,
@@ -447,7 +449,8 @@ function optionsBody() {
 }
 
 /**
- * Silences: the four modes, and the settings of the chosen one.
+ * Silences: the four modes, and the settings of the chosen one. Drawn at
+ * random, they cut whole pulses or each click (2.53).
  * @returns {string}
  */
 function gapBody() {
@@ -465,7 +468,21 @@ function gapBody() {
     html +=
       field(t('metro.gapOn'), menu('gap.on', range(1, 8), g.on)) +
       field(t('metro.gapOff'), menu('gap.off', range(1, 8), g.off));
-  if (g.mode === 'random') html += field(t('metro.gapPct'), menu('gap.pct', range(10, 90, 10), g.pct, pct));
+  const drawn = g.mode === 'random' || g.mode === 'grow';
+  if (drawn)
+    html += block(
+      t('metro.gapPer'),
+      choice(
+        'gapPer',
+        GAP_PER.map((v) => ({ v, label: t('metro.gapPers.' + v) })),
+        g.per || 'pulse',
+      ) + (g.per && !gapByClick(M.s) ? `<p class="mhint">${esc(t('metro.gapNoSub'))}</p>` : ''),
+    );
+  if (g.mode === 'random')
+    html += field(
+      t(g.per ? 'metro.gapPctClick' : 'metro.gapPct'),
+      menu('gap.pct', range(10, 90, 10), g.pct, pct),
+    );
   if (g.mode === 'grow')
     html +=
       field(t('metro.gapFrom'), menu('gap.from', range(0, 80, 10), g.from, pct)) +

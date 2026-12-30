@@ -36,6 +36,7 @@ import {
   rampTempo,
   rampBars,
   rampSteps,
+  gapByClick,
   gapShare,
   streams,
   chunkEvents,
@@ -337,6 +338,78 @@ test('a silenced pulse takes its subdivisions with it', () => {
   const c = chunkEvents(s, [{ tempo: 60, mute: [false, true, false, true] }]);
   assert.ok(c.events.every((e) => !(e.t >= 1 && e.t < 2) && !(e.t >= 3 && e.t < 4)));
   assert.equal(c.events.length, 8); // 2 pulses × (1 + 3 subdivisions)
+});
+
+test('random silences click by click: the share asked for, on every click, reproducible', () => {
+  const s = withSubdiv(S({ tempo: 60, gap: { mode: 'random', pct: 30, per: 'click' } }), '16');
+  assert.ok(gapByClick(s) && streams(s));
+  const N = 2000;
+  const cut = [0, 0, 0, 0];
+  let mixed = 0;
+  for (let i = 0; i < N; i++) {
+    const p = planBar(s, i, 0, 7);
+    assert.equal(p.cut.length, 16);
+    p.cut.forEach((v, k) => (cut[k % 4] += v ? 1 : 0));
+    if (new Set(p.cut.slice(0, 4)).size === 2) mixed++;
+  }
+  // The click of the pulse is drawn like the others.
+  for (const n of cut) assert.ok(n / (4 * N) > 0.27 && n / (4 * N) < 0.33, String(cut));
+  assert.ok(mixed > N / 2, 'clicks of one pulse are drawn apart');
+  assert.deepEqual(planBar(s, 12, 0, 7), planBar(s, 12, 0, 7));
+  assert.notDeepEqual(planBar(s, 12, 0, 7).cut, planBar(s, 12, 0, 8).cut);
+  // Growing silences: the same draw.
+  const g = S({ ...s, gap: { mode: 'grow', from: 0, to: 80, minutes: 5, per: 'click' } });
+  assert.deepEqual(planBar(g, 0, 0, 1), { tempo: 60, mute: null });
+  assert.equal(planBar(g, 0, 300, 1).cut.length, 16);
+});
+
+test('a click silenced on its own: sounds, lights, swing, polyrhythm', () => {
+  const s = S({ tempo: 60, num: 2, subdiv: '8', swing: 75, gap: { mode: 'random', per: 'click' } });
+  const plan = { tempo: 60, mute: null, cut: [true, false, false, true] };
+  const c = chunkEvents(s, [plan]);
+  assert.deepEqual(
+    c.events.map((e) => [e.t, e.kind]),
+    [
+      [0.75, 'sub'],
+      [1, 'pulse'],
+    ],
+  );
+  assert.deepEqual(
+    c.marks.map((m) => [m.silent, m.cut]),
+    [
+      [true, [true, false]],
+      [false, [false, true]],
+    ],
+  );
+  // A hit goes with the click it falls on or after: 0, 0.5, 1, 1.5 beats, the offbeats at 0.75.
+  const poly = chunkEvents(withPoly(s, { on: true, n: 4 }), [plan]);
+  assert.deepEqual(
+    poly.polys.map((p) => p.silent),
+    [true, true, false, false],
+  );
+  assert.equal(poly.events.filter((e) => e.kind === 'poly').length, 2);
+});
+
+test('click by click without a subdivision: the same silences as whole pulses', () => {
+  const random = (o, per) => S({ ...o, gap: { mode: 'random', pct: 50, ...per } });
+  for (const o of [{}, { num: 7, den: 8 }, { subdiv: '16', grouping: { on: true, n: 3 } }]) {
+    const s = random(o, { per: 'click' });
+    assert.ok(!gapByClick(s));
+    for (let i = 0; i < 20; i++) assert.deepEqual(planBar(s, i, 0, 7), planBar(random(o), i, 0, 7));
+  }
+  assert.ok(!gapByClick(S({ subdiv: '16', gap: { mode: 'bars', per: 'click' } })));
+});
+
+test('click by click: optional field, checked, kept in presets', () => {
+  assert.ok(!('per' in METRO_DEFAULTS.gap));
+  for (const per of [undefined, 'pulse', 'x', true, 1]) assert.ok(!('per' in S({ gap: { per } }).gap));
+  const s = S({ subdiv: '8', gap: { mode: 'random', per: 'click' } });
+  assert.equal(s.gap.per, 'click');
+  assert.equal(applyPreset(S(), { id: 'a', name: 'a', s: presetPart(s) }).gap.per, 'click');
+  assert.equal(applyPreset(s, { id: 'a', name: 'a', s: presetPart(S()) }).gap.per, undefined);
+  assert.ok(
+    sameAsStored(s, presetPart(s)) && !sameAsStored(s, presetPart(S({ ...s, gap: { mode: 'random' } }))),
+  );
 });
 
 test('tempo ramp: steps, target, end', () => {

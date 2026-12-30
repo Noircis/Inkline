@@ -4,6 +4,17 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.53.0] - 2026-12-30
+
+### Added
+
+- **Random silences, click by click**: in the Silences of the metronome, Random and Growing can now cut each click of the subdivision on its own, the click of the beat included, instead of whole beats. Whole beats stay the default. The lights show each cut click in grey, on the inner ring of the dial and on the Subdivision page.
+- A hit of the polyrhythm is cut with the click it falls on. Without a subdivision (/8 and /16, grouping), a beat has a single click: whole beats are cut, as before.
+
+### Changed
+
+- The Subdivision page shows in grey the clicks of a beat cut by any silence, as the dial does.
+
 ## [2.52.0] - 2026-12-28
 
 ### Added

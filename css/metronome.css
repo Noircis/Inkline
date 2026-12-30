@@ -111,10 +111,12 @@
 .mlight.on .fill {
   background: var(--accent);
 }
+.mbar.on.cut,
 .silent-bar .mbar.on,
 .silent-bar .mlight.on {
   border-color: var(--muted);
 }
+.mbar.on.cut .fill,
 .silent-bar .mbar.on .fill,
 .silent-bar .mlight.on .fill {
   background: var(--muted);
@@ -306,8 +308,12 @@
   stroke: var(--muted);
 }
 .silent-bar .sg.on .sf,
-.silent-bar .sc.on {
+.sc.on.cut {
   fill: var(--muted);
+}
+.sc.off.on.cut {
+  fill: none;
+  stroke: var(--muted);
 }
 .mpoly-dot {
   fill: var(--ink);
@@ -889,6 +895,9 @@
   padding: 0 4px;
   font-size: var(--t-s);
   color: var(--muted);
+}
+.mblk .mhint {
+  margin-top: 8px;
 }
 .mempty {
   margin: 8px 0;

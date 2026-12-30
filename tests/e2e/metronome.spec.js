@@ -343,6 +343,61 @@ test('random silences: bars rendered ahead, chunk after chunk; lights in grey', 
   await expect(page.locator('.metro-play')).not.toHaveClass(/on/);
 });
 
+test('random silences click by click: chosen, kept, shown click by click on the lights', async ({ page }) => {
+  await openApp(page);
+  await page.click('[data-metro-open]');
+  await steps(page, -1, 60);
+  await goPage(page, 'gap');
+  await expect(page.locator('[data-k="gapPer"]')).toHaveCount(0);
+  await page.check('input[data-k="gapMode"][value="random"]');
+  await expect(page.locator('[data-k="gapPer"][value="pulse"]')).toBeChecked();
+  await expect(page.locator('.mscroll')).toContainText('Pulsations coupées');
+  await page.check('[data-k="gapPer"][value="click"]');
+  await expect(page.locator('.mscroll')).toContainText('Clics coupés');
+  // No subdivision yet: said, and the main page stays as it was.
+  await expect(page.locator('.mscroll')).toContainText('Pas de subdivision active');
+  await page.selectOption('[data-k="gap.pct"]', '50');
+  await page.click('[data-m="back"]');
+  await expect(page.locator('[data-work="gap"] small')).toHaveText('Hasard');
+  await goPage(page, 'subdiv');
+  await page.check('[data-k="subdiv"][value="16"]');
+  await page.click('[data-m="back"]');
+  await expect(page.locator('[data-work="gap"] small')).toHaveText('Hasard, par clic');
+  await page.reload();
+  await page.click('[data-metro-open]');
+  await goPage(page, 'gap');
+  await expect(page.locator('[data-k="gapPer"][value="click"]')).toBeChecked();
+  await expect(page.locator('.mscroll')).not.toContainText('Pas de subdivision active');
+  await page.click('[data-m="back"]');
+
+  // Within one pulse, some clicks are lit in grey and others not: on the dial, then on the page.
+  const mixed = () =>
+    page.evaluate(
+      () =>
+        new Promise((done) => {
+          const seen = {};
+          const end = performance.now() + 9000;
+          const watch = () => {
+            const el = document.querySelector('[data-click].on');
+            if (el) {
+              const beat = el.dataset.click.split('.')[0];
+              (seen[beat] ||= new Set()).add(el.classList.contains('cut'));
+              if (seen[beat].size === 2) return done(true);
+            }
+            if (performance.now() > end) return done(false);
+            requestAnimationFrame(watch);
+          };
+          watch();
+        }),
+    );
+  await page.click('.metro-play');
+  expect(await mixed()).toBe(true);
+  await goPage(page, 'subdiv');
+  expect(await mixed()).toBe(true);
+  await page.click('.metro-play');
+  await expect(page.locator('.cut')).toHaveCount(0);
+});
+
 test('tempo ramp: the number follows, then the metronome stops at the end', async ({ page }) => {
   await openApp(page);
   await page.click('[data-metro-open]');

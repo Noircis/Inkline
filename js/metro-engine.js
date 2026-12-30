@@ -879,11 +879,12 @@ function lastBefore(arr, now) {
 /**
  * Pulse sounding now, for the lights (read from the audio clock, output
  * latency included).
- * @returns {?{k: number, beat: number, bar: number, phrase: number, level: number, silent: boolean, tempo: number, poly: ?{k: number, hit: number, silent: boolean}}}
+ * @returns {?{k: number, beat: number, bar: number, phrase: number, level: number, silent: boolean, cut: (Array.<boolean>|undefined), tempo: number, poly: ?{k: number, hit: number, silent: boolean}}}
  *   `k`: pulse counter (changes on every pulse); `bar`: bar index (in the
  *   cycle, or since the start of a stream); `phrase`: the same since the start
  *   of the grouping (2.45); `poly`: the last polyrhythm hit
- *   (2.15), its own counter `k`; `null` when nothing sounds yet.
+ *   (2.15), its own counter `k`; `cut`: clicks of the pulse silenced one by
+ *   one (2.53); `null` when nothing sounds yet.
  */
 export function position() {
   if (!running) return null;
@@ -908,6 +909,7 @@ export function position() {
       phrase: m.phrase,
       level: m.level,
       silent: m.silent,
+      cut: m.cut,
       tempo: m.tempo,
       into: now - m.t,
       poly,

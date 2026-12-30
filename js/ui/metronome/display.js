@@ -63,7 +63,7 @@ const clickOf = (p) => clickAt(M.s, p.into / pulseSeconds(M.s, p.tempo));
 /**
  * Lights the sounding pulse in the sheet and the mini-bar, and on the dial
  * the click of the subdivision, or the note of the grouping.
- * @param {?{k: number, beat: number, bar: number, phrase: number, level: number, into: number, tempo: number}} p
+ * @param {?{k: number, beat: number, bar: number, phrase: number, level: number, silent: boolean, cut: (Array.<boolean>|undefined), into: number, tempo: number}} p
  */
 export function paintLights(p) {
   const silent = !!p && p.silent;
@@ -76,10 +76,15 @@ export function paintLights(p) {
     box.querySelectorAll(sel).forEach((el, i) => el.classList.toggle('on', !!p && i === p.beat));
     box.classList.toggle('silent-bar', silent);
   }
-  const click = p ? `${p.beat}.${clickOf(p)}` : '';
-  sheet
-    .querySelectorAll('[data-click]')
-    .forEach((el) => el.classList.toggle('on', /** @type {SVGElement} */ (el).dataset.click === click));
+  const c = p ? clickOf(p) : 0;
+  const click = p ? `${p.beat}.${c}` : '';
+  // Silenced on its own (2.53), or with its pulse.
+  const cut = !!p && (p.cut?.[c] ?? silent);
+  sheet.querySelectorAll('[data-click]').forEach((el) => {
+    const on = /** @type {SVGElement} */ (el).dataset.click === click;
+    el.classList.toggle('on', on);
+    el.classList.toggle('cut', on && cut);
+  });
   const pb = sheet.querySelector('#mPoly');
   if (pb) {
     const hit = p && p.poly ? p.poly.hit : -1;
