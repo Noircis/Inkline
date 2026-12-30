@@ -42,6 +42,8 @@ import {
   defaultPolyLevels,
 } from './plan.js';
 
+import { EQ_VALUES, LINES_MAX, LINE_BARS_MAX, LINE_FIELDS, validEq } from './series.js';
+
 /** Default settings: 4/4 at 120. */
 export const METRO_DEFAULTS = Object.freeze({
   tempo: 120,
@@ -205,6 +207,47 @@ function sanitizeGrouping(r) {
 }
 
 /**
+ * Validates one line of a series: its time signature like that of the settings.
+ * @param {*} r
+ * @returns {module:metronome/series~SeriesLine}
+ */
+function sanitizeLine(r) {
+  const own = sanitizeMetro(Object.fromEntries(LINE_FIELDS.map((k) => [k, r[k]])));
+  return /** @type {any} */ ({
+    ...lineHead(r),
+    ...Object.fromEntries(LINE_FIELDS.map((k) => [k, own[k]])),
+  });
+}
+
+/**
+ * Bars and equivalence of a line.
+ * @param {Object} r
+ * @returns {{bars: number, eq: (Array.<number>|undefined)}}
+ */
+function lineHead(r) {
+  const eq = Array.isArray(r.eq) && r.eq.length === 2 && validEq(r.eq[0], r.eq[1]) ? r.eq.slice() : null;
+  const usual = eq && eq[0] === 4 && eq[1] === 4;
+  return { bars: int(r.bars, 1, LINE_BARS_MAX, 4), ...(eq && !usual ? { eq } : {}) };
+}
+
+/**
+ * Validates a series of time signatures (2.54): absent without a second line.
+ * @param {*} r
+ * @returns {?module:metronome/series~SeriesSettings}
+ */
+function sanitizeSeries(r) {
+  if (!r || typeof r !== 'object' || !Array.isArray(r.more)) return null;
+  const more = r.more.filter((l) => l && typeof l === 'object').slice(0, LINES_MAX - 1);
+  if (!more.length) return null;
+  return {
+    on: bool(r.on, false),
+    unit: EQ_VALUES.includes(r.unit) ? r.unit : 4,
+    ...lineHead(r),
+    more: more.map(sanitizeLine),
+  };
+}
+
+/**
  * Validates stored or imported settings: unknown values fall back to the
  * defaults; groups, levels and subdivision levels are reset when they do not
  * match the time signature.
@@ -260,6 +303,8 @@ export function sanitizeMetro(r) {
   if (s.jazz === '24' && !canTwoFour(s)) s.jazz = 'off';
   // One second voice at a time.
   if (s.grouping.on) s.poly.on = false;
+  const seq = sanitizeSeries(o.seq);
+  if (seq) s.seq = seq;
   return s;
 }
 
@@ -376,6 +421,7 @@ const PRESET_FIELDS = [
   'ramp',
   'poly',
   'grouping',
+  'seq',
 ];
 
 /**
@@ -385,7 +431,7 @@ const PRESET_FIELDS = [
  */
 export function presetPart(s) {
   const o = {};
-  PRESET_FIELDS.forEach(
+  PRESET_FIELDS.filter((k) => s[k] !== undefined).forEach(
     (k) =>
       (o[k] = Array.isArray(s[k]) ? s[k].slice() : s[k] && typeof s[k] === 'object' ? { ...s[k] } : s[k]),
   );
@@ -400,7 +446,7 @@ export function presetPart(s) {
  * @returns {module:metronome~MetroSettings}
  */
 export function applyPreset(current, p) {
-  return sanitizeMetro({ ...current, ...presetPart(sanitizeMetro(p.s)) });
+  return sanitizeMetro({ ...current, seq: undefined, ...presetPart(sanitizeMetro(p.s)) });
 }
 
 /**
@@ -450,7 +496,7 @@ const SWING_STYLE = /swing|waltz|blues|gospel|ballad/i;
 /**
  * Settings from a staff or chart block: its time signature, its tempo
  * (quarter notes per minute, converted to what the metronome counts) and its
- * swing. The rest of the settings is kept.
+ * swing. The rest of the settings is kept, except a series: a block has one time signature.
  *
  * - Compound /8 (6/8, 12/8): the tempo counts dotted quarters (× 2/3).
  * - Otherwise it counts pulses: × 2 in /8, × 1/2 in /2.
@@ -467,7 +513,7 @@ export function fromBlock(s, b) {
   const [n, den] = String(b.time || '4/4')
     .split('/')
     .map(Number);
-  const next = withMeter(s, Number.isInteger(n) ? n : 4, den);
+  const next = withMeter({ ...s, seq: undefined }, Number.isInteger(n) ? n : 4, den);
   const compound = next.den === 8 && next.groups.every((g) => g === 3);
   const q = num(b.tempo) ? b.tempo : 120;
   const swing = b.type === 'grid' ? SWING_STYLE.test(b.style || '') && next.den <= 4 : !!b.swing;

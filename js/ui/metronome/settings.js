@@ -6,9 +6,18 @@
  */
 
 import * as engine from '../../metro-engine.js';
-import { clampTempo, neighbours, sanitizeMetro, tempoMarking, unitGlyph } from '../../metronome.js';
+import {
+  clampTempo,
+  neighbours,
+  noteGlyph,
+  pulseSeconds,
+  sanitizeMetro,
+  tempoMarking,
+  unitGlyph,
+  withView,
+} from '../../metronome.js';
 import { setMeta } from '../../storage.js';
-import { M, hooks, mini, notify, sheet } from './store.js';
+import { M, hooks, mini, notify, picked, sheet } from './store.js';
 
 /** Saves the settings and hands them to the engine. */
 export function save() {
@@ -17,18 +26,35 @@ export function save() {
 }
 
 /**
- * Changes settings, then redraws.
+ * Changes settings (those of the line being set, in a series), then redraws.
  * @param {Object} patch
  */
 export function update(patch) {
-  replace(sanitizeMetro({ ...M.s, ...patch }));
+  replace(sanitizeMetro({ ...picked(), ...patch }));
 }
 
 /**
- * Replaces the settings with derived ones, then saves and redraws.
+ * Puts back settings derived from those of the line being set
+ * ({@link module:ui/metronome/store.picked|picked}), without redrawing.
+ * @param {module:metronome~MetroSettings} next
+ */
+export function putBack(next) {
+  M.s = withView(M.s, M.pick, next);
+}
+
+/**
+ * The same, then saves and redraws.
  * @param {module:metronome~MetroSettings} next
  */
 export function replace(next) {
+  replaceAll(withView(M.s, M.pick, next));
+}
+
+/**
+ * Replaces all the settings, then saves and redraws.
+ * @param {module:metronome~MetroSettings} next
+ */
+export function replaceAll(next) {
   M.s = next;
   save();
   hooks.render();
@@ -56,6 +82,15 @@ export function paintTempo(v) {
 }
 
 /**
+ * Tempo of the line being set, in its own note: what its equivalence gives.
+ * @returns {string} "♩ = 150".
+ */
+export function lineTempo() {
+  const s = picked();
+  return `${noteGlyph(1 / s.den)} = ${Math.round(600 / pulseSeconds(s)) / 10}`;
+}
+
+/**
  * Changes the tempo without redrawing everything (drag, steps, tap): only the
  * numbers change; the engine gets the new tempo at most every 60 ms.
  * @param {number} bpm
@@ -69,6 +104,8 @@ export function setTempo(bpm, persist = true) {
   paintTempo(v);
   const mt = mini.querySelector('.mm-tempo');
   if (mt) mt.textContent = `${M.s.ramp.on ? '\u2934 ' : ''}${unitGlyph(M.s)} ${v}`;
+  const line = sheet.querySelector('#mLineTempo');
+  if (line) line.textContent = lineTempo();
   const here = sheet.querySelector('.mnote');
   if (here) here.outerHTML = hooks.targetHtml(); // saved / to update
   notify();

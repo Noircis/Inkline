@@ -60,6 +60,12 @@
  * sounding ({@link module:metronome/grouping|grouping}). It takes the place of
  * the subdivision and of the polyrhythm while it plays.
  *
+ * ## Series of time signatures (2.54)
+ *
+ * 4 bars of 4/4 then 4 bars of 3/4, in a loop, at one tempo
+ * ({@link module:metronome/series|series}). Each line has its time signature,
+ * groups, levels and an equivalence (♩ = ♩.); everything else is shared.
+ *
  * ## Notes (2.15)
  *
  * A note may keep its own metronome settings (`note.metro`, the preset part),
@@ -74,6 +80,7 @@
  * - {@link module:metronome/plan|plan}: clicks of a bar, silences, ramp, polyrhythm, cycles;
  * - {@link module:metronome/grouping|grouping}: groups of notes over the barlines;
  * - {@link module:metronome/written|written}: the same, written as a rhythm;
+ * - {@link module:metronome/series|series}, {@link module:metronome/series-edit|series-edit}: series of time signatures, and their changes;
  * - {@link module:metronome/settings|settings}: defaults, validation, presets, blocks;
  * - {@link module:metronome/dial|dial}, {@link module:metronome/spiral|spiral}: drawings.
  */
@@ -98,6 +105,9 @@
  * @property {module:metronome/plan~RampSettings} ramp Tempo ramp (2.14).
  * @property {module:metronome/plan~PolySettings} poly Polyrhythm (2.15).
  * @property {module:metronome/grouping~GroupingSettings} grouping Grouping (2.45).
+ * @property {module:metronome/series~SeriesSettings} [seq] Series of time signatures (2.54).
+ * @property {module:metronome/series~LinePace} [pace] Only in the settings of one line of a series, never stored.
+ * @property {module:metronome/series~SeriesRound} [round] The same, with a grouping.
  * @property {boolean} written Show the grouping written as a rhythm, not as a spiral (2.46).
  * @property {boolean} vibrate Vibrate on each audible pulse.
  * @property {boolean} flash Full-screen flash on each audible pulse.
@@ -115,6 +125,8 @@
 export * from './metronome/meter.js';
 export * from './metronome/plan.js';
 export * from './metronome/grouping.js';
+export * from './metronome/series.js';
+export * from './metronome/series-edit.js';
 export * from './metronome/settings.js';
 export * from './metronome/dial.js';
 export * from './metronome/spiral.js';

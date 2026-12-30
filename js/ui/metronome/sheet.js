@@ -10,9 +10,10 @@ import * as lists from './lists.js';
 import { t } from '../../i18n.js';
 import { closeOverlay, openOverlay } from '../nav.js';
 import { paintLights, renderMini } from './display.js';
-import { mainHtml } from './pages.js';
+import { lightsHtml, mainHtml, stageHtml } from './pages.js';
 import { PAGE_BODIES, pageHtml, presetsHtml } from './panels.js';
-import { M, WIDE, hooks, isWide, notify, sheet } from './store.js';
+import { pickSubdivided } from './series.js';
+import { M, WIDE, hooks, isWide, notify, sheet, shown, views } from './store.js';
 import { loadTargetSettings } from './targets.js';
 
 /**
@@ -25,6 +26,7 @@ export function openSheet(fromHeader = false) {
   if (fromHeader) loadTargetSettings();
   M.sheetOpen = true;
   M.view = 'main';
+  M.pick = 0;
   M.editing = null;
   sheet.hidden = false;
   document.documentElement.classList.add('metro-open');
@@ -93,6 +95,7 @@ let drawn = '';
  * @param {string} page
  */
 export function showPage(page) {
+  if (page === 'subdiv') pickSubdivided();
   // The time signature is the main page of a wide screen.
   const home = page === 'meter' && isWide();
   if (M.view === 'main') return home ? undefined : openPage(page);
@@ -128,6 +131,33 @@ export function render() {
   }
   renderMini();
   notify();
+}
+
+/**
+ * Another line of the series sounds: what shows it is drawn again, and
+ * nothing else, so that a panel being used stays as it is.
+ * @param {number} k
+ */
+export function showLine(k) {
+  M.line = k;
+  M.lastK = null;
+  const stage = sheet.querySelector('.metro-stage');
+  if (stage) {
+    const { scrollTop } = stage;
+    const across = sheet.querySelector('#mSeries')?.scrollLeft || 0;
+    stage.outerHTML = stageHtml();
+    sheet.querySelector('.metro-stage').scrollTop = scrollTop;
+    const strip = sheet.querySelector('#mSeries');
+    if (strip) strip.scrollLeft = across;
+    const tile = sheet.querySelector('.mtile[data-page="meter"] .mitem-val');
+    if (tile) tile.textContent = `${shown().num}/${shown().den}`;
+  } else {
+    // A page of a phone: its lights, unless they are the beats being set.
+    const lights = sheet.querySelector('.mlights');
+    if (lights) lights.outerHTML = lightsHtml();
+  }
+  renderMini();
+  if (views.size) notify();
 }
 
 // The screen was turned, or the window resized: one column or two.

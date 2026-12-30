@@ -15,6 +15,9 @@
  *   and opens a **sub-page**: a panel between the beats and the bottom bar,
  *   so that the tempo and Start stay in reach. A sub-page has its own history entry: Android's
  *   back button returns to the main page.
+ * - A series of time signatures (2.54): its lines are under the dial, which shows
+ *   the one playing; the page of the time signature sets the one chosen
+ *   ({@link module:ui/metronome/series|ui/metronome/series}).
  * - On a wide screen (2.44), the dial stays on the left and the pages open in
  *   a panel on the right, the time signature first.
  * - Collapsed while playing, the metronome becomes a **mini-bar** at the
@@ -50,7 +53,7 @@
  * ## Files
  *
  * `store` (shared state, elements, hooks), `settings`, `sheet`, `pages` (main
- * page), `panels` (sub-pages), `targets`, `display`, `events`, `lists`; this index wires them together
+ * page), `panels` (sub-pages), `series`, `targets`, `display`, `events`, `lists`; this index wires them together
  * and holds what other screens use.
  */
 import * as engine from '../../metro-engine.js';
@@ -63,14 +66,15 @@ import { onChange, onClick, onInput, onPointerDown, onSubmit, tap, toggleBar, to
 import { pageHtml } from './panels.js';
 import { groupingViewHtml } from './grouping.js';
 import { save, setTempo, update } from './settings.js';
-import { openPage, openSheet, render } from './sheet.js';
-import { M, hooks, listeners, mini, sheet, views } from './store.js';
+import { openPage, openSheet, render, showLine } from './sheet.js';
+import { M, hooks, listeners, mini, sheet, shown, views } from './store.js';
 import { targetHtml } from './targets.js';
 
 export { registerMetroTarget } from './targets.js';
 
 hooks.render = render;
 hooks.openSheet = openSheet;
+hooks.showLine = showLine;
 hooks.targetHtml = targetHtml;
 
 for (const el of [sheet, mini]) el.addEventListener('click', onClick);
@@ -106,6 +110,7 @@ function trackUse() {
   if (M.wasRunning && !running) {
     M.stoppedAt = Date.now();
     M.stoppedTempo = M.liveTempo || M.s.tempo;
+    M.line = 0; // it starts again on the first line
   }
   if (running && !M.wasRunning) M.liveTempo = M.s.tempo;
   M.wasRunning = running;
@@ -209,7 +214,7 @@ export function showGrouping(el) {
       if (b) update({ written: b.dataset.gview === 'rhythm' });
     });
   }
-  const s = M.s;
+  const s = shown();
   const key = JSON.stringify([s.grouping, s.num, s.den, s.groups, s.swing, s.levels, s.jazz, s.written]);
   if (el.dataset.shown === key) return;
   el.dataset.shown = key;

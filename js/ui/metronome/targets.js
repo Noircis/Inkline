@@ -100,6 +100,7 @@ export function loadTargetSettings() {
   const tg = target();
   if (!tg || !tg.autoload || !tg.stored || engine.isRunning() || M.loadedFor === tg.visit) return;
   M.loadedFor = tg.visit;
+  M.pick = 0;
   if (sameAsStored(M.s, tg.stored)) return;
   const prev = M.s;
   M.s = applyPreset(M.s, { s: tg.stored });

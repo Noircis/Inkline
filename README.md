@@ -105,12 +105,14 @@ js/
   random-grid.js      random chord charts: qualities, seeded draw, settings
   scales.js           scales: major, melodic minor and diminished modes, spelling, key signature, degrees, chords
   exercise.js         random rhythm exercises (reproducible draw by number)
-  metronome.js        metronome: any time signature, groups, levels, jazz modes, subdivisions, silences, tempo ramp, polyrhythm, grouping, presets, settings from a block or a note (re-exports the files below)
+  metronome.js        metronome: any time signature, groups, levels, jazz modes, subdivisions, silences, tempo ramp, polyrhythm, grouping, series of time signatures, presets, settings from a block or a note (re-exports the files below)
   metronome/
     dial.js           the dial: one bar as a ring, as SVG (pulses, clicks of the subdivision, polyrhythm, tempo)
     grouping.js       grouping: notes of a group over the barlines, phrase, graduation
     meter.js          time signature, groups, levels, labels, tempo markings, tap tempo
     plan.js           clicks of a bar, polyrhythm, silences, tempo ramp, cycles, chunks
+    series.js         series of time signatures: lines, equivalence, place of a bar, settings of one line
+    series-edit.js    changes to a series: on or off, lines, bars, equivalence, one line set alone
     settings.js       defaults, validation, consistent changes, presets, settings from a block
     spiral.js         the spiral of the grouping inside the dial, as SVG
     written.js        the grouping written as a rhythm line
@@ -166,6 +168,7 @@ js/
       panels.js       HTML of the sub-pages: time signature, subdivision, sound, practice tools, options, presets
       targets.js      settings kept in a note or a practice item, settings from a block
       grouping.js     grouping: values as notes, bars of the phrase, spiral or rhythm, lights, notes of the mini-bar
+      series.js       series of time signatures: lines under the dial and in the mini-bar, list of lines, equivalence
       display.js      mini-bar, beat lights, ramp, vibration, flash, wake lock
       events.js       taps, drags, form changes
       lists.js        metronome lists: Lists tab, list editor, line of the list playing
@@ -226,7 +229,7 @@ See the `model` module for the details of the types. In short:
 
 The format is backward compatible: a note created in 1.0 opens in the latest version. Each note carries a creation date (`created`) and a modification date (`updated`); for notes from before 1.7.0, the creation date was initialized with the modification date.
 
-The metronome settings and presets (2.11) are also metadata (`metro`, `metroPresets`). Since 2.15, a note may keep its own metronome settings (`metro`: tempo, time signature, levels, subdivision, jazz, silences, ramp, polyrhythm, grouping); they travel with a shared note.
+The metronome settings and presets (2.11) are also metadata (`metro`, `metroPresets`). Since 2.15, a note may keep its own metronome settings (`metro`: tempo, time signature, levels, subdivision, jazz, silences, ramp, polyrhythm, grouping, series); they travel with a shared note. A series of time signatures (2.54) is the optional field `seq` of these settings: `{ on, unit, bars, eq, more }`. The settings themselves are its first line, `more` holds the others (`{ bars, eq, num, den, groups, levels, subdiv, subLevels, jazz, onceBeat }`); `unit` is the note the tempo counts, and `eq: [a, b]` (sixteenths) says that note `b` of the line lasts as long as note `a` at the tempo.
 
 Since 2.0, a note can carry `folder` (folder id) and `pinned`; since 2.8.6, `cats` (ids of categories of its folder). Folders `{ id, name, color, created, cats }` are stored separately; a note without a folder, or whose folder disappeared, is "unfiled".
 

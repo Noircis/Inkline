@@ -43,6 +43,12 @@ it here.
 | A23 | A part of a staff played alone starts at 0 and lasts its own duration.                                                                                                                                                                                                                | random              |
 | A24 | The click of a block falls on the beats of the measures as written: a pickup is the end of a measure, an incomplete measure is as short as its notes. The count goes on without a missing or added beat from the count-in to the first pass, and from one pass of a loop to the next. | random, e2e         |
 
+## Metronome (`metronome.test.js`)
+
+| Id  | Axiom                                                                                                                                                                                                                                                                  | Checked by |
+| --- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
+| A39 | In a series of time signatures, every bar starts where the one before ends, with its own beats, round after round: any time signature, group, equivalence, tempo, polyrhythm or grouping. Rendered in one piece or cut into chunks, the sounds fall at the same times. | random     |
+
 ## Drawing and touch (`drawing.test.js`, `../e2e/axioms.spec.js`)
 
 | Id  | Axiom                                                                                                                                                                                                                                           | Checked by                             |

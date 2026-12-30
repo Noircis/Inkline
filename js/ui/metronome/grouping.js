@@ -16,13 +16,14 @@ import {
   groupingBlock,
   groupingNoteAt,
   groupingNotes,
+  lineView,
   pulseSeconds,
   spiralSvg,
   wheelSvg,
   writtenAt,
 } from '../../metronome.js';
 import { staffFormat, staffWidth } from '../staff-size.js';
-import { M, mini, sheet, views } from './store.js';
+import { M, mini, sheet, shown, views } from './store.js';
 
 /** Flags of a single note, or beams of a triplet. */
 const FLAGS = { e: 1, et: 1, s: 2, st: 2 };
@@ -59,7 +60,7 @@ const STEPS_MAX = 16;
  * @returns {string}
  */
 export function phraseHtml() {
-  const n = groupingBars(M.s);
+  const n = groupingBars(shown());
   return n > STEPS_MAX
     ? '<span class="mramp-bar" aria-hidden="true"><span id="mPhraseFill"></span></span>'
     : `<span class="gsteps" id="mPhrase" aria-hidden="true">${'<i></i>'.repeat(n)}</span>`;
@@ -70,7 +71,7 @@ export function phraseHtml() {
  * @param {number} bar From 0.
  * @returns {string}
  */
-export const phraseText = (bar) => t('metro.groupBar', { n: bar + 1, total: groupingBars(M.s) });
+export const phraseText = (bar) => t('metro.groupBar', { n: bar + 1, total: groupingBars(shown()) });
 
 /**
  * The notes of a bar on a line, for the mini-bar.
@@ -78,7 +79,7 @@ export const phraseText = (bar) => t('metro.groupBar', { n: bar + 1, total: grou
  * @returns {string}
  */
 export function stripHtml(bar) {
-  return groupingNotes(M.s, bar)
+  return groupingNotes(shown(), bar)
     .map((n) => {
       const cls = !n.level ? 'rest' : n.first ? 'first' : 'note';
       return `<i class="${cls}" data-gk="${n.k}" style="left:${(n.a * 100).toFixed(2)}%;width:${((n.b - n.a) * 100).toFixed(2)}%"></i>`;
@@ -92,7 +93,7 @@ export function stripHtml(bar) {
  * Is the grouping shown written? Chosen, and possible ({@link module:metronome/written|written}).
  * @returns {boolean}
  */
-export const showsWritten = () => M.s.written && !!groupingBlock(M.s);
+export const showsWritten = () => shown().written && !!groupingBlock(shown());
 
 /**
  * Choice between the spiral and the rhythm.
@@ -100,7 +101,7 @@ export const showsWritten = () => M.s.written && !!groupingBlock(M.s);
  */
 export function viewChoice() {
   const on = showsWritten();
-  const can = !!groupingBlock(M.s);
+  const can = !!groupingBlock(shown());
   const tab = (v, label, off) =>
     `<button type="button" role="radio" data-gview="${v}" aria-checked="${(v === 'rhythm') === on}"${off ? ' disabled' : ''}>${esc(label)}</button>`;
   return `<div class="seg gviews" role="radiogroup" aria-label="${esc(t('metro.groupView'))}">${tab('wheel', t('metro.groupWheel'), false)}${tab('rhythm', t('metro.groupWritten'), !can)}</div>`;
@@ -115,7 +116,7 @@ export const scoreHtml = () =>
  * @returns {string}
  */
 export function groupingViewHtml() {
-  return `${viewChoice()}${showsWritten() ? scoreHtml() : wheelSvg(M.s)}<p class="gphrase mhint">${esc(phraseText(0))}</p>`;
+  return `${viewChoice()}${showsWritten() ? scoreHtml() : wheelSvg(shown())}<p class="gphrase mhint">${esc(phraseText(0))}</p>`;
 }
 
 /**
@@ -130,7 +131,7 @@ const scores = new WeakMap();
  * @param {HTMLElement} el
  */
 function drawScore(el) {
-  const w = groupingBlock(M.s);
+  const w = groupingBlock(shown());
   if (!w || !el.clientWidth) return;
   const { svg, L } = staffSvg(w.block, staffWidth(el), { fmt: staffFormat() });
   const { pos } = L.parts[0];
@@ -154,7 +155,7 @@ function paintScore(el, at) {
   if (!scores.has(el)) drawScore(el);
   const sc = scores.get(el);
   if (!sc) return;
-  const i = at ? writtenAt(M.s, sc.places, at.bar, at.f) : -1;
+  const i = at ? writtenAt(shown(), sc.places, at.bar, at.f) : -1;
   if (i === sc.lit) return;
   const items = el.querySelectorAll('g.it');
   if (items[sc.lit]) items[sc.lit].classList.remove('play');
@@ -179,10 +180,11 @@ function paintScore(el, at) {
  */
 export function noteOf(p) {
   if (!p || !M.s.grouping.on) return null;
-  const bar = p.phrase % groupingBars(M.s);
-  const beat = p.beat + Math.min(0.999999, Math.max(0, p.into / pulseSeconds(M.s, p.tempo)));
-  const f = Math.min(0.999999, beat / M.s.num);
-  return { bar, beat: p.beat, f, k: groupingNoteAt(M.s, bar, f) };
+  const s = lineView(M.s, p.line || 0);
+  const bar = p.phrase % groupingBars(s);
+  const beat = p.beat + Math.min(0.999999, Math.max(0, p.into / pulseSeconds(s, p.tempo)));
+  const f = Math.min(0.999999, beat / s.num);
+  return { bar, beat: p.beat, f, k: groupingNoteAt(s, bar, f) };
 }
 
 /** What each drawing shows: the bar, and for a spiral the beat it starts at. A redraw starts from bar 0. */
@@ -216,11 +218,11 @@ export function paintGrouping(p) {
     );
     el.classList.toggle('silent-bar', silent);
   };
-  const total = groupingBars(M.s);
+  const total = groupingBars(shown());
   for (const root of [sheet, ...views]) {
     root.querySelectorAll('.gsp').forEach((el) => {
       // On every beat, the spiral moves on: what was played leaves it.
-      redraw(el, bar || beat ? `${bar}.${beat}` : '0', () => spiralSvg(M.s, bar, beat / M.s.num));
+      redraw(el, bar || beat ? `${bar}.${beat}` : '0', () => spiralSvg(shown(), bar, beat / shown().num));
       light(el);
     });
     root.querySelectorAll('.gscore').forEach((el) => {
@@ -230,7 +232,7 @@ export function paintGrouping(p) {
     root.querySelectorAll('.gphrase').forEach((el) => (el.textContent = phraseText(bar)));
     root.querySelectorAll('.gbar').forEach((el) => (el.textContent = `${bar + 1}/${total}`));
   }
-  if (!M.s.grouping.on) return;
+  if (!shown().grouping.on) return;
   const strip = mini.querySelector('#mmGroup');
   if (strip) {
     redraw(strip, String(bar), () => stripHtml(bar));

@@ -1,6 +1,18 @@
 # Métronome : alternances de mesures
 
-Maquettes, rien n'est codé. `node design/mockups/metronome/alternances/shoot.mjs` les refait par-dessus la vraie appli.
+Codé en 2.54.0. Captures de la vraie appli : `node design/shoot.mjs after metronome-series mini-series`.
+
+<a href="apres/metronome-series-phone-light.png"><img src="apres/metronome-series-phone-light.png" width="24%" alt="En marche"></a>
+<a href="apres/metronome-series-long-phone-dark.png"><img src="apres/metronome-series-long-phone-dark.png" width="24%" alt="Cinq lignes, sombre"></a>
+<a href="apres/metronome-series-page-phone-light.png"><img src="apres/metronome-series-page-phone-light.png" width="24%" alt="Page Mesure, équivalence"></a>
+<a href="apres/mini-series-phone-light.png"><img src="apres/mini-series-phone-light.png" width="24%" alt="Mini-barre"></a>
+<a href="apres/metronome-series-page-pc-light.png"><img src="apres/metronome-series-page-pc-light.png" width="48%" alt="PC"></a>
+
+## Équivalence
+
+Chaque ligne a la sienne, ♩ = ♩ par défaut. ♩ = ♩. sur la ligne de 3/4 : sa noire pointée dure autant que la noire du tempo. Elle se compte toujours par rapport au tempo affiché, pas à la ligne d'avant : déplacer ou retirer une ligne ne change pas la vitesse des autres.
+
+Le reste de cette page décrit les maquettes d'avant le code.
 
 ## Où ranger la suite
 
@@ -71,8 +83,8 @@ Toutes les images existent avec `-light` et `-dark`.
 | Réglage                         | Pendant une alternance                                                                            |
 | ------------------------------- | ------------------------------------------------------------------------------------------------- |
 | Tempo                           | Un seul nombre, qui ne change pas d'une ligne à l'autre                                           |
-| De /4 à /8                      | Par défaut, la croche dure pareil. Au choix, le temps : ♩ = ♩. en passant de 4/4 à 6/8            |
-| Temps en groupes inégaux (7/8)  | Pas de temps unique : la croche reste égale dans les deux choix                                   |
+| De /4 à /8                      | Par défaut, la croche dure pareil. Au choix, une équivalence par ligne, ♩ = ♩. par exemple        |
+| Temps en groupes inégaux (7/8)  | Pas de temps unique : l'équivalence se dit avec la croche ou la noire                             |
 | Volumes, temps joués, groupes   | Propres à chaque ligne                                                                            |
 | Subdivision, swing              | Communs. Sans effet sur les lignes en /8 et /16, comme aujourd'hui                                |
 | Volume des clics de subdivision | Propre à chaque ligne                                                                             |
@@ -86,10 +98,10 @@ Toutes les images existent avec `-light` et `-dark`.
 | Régler une ligne pendant le jeu | Le son continue. La page garde la ligne choisie, ses voyants ne s'allument que quand elle joue    |
 | Anciennes données               | Inchangées. La suite est un champ en plus. Une ancienne version de l'appli joue la première ligne |
 
-## À trancher
+## Tranché
 
-1. Voie 1 (réglages) ou 2 (listes) ? Proposé : 1.
-2. Affichage A ou B ? Proposé : A.
-3. De /4 à /8, la note reste égale par défaut ? Proposé : oui, avec « Le temps » au choix.
-4. Subdivision commune à toutes les lignes ? Proposé : oui.
-5. Le grouping repart à chaque tour de la suite ? Proposé : oui.
+1. Dans les réglages, page Mesure.
+2. Affichage A.
+3. La note reste égale par défaut ; l'équivalence se choisit ligne par ligne (remplace « La note / Le temps »).
+4. Subdivision commune.
+5. Le grouping repart à chaque tour de la suite.

@@ -205,7 +205,7 @@ export function barRows(s) {
  * @param {number} w Duration in whole notes.
  * @returns {?string}
  */
-function valueGlyph(w) {
+export function noteGlyph(w) {
   const table = [
     [1 / 2, '\u{1D15E}'],
     [3 / 4, '\u{1D15E}.'],
@@ -226,7 +226,7 @@ function valueGlyph(w) {
  */
 export function canCountGroups(s) {
   const g = s.groups[0];
-  return grouped(s.den) && g > 1 && s.groups.every((x) => x === g) && valueGlyph(g / s.den) !== null;
+  return grouped(s.den) && g > 1 && s.groups.every((x) => x === g) && noteGlyph(g / s.den) !== null;
 }
 
 /**
@@ -235,17 +235,27 @@ export function canCountGroups(s) {
  * @returns {string}
  */
 export function unitGlyph(s) {
-  if (s.unit === 'group' && canCountGroups(s)) return valueGlyph(s.groups[0] / s.den);
-  return valueGlyph(1 / s.den);
+  const shared = s.pace ? s.pace.unit : s.seq && s.seq.on ? s.seq.unit : 0;
+  if (shared) return noteGlyph(shared / 16);
+  if (s.unit === 'group' && canCountGroups(s)) return noteGlyph(s.groups[0] / s.den);
+  return noteGlyph(1 / s.den);
 }
+
+/** Lines of a series given in a label. */
+const LABEL_LINES = 3;
 
 /**
  * Time signature as text ("7/8"), with its groups when they are uneven
- * ("7/8 2+2+3").
+ * ("7/8 2+2+3"). A series gives its first lines ("4 × 4/4, 4 × 3/4").
  * @param {module:metronome~MetroSettings} s
  * @returns {string}
  */
 export function meterLabel(s) {
+  if (s.seq && s.seq.on) {
+    const lines = [{ num: s.num, den: s.den, bars: s.seq.bars }, ...s.seq.more];
+    const label = lines.slice(0, LABEL_LINES).map((l) => `${l.bars} × ${l.num}/${l.den}`);
+    return label.join(', ') + (lines.length > LABEL_LINES ? '…' : '');
+  }
   const uneven = grouped(s.den) && s.groups.some((g) => g !== s.groups[0]);
   return `${s.num}/${s.den}${uneven ? ' ' + s.groups.join('+') : ''}`;
 }
@@ -369,13 +379,17 @@ export function pulseLevels(s) {
   return s.levels.map(audible);
 }
 
+/** Shortest pulse (s): only reached by a series, on a line much faster than the tempo. */
+const PULSE_MIN = 0.015;
+
 /**
- * Duration of a pulse (s) at a tempo.
+ * Duration of a pulse (s) at a tempo; on a line of a series, with its equivalence.
  * @param {module:metronome~MetroSettings} s
  * @param {number} [tempo=s.tempo]
  * @returns {number}
  */
 export function pulseSeconds(s, tempo = s.tempo) {
+  if (s.pace) return Math.max(PULSE_MIN, 60 / tempo / s.pace.per);
   const per = s.unit === 'group' && canCountGroups(s) ? s.groups[0] : 1;
   return 60 / tempo / per;
 }

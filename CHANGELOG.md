@@ -4,6 +4,17 @@ All notable changes to Inkline are listed here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [SemVer](https://semver.org/).
 Entries are written in English since 2.9.1; earlier entries are kept in French, as they were published.
 
+## [2.54.0] - 2026-12-30
+
+### Added
+
+- **Series of time signatures** in the metronome: 4 bars of 4/4 then 4 bars of 3/4, in a loop, or up to 16 lines of 1 to 64 bars in any time signature. On the page of the time signature, Series; each line has its groups, its levels and the beats it plays. The tempo, the subdivision, the sound and the practice tools are shared.
+- **Equivalence** of a line: a quarter lasts as long on every line by default; ♩ = ♩., ♩. = ♩ or any other pair of notes changes it. It refers to the tempo shown on the dial, not to the line before, so moving or removing a line never changes the speed of the others.
+- The lines are under the dial and in the mini-bar, with one mark a bar: the one playing, and the next one during its last bar. The dial shows the beats of the line playing.
+- Ramp and silences count the bars through the changes. A polyrhythm starts again with each line, a grouping with each round of the series.
+- Presets, notes, practice programs and the steps of a list keep a series. An older version of the app plays its first line.
+- Axiom A39: every bar of a series starts exactly where the one before ends, for any time signatures and equivalences.
+
 ## [2.53.0] - 2026-12-30
 
 ### Added

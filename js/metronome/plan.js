@@ -9,6 +9,7 @@
 
 import { groupingBars, groupingNotes, heardLevels } from './grouping.js';
 import { SUB_CLICKS, audible, pulseSeconds } from './meter.js';
+import { barsBefore, hasSeries, lineView, placeOf, seriesBars, seriesLines } from './series.js';
 
 /**
  * Offsets (fraction of the pulse) of the subdivision clicks. A grouping has
@@ -42,6 +43,8 @@ export function subOffsets(s) {
  * @property {boolean} silent Silenced by the silence modes (2.14).
  * @property {Array.<boolean>} [cut] Clicks silenced one by one (2.53), the pulse itself first.
  * @property {number} tempo Tempo of the bar (changes during a tempo ramp).
+ * @property {number} [line] Line of the series (2.54).
+ * @property {number} [lineBar] Bar of that line.
  */
 
 /**
@@ -58,6 +61,7 @@ export function subOffsets(s) {
  * @property {number} tempo
  * @property {?Array.<boolean>} mute Silenced pulses (`null`: none).
  * @property {Array.<boolean>} [cut] Silenced clicks (2.53), pulse after pulse, the pulse itself first in each.
+ * @property {module:metronome/series~SeriesPlace} [place] Place in the series (2.54).
  */
 
 /**
@@ -75,8 +79,9 @@ function silentAt(plan, offs, x) {
 }
 
 /**
- * Sounds and pulse starts of one bar.
- * @param {module:metronome~MetroSettings} s
+ * Sounds and pulse starts of one bar. On a line of a series, the polyrhythm
+ * counts the bars of the line, and the grouping those of the round.
+ * @param {module:metronome~MetroSettings} settings
  * @param {BarPlan} plan
  * @param {number} t0 Start time (s) of the bar.
  * @param {number} bar Bar index stored in the marks.
@@ -86,7 +91,11 @@ function silentAt(plan, offs, x) {
  * @param {Array.<PolyMark>} polys Filled.
  * @returns {number} Duration of the bar (s).
  */
-function barEvents(s, plan, t0, bar, phrase, events, marks, polys) {
+function barEvents(settings, plan, t0, bar, phrase, events, marks, polys) {
+  const { place } = plan;
+  const s = lineView(settings, place ? place.line : 0);
+  const at0 = place ? { line: place.line, lineBar: place.bar } : {};
+  if (place) phrase = barsBefore(settings, place.line) + place.bar;
   const p = pulseSeconds(s, plan.tempo);
   const offs = subOffsets(s);
   const levels = heardLevels(s);
@@ -95,7 +104,7 @@ function barEvents(s, plan, t0, bar, phrase, events, marks, polys) {
     const n = offs.length + 1;
     const cut = plan.cut && plan.cut.slice(i * n, (i + 1) * n);
     const silent = cut ? cut[0] : !!(plan.mute && plan.mute[i]);
-    const mark = { t: at, beat: i, bar, phrase, level: levels[i], silent, tempo: plan.tempo };
+    const mark = { t: at, beat: i, bar, phrase, level: levels[i], silent, tempo: plan.tempo, ...at0 };
     marks.push(cut ? { ...mark, cut } : mark);
     if (silent && !cut) continue; // a silenced pulse takes its subdivisions with it
     if (levels[i] && !silent) events.push({ t: at, kind: 'pulse', level: levels[i] });
@@ -104,7 +113,7 @@ function barEvents(s, plan, t0, bar, phrase, events, marks, polys) {
       if (lv && !(cut && cut[k + 1])) events.push({ t: at + f * p, kind: 'sub', level: lv });
     });
   }
-  for (const h of polyHits(s, bar)) {
+  for (const h of polyHits(s, place ? place.bar : bar)) {
     const at = t0 + h.f * s.num * p;
     const silent = silentAt(plan, offs, h.f * s.num);
     polys.push({ t: at, hit: h.hit, silent });
@@ -218,14 +227,15 @@ export const GROW_MINUTES = Object.freeze([1, 2, 3, 5, 10, 15, 20, 30]);
 const LOOP_QUARTERS = 40;
 
 /**
- * Does the engine have to stream bars one by one (ramp, random silences, long
- * phrase of a grouping), rather than loop one pre-rendered cycle? The tempo
+ * Does the engine have to stream bars one by one (ramp, random silences, series
+ * of time signatures, long phrase of a grouping), rather than loop one pre-rendered cycle? The tempo
  * does not count: changing it never goes from one to the other.
  * @param {module:metronome~MetroSettings} s
  * @returns {boolean}
  */
 export function streams(s) {
   return (
+    hasSeries(s) ||
     s.ramp.on ||
     s.gap.mode === 'random' ||
     s.gap.mode === 'grow' ||
@@ -282,7 +292,9 @@ export function rampTempo(s, i) {
  */
 export function gapByClick(s) {
   const drawn = s.gap.mode === 'random' || s.gap.mode === 'grow';
-  return drawn && s.gap.per === 'click' && subOffsets(s).length > 0;
+  if (!drawn || s.gap.per !== 'click') return false;
+  if (hasSeries(s)) return seriesLines(s).some((_, k) => subOffsets(lineView(s, k)).length > 0);
+  return subOffsets(s).length > 0;
 }
 
 /**
@@ -327,9 +339,16 @@ function rng(seed) {
  * @param {number} i Bar index since the start.
  * @param {number} elapsed Seconds since the start, at the start of the bar.
  * @param {number} seed
+ * @param {module:metronome/series~SeriesPlace} [place] Place in the series; by default, the one bar `i`
+ *   has when the session starts on the first line.
  * @returns {?BarPlan} `null` when the session is over (ramp ending with "stop").
  */
-export function planBar(s, i, elapsed, seed) {
+export function planBar(s, i, elapsed, seed, place) {
+  if (hasSeries(s)) {
+    const at = place || placeOf(s, i);
+    const plan = planBar(lineView(s, at.line), i, elapsed, seed);
+    return plan && { ...plan, place: at };
+  }
   const tempo = rampTempo(s, i);
   if (tempo === null) return null;
   const g = s.gap;
@@ -347,14 +366,27 @@ export function planBar(s, i, elapsed, seed) {
 
 /**
  * Number of bars in a looping cycle: on + off in `bars` silence mode, 1
- * otherwise; with a polyrhythm or a grouping, a common multiple with its bars.
+ * otherwise; with a polyrhythm or a grouping, a common multiple with its bars;
+ * with a series, with its round.
  * @param {module:metronome~MetroSettings} s
  * @returns {number}
  */
 export function cycleBars(s) {
   const gap = s.gap.mode === 'bars' ? s.gap.on + s.gap.off : 1;
+  if (hasSeries(s)) return lcm(gap, seriesBars(s));
   if (s.grouping.on) return lcm(gap, groupingBars(s));
   return s.poly && s.poly.on ? lcm(gap, s.poly.bars) : gap;
+}
+
+/**
+ * Duration of a planned bar (s).
+ * @param {module:metronome~MetroSettings} s
+ * @param {BarPlan} plan
+ * @returns {number}
+ */
+export function barSeconds(s, plan) {
+  const l = lineView(s, plan.place ? plan.place.line : 0);
+  return l.num * pulseSeconds(l, plan.tempo);
 }
 
 /**
@@ -404,4 +436,32 @@ export function chunkEvents(s, plans, firstBar = 0, firstPhrase = firstBar) {
   );
   events.sort((a, b) => a.t - b.t);
   return { duration: t0, events, marks, polys };
+}
+
+/** Longest sound rendered in one piece (s), and silence that ends a piece in a longer one. */
+const PIECE = 10;
+const PIECE_GAP = 1;
+/** Chunks up to this length are rendered whole (s). */
+const WHOLE = 30;
+
+/**
+ * Cuts a very long chunk into pieces, so that no memory is spent on silence:
+ * a slow bar of 32 half notes may last minutes. The times of a piece count
+ * from its start.
+ * @param {{duration: number, events: Array.<MetroEvent>}} ch
+ * @returns {Array.<{t: number, duration: number, events: Array.<MetroEvent>}>} `t`: start in the chunk.
+ */
+export function soundPieces(ch) {
+  if (ch.duration <= WHOLE) return [{ t: 0, duration: ch.duration, events: ch.events }];
+  const out = [];
+  let last = -Infinity;
+  for (const e of ch.events) {
+    let p = out[out.length - 1];
+    if (!p || e.t - last > PIECE_GAP || e.t - p.t > PIECE)
+      out.push((p = { t: e.t, duration: 0, events: [] }));
+    p.events.push({ ...e, t: e.t - p.t });
+    p.duration = e.t - p.t;
+    last = e.t;
+  }
+  return out;
 }

@@ -72,6 +72,27 @@ const metroWith = async (page, settings, { play = false, mini = false, sub = '' 
 };
 const SEVEN = { tempo: 208, num: 7, den: 8, groups: [2, 2, 3] };
 const TWELVE = { tempo: 180, num: 12, den: 8, groups: [3, 3, 3, 3] };
+const THREE = { num: 3, den: 4, groups: [3], levels: [4, 2, 2] };
+/** 4 × 4/4 then 4 × 3/4; the same with ♩ = ♩.; five lines. */
+const SERIES = { tempo: 96, seq: { on: true, unit: 4, bars: 4, more: [{ bars: 4, ...THREE }] } };
+const SERIES_EQ = {
+  tempo: 96,
+  seq: { on: true, unit: 4, bars: 4, more: [{ bars: 4, eq: [4, 6], ...THREE }] },
+};
+const SERIES_LONG = {
+  tempo: 132,
+  seq: {
+    on: true,
+    unit: 4,
+    bars: 4,
+    more: [
+      { bars: 2, num: 7, den: 8, groups: [2, 2, 3] },
+      { bars: 4, eq: [4, 6], ...THREE },
+      { bars: 12, num: 5, den: 4 },
+      { bars: 1, num: 6, den: 8, groups: [3, 3] },
+    ],
+  },
+};
 const RAMP = { on: true, to: 120, step: 4, every: 4, end: 'stay' };
 const WORK = { tempo: 80, ramp: RAMP, gap: { mode: 'bars', on: 2, off: 2 } };
 const FIVE = { on: true, value: 'e', n: 5, heard: [true, true, true, false, false], bars: 8 };
@@ -202,6 +223,7 @@ const SCREENS = {
     },
   },
   mini: { open: (p) => metroWith(p, {}, { play: true, mini: true }) },
+  'mini-series': { open: (p) => metroWith(p, SERIES, { play: true, mini: true }) },
   'mini-7-8': { open: (p) => metroWith(p, SEVEN, { play: true, mini: true }) },
   'mini-12-8': { open: (p) => metroWith(p, TWELVE, { play: true, mini: true }) },
   metronome: { open: (p) => metroWith(p, {}) },
@@ -254,6 +276,19 @@ const SCREENS = {
   'metronome-meter-7-8': { open: (p) => metroWith(p, SEVEN, { sub: '[data-page=meter]' }) },
   'metronome-subdiv': {
     open: (p) => metroWith(p, { subdiv: '8', swing: 67 }, { sub: '[data-page=subdiv]' }),
+  },
+  'metronome-series': { open: (p) => metroWith(p, SERIES, { play: true }) },
+  'metronome-series-eq': { open: (p) => metroWith(p, SERIES_EQ) },
+  'metronome-series-long': { open: (p) => metroWith(p, { ...WORK, ...SERIES_LONG }, { play: true }) },
+  'metronome-series-page': {
+    open: async (p) => {
+      await metroWith(p, SERIES_EQ);
+      await p.click('[data-sline="1"]');
+      await p.waitForTimeout(400);
+    },
+  },
+  'metronome-series-grouping': {
+    open: (p) => metroWith(p, { ...SERIES, grouping: FIVE }, { play: true }),
   },
   'metronome-sound': { open: (p) => metro(p, '[data-page=sound]') },
   'metronome-options': { open: (p) => metro(p, '[data-page=options]') },

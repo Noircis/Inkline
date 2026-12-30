@@ -78,6 +78,20 @@ export function firstNotes(n, count) {
 const barUnits = (s) => (s.num * 4 * QUARTER) / s.den;
 
 /**
+ * A bar of the phrase: its pulses, its length and its start (units). In a
+ * series of time signatures (2.54), the phrase is one round.
+ * @param {module:metronome~MetroSettings} s
+ * @param {number} bar Any number.
+ * @returns {{num: number, len: number, from: number}}
+ */
+function barOf(s, bar) {
+  const i = bar % groupingBars(s);
+  if (!s.round) return { num: s.num, len: barUnits(s), from: i * barUnits(s) };
+  const whole = 4 * QUARTER;
+  return { num: s.round.nums[i], len: s.round.lens[i] * whole, from: s.round.starts[i] * whole };
+}
+
+/**
  * Greatest common divisor.
  * @param {number} a
  * @param {number} b
@@ -98,12 +112,13 @@ export function groupingCycle(s) {
 }
 
 /**
- * Length of the phrase (bars): the number chosen, or the natural cycle.
+ * Length of the phrase (bars): the number chosen, or the natural cycle; one
+ * round of a series.
  * @param {module:metronome~MetroSettings} s
  * @returns {number}
  */
 export function groupingBars(s) {
-  return s.grouping.bars || groupingCycle(s);
+  return s.round ? s.round.nums.length : s.grouping.bars || groupingCycle(s);
 }
 
 /**
@@ -112,7 +127,7 @@ export function groupingBars(s) {
  * @returns {boolean}
  */
 export function groupingSwings(s) {
-  return s.grouping.value === 'e' && !grouped(s.den);
+  return s.grouping.value === 'e' && !(s.round ? s.round.straight : grouped(s.den));
 }
 
 /**
@@ -148,8 +163,7 @@ function noteStart(s, k) {
  */
 export function groupingNotes(s, bar) {
   const g = s.grouping;
-  const len = barUnits(s);
-  const from = (bar % groupingBars(s)) * len;
+  const { len, from } = barOf(s, bar);
   const head = g.heard.indexOf(true);
   const out = [];
   // One note earlier: a swung offbeat may still be held where a straight one is over.
@@ -201,15 +215,14 @@ export function groupingNoteAt(s, bar, f) {
  */
 export function groupingMarks(s, bar) {
   const { value } = s.grouping;
-  const len = barUnits(s);
-  const out = Array.from({ length: s.num }, (_, i) => ({ f: i / s.num, beat: true }));
+  const { num, len, from } = barOf(s, bar);
+  const out = Array.from({ length: num }, (_, i) => ({ f: i / num, beat: true }));
   const add = (f) => {
     if (!out.some((m) => Math.abs(m.f - f) < 1e-6)) out.push({ f, beat: false });
   };
   const step = Math.min(GROUP_UNITS[value], value.endsWith('t') ? GROUP_UNITS.qt : GROUP_UNITS.q);
   if (step === GROUP_UNITS[value]) groupingNotes(s, bar).forEach((n) => n.held || add(n.a));
   else {
-    const from = (bar % groupingBars(s)) * len;
     for (let u = Math.ceil(from / step) * step; u < from + len; u += step) add((u - from) / len);
   }
   return out.sort((x, y) => x.f - y.f);

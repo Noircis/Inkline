@@ -11,7 +11,9 @@ import { t } from '../../i18n.js';
 import {
   LEVEL_MAX,
   clickAt,
+  hasSeries,
   heardLevels,
+  lineView,
   meterLabel,
   pulseSeconds,
   rampBars,
@@ -21,7 +23,8 @@ import { esc } from '../../util.js';
 import { noteOf, paintGrouping, stripHtml } from './grouping.js';
 import { paintTempo } from './settings.js';
 import { CHEVRON_UP, STOP } from '../icons.js';
-import { M, flashEl, mini, sheet, views } from './store.js';
+import { miniLinesHtml, paintSeries, thenText } from './series.js';
+import { M, flashEl, hooks, mini, sheet, shown, views } from './store.js';
 
 /**
  * Content of the mini-bar: the beats across the whole width, then the tempo
@@ -31,15 +34,15 @@ import { M, flashEl, mini, sheet, views } from './store.js';
  */
 function miniHtml() {
   const step = lists.miniStep();
-  const g = M.s.grouping;
+  const g = shown().grouping;
   const played = g.heard.filter(Boolean).length;
-  const lights = heardLevels(M.s)
+  const lights = heardLevels(shown())
     .map((v) => `<span class="mm-dot lv${v}"></span>`)
     .join('');
   const nudge = (m, n, sign) =>
     `<button type="button" class="btn icon-btn" data-m="${m}" aria-label="${esc(t('metro.stepN', { n }))}">${sign}</button>`;
-  return `<div class="mm-beats" id="mmBeats" aria-hidden="true">${lights}</div>${g.on ? `<div class="mm-group" id="mmGroup" aria-hidden="true">${stripHtml(0)}</div>` : ''}
-<div class="mm-in"><button type="button" class="mm-open" data-m="open" aria-label="${esc(t('metro.expand'))}">${CHEVRON_UP}<span class="mm-txt"><span class="mm-tempo">${M.s.ramp.on ? '&#10548; ' : ''}${unitGlyph(M.s)} ${M.s.tempo}</span><small><span class="mm-meter">${esc(meterLabel(M.s))}</span>${g.on ? ` · ${esc(t('metro.groupShort', { a: played, n: g.n }))}` : ''}${step ? ` · ${esc(t('lists.step'))} <span class="mm-step">${esc(step)}</span>` : ''}</small></span></button>${nudge('minus', '-1', '&minus;')}${nudge('plus', '+1', '+')}<button type="button" class="btn primary mm-stop" data-m="stop" aria-label="${esc(t('metro.stop'))}">${STOP}</button></div>`;
+  return `<div class="mm-beats" id="mmBeats" aria-hidden="true" data-ln="${M.line}">${lights}</div>${miniLinesHtml()}${g.on ? `<div class="mm-group" id="mmGroup" aria-hidden="true">${stripHtml(0)}</div>` : ''}
+<div class="mm-in"><button type="button" class="mm-open" data-m="open" aria-label="${esc(t('metro.expand'))}">${CHEVRON_UP}<span class="mm-txt"><span class="mm-tempo">${shown().ramp.on ? '&#10548; ' : ''}${unitGlyph(shown())} ${shown().tempo}</span><small><span class="mm-meter">${esc(hasSeries(M.s) ? thenText() : meterLabel(M.s))}</span>${g.on ? ` · ${esc(t('metro.groupShort', { a: played, n: g.n }))}` : ''}${step ? ` · ${esc(t('lists.step'))} <span class="mm-step">${esc(step)}</span>` : ''}</small></span></button>${nudge('minus', '-1', '&minus;')}${nudge('plus', '+1', '+')}<button type="button" class="btn primary mm-stop" data-m="stop" aria-label="${esc(t('metro.stop'))}">${STOP}</button></div>`;
 }
 
 /** Shows the mini-bar while playing with the sheet closed; reserves its height. */
@@ -55,10 +58,24 @@ export function renderMini() {
 
 /**
  * Click of the subdivision sounding (0: the pulse itself), on the audio clock.
- * @param {{into: number, tempo: number}} p
+ * @param {{into: number, tempo: number, line: (number|undefined)}} p
  * @returns {number}
  */
-const clickOf = (p) => clickAt(M.s, p.into / pulseSeconds(M.s, p.tempo));
+function clickOf(p) {
+  const s = lineView(M.s, p.line || 0);
+  return clickAt(s, p.into / pulseSeconds(s, p.tempo));
+}
+
+/**
+ * Does a drawing show the line being played?
+ * @param {Element} el
+ * @param {{line: (number|undefined)}} p
+ * @returns {boolean}
+ */
+function showsLine(el, p) {
+  const box = /** @type {HTMLElement} */ (el.closest('[data-ln]'));
+  return !box || Number(box.dataset.ln) === (p.line || 0);
+}
 
 /**
  * Lights the sounding pulse in the sheet and the mini-bar, and on the dial
@@ -73,7 +90,8 @@ export function paintLights(p) {
     [mini.querySelector('#mmBeats'), '.mm-dot'],
   ]) {
     if (!box) continue;
-    box.querySelectorAll(sel).forEach((el, i) => el.classList.toggle('on', !!p && i === p.beat));
+    const here = !!p && showsLine(box, p);
+    box.querySelectorAll(sel).forEach((el, i) => el.classList.toggle('on', here && i === p.beat));
     box.classList.toggle('silent-bar', silent);
   }
   const c = p ? clickOf(p) : 0;
@@ -81,7 +99,7 @@ export function paintLights(p) {
   // Silenced on its own (2.53), or with its pulse.
   const cut = !!p && (p.cut?.[c] ?? silent);
   sheet.querySelectorAll('[data-click]').forEach((el) => {
-    const on = /** @type {SVGElement} */ (el).dataset.click === click;
+    const on = /** @type {SVGElement} */ (el).dataset.click === click && showsLine(el, p);
     el.classList.toggle('on', on);
     el.classList.toggle('cut', on && cut);
   });
@@ -92,7 +110,8 @@ export function paintLights(p) {
     pb.classList.toggle('silent-bar', !!(p && p.poly && p.poly.silent));
   }
   paintGrouping(p);
-  if (p && M.s.ramp.on) showRamp(p);
+  paintSeries(p);
+  if (p && shown().ramp.on) showRamp(p);
 }
 
 /**
@@ -103,11 +122,11 @@ export function paintLights(p) {
 function showRamp(p) {
   paintTempo(p.tempo);
   const mt = mini.querySelector('.mm-tempo');
-  if (mt) mt.textContent = `\u2934 ${unitGlyph(M.s)} ${p.tempo}`;
+  if (mt) mt.textContent = `\u2934 ${unitGlyph(shown())} ${p.tempo}`;
   const fill = /** @type {HTMLElement} */ (sheet.querySelector('#mRampFill'));
   if (fill) {
-    const total = rampBars(M.s);
-    const done = M.s.ramp.end === 'loop' ? p.bar % total : Math.min(p.bar, total);
+    const total = rampBars(shown());
+    const done = shown().ramp.end === 'loop' ? p.bar % total : Math.min(p.bar, total);
     fill.style.width = `${Math.round((100 * done) / total)}%`;
   }
 }
@@ -119,6 +138,8 @@ function loop() {
   const p = engine.position();
   if (p && p.tempo) M.liveTempo = p.tempo;
   lists.tick(p, sheet, mini);
+  // Another line of the series sounds: the dial and the mini-bar show it.
+  if (p && (p.line || 0) !== M.line && !M.held) hooks.showLine(p.line || 0);
   const pk = p && p.poly ? p.poly.k : null;
   const click = p && M.sheetOpen ? clickOf(p) : 0;
   const note = noteOf(p);
@@ -133,8 +154,8 @@ function loop() {
     M.lastK = p.k;
     paintLights(p);
     if (!first && p.level && !p.silent) {
-      if (M.s.vibrate && navigator.vibrate) navigator.vibrate(p.level === LEVEL_MAX ? 45 : 25);
-      if (M.s.flash) {
+      if (shown().vibrate && navigator.vibrate) navigator.vibrate(p.level === LEVEL_MAX ? 45 : 25);
+      if (shown().flash) {
         flashEl.classList.remove('go', 'strong');
         void flashEl.offsetWidth; // restart the animation
         flashEl.classList.add('go');
@@ -152,7 +173,7 @@ export function kick() {
 
 /** Holds or releases the screen Wake Lock according to the settings. */
 export async function syncWake() {
-  const want = engine.isRunning() && M.s.wake && !document.hidden;
+  const want = engine.isRunning() && shown().wake && !document.hidden;
   if (want && !M.wake && navigator.wakeLock) {
     try {
       M.wake = await navigator.wakeLock.request('screen');

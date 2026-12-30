@@ -888,6 +888,7 @@
 }
 .mfrac select {
   flex: 1;
+  min-width: 0;
   font-weight: 600;
 }
 .mhint {
@@ -1445,4 +1446,171 @@
   width: 0;
   height: 100%;
   background: var(--accent);
+}
+
+/* ---------- Series of time signatures (2.54) ---------- */
+/* Its lines under the dial: one mark a bar */
+.sq {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+.sqb {
+  flex: 1 0 76px;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 6px 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-l);
+  background: var(--surface);
+  color: var(--muted);
+  font: inherit;
+  text-align: left;
+}
+.sqb b {
+  overflow: hidden;
+  font-size: var(--t-l);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.sqb small {
+  font-size: var(--t-xs);
+  font-weight: 500;
+}
+.sqb small,
+.sqhead small,
+.mscroll .mus {
+  font-family: var(--f-body), var(--f-music);
+}
+.sqb.now {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.sqb.next {
+  border-color: var(--ink);
+  color: var(--ink);
+}
+.sqc {
+  display: flex;
+  gap: 3px;
+}
+.sqc i {
+  flex: 1;
+  height: 6px;
+  background: var(--rule);
+}
+.sqc .done {
+  background: var(--accent);
+}
+.sqc .part {
+  background: linear-gradient(90deg, var(--accent) var(--p, 0%), var(--rule) 0);
+}
+.mm-seq {
+  display: flex;
+  gap: 8px;
+  max-width: 720px;
+  margin: 3px auto 0;
+}
+.mm-seq .sqc {
+  flex: 1;
+}
+.mm-seq .sqc i {
+  height: 5px;
+}
+/* Its lines on the page of the time signature: the one chosen shows its tools */
+.sqlist {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sql + .sql {
+  border-top: 1px solid var(--rule);
+}
+.sql.open {
+  background: var(--accent-soft);
+}
+.sql.open:first-child {
+  border-radius: var(--r-l) var(--r-l) 0 0;
+}
+.sqhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px 0 14px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+}
+.sqhead b {
+  font-size: var(--t-l);
+}
+.sqhead small,
+.sqbars {
+  color: var(--muted);
+  font-size: var(--t-s);
+}
+.sqhead svg {
+  color: var(--muted);
+}
+.sql.open b,
+.sqbars.live {
+  color: var(--accent);
+}
+.sqbars.live {
+  font-weight: 600;
+}
+.sqhead .grow,
+.sqtools .grow {
+  flex: 1;
+}
+.sqtools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 6px 8px 12px;
+}
+.sqtools .btn {
+  flex: none;
+  width: var(--tap);
+  min-width: var(--tap);
+  min-height: var(--tap);
+  padding: 0;
+  justify-content: center;
+  font-size: var(--g-m);
+}
+.sqtools .btn:disabled {
+  opacity: 0.3;
+}
+.sqtools select {
+  width: 68px;
+  min-height: var(--tap);
+  font-weight: 600;
+}
+.sqadd {
+  padding: 8px 10px;
+}
+.sqadd .btn {
+  width: 100%;
+  min-height: var(--tap);
+  justify-content: center;
+}
+.eqs label {
+  flex: 1;
+}
+.eqs .mus {
+  font-size: var(--g-m);
+}
+.sqb .mus,
+.sqhead .mus {
+  font-size: var(--t-l);
 }

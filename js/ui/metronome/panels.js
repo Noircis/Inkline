@@ -47,11 +47,13 @@ import {
   groupingBlock,
   groupingCycle,
   groupingSwings,
+  hasSeries,
   meterLabel,
   polyRatio,
   pulseLevels,
   rampBars,
   sanitizeMetro,
+  seriesBars,
   subCount,
   subdivsFor,
   swingApplies,
@@ -62,7 +64,8 @@ import { esc } from '../../util.js';
 import { CROSS, PENCIL } from '../icons.js';
 import { scoreHtml, showsWritten, valueGlyph, viewChoice } from './grouping.js';
 import { activeTools, dockHtml, keptHtml, lightsHtml, tempoHtml, wideHtml } from './pages.js';
-import { M, SUB_KEYS, TOOLS, isWide } from './store.js';
+import { editorHtml, eqHtml, kindHtml, lineChoiceHtml } from './series.js';
+import { M, SUB_KEYS, TOOLS, isWide, picked } from './store.js';
 
 // ---------- Frame ----------
 
@@ -209,8 +212,8 @@ const range = (a, b, step = 1) =>
  * @returns {Array.<number>}
  */
 export function editableLevels() {
-  if (M.s.jazz === 'off') return M.s.levels.slice();
-  return pulseLevels(M.s).map((v) => (v > 0 ? v : -3));
+  if (picked().jazz === 'off') return picked().levels.slice();
+  return pulseLevels(picked()).map((v) => (v > 0 ? v : -3));
 }
 
 /**
@@ -220,7 +223,12 @@ export function editableLevels() {
  */
 function selection(dflt) {
   const sel = M.sel || { field: dflt, i: 0 };
-  const n = sel.field === 'poly' ? M.s.poly.n : sel.field === 'levels' ? M.s.num : M.s.subLevels.length;
+  const n =
+    sel.field === 'poly'
+      ? picked().poly.n
+      : sel.field === 'levels'
+        ? picked().num
+        : picked().subLevels.length;
   return sel.i < n ? sel : { field: dflt, i: 0 };
 }
 
@@ -247,7 +255,7 @@ function barHtml(attr, v, label, n, sel, cls = '') {
 function pulsesHtml(lights) {
   const levels = editableLevels();
   const sel = selection('levels').i;
-  const rows = barRows(M.s);
+  const rows = barRows(picked());
   const bar = (i) =>
     barHtml(
       `data-mbar="${i}"`,
@@ -256,7 +264,7 @@ function pulsesHtml(lights) {
       i + 1,
       i === sel,
     );
-  return `<div class="mbars${grouped(M.s.den) ? ' grouped' : ''}${rows.length > 1 ? ' many' : ''}"${lights ? ' id="mBeats"' : ''}>${rows
+  return `<div class="mbars${grouped(picked().den) ? ' grouped' : ''}${rows.length > 1 ? ' many' : ''}"${lights ? ` id="mBeats" data-ln="${M.pick}"` : ''}>${rows
     .map(
       (r) =>
         `<div class="mbrow">${r.map((g) => `<div class="mgrp" style="--n:${g.length}">${g.map(bar).join('')}</div>`).join('')}</div>`,
@@ -271,7 +279,7 @@ function pulsesHtml(lights) {
 function clicksHtml() {
   const levels = editableLevels();
   const sel = selection('subLevels');
-  const sc = subCount(M.s.subdiv);
+  const sc = subCount(picked().subdiv);
   const pulse = (i) => {
     let html = barHtml(
       `data-mbar="${i}" data-click="${i}.0"`,
@@ -282,7 +290,7 @@ function clicksHtml() {
     );
     for (let k = 0; k < sc; k++) {
       const j = i * sc + k;
-      const v = M.s.subLevels[j];
+      const v = picked().subLevels[j];
       html += barHtml(
         `data-msubbar="${j}" data-click="${i}.${k + 1}"`,
         v,
@@ -294,9 +302,9 @@ function clicksHtml() {
     }
     return `<div class="mgrp" style="--n:${sc + 1}">${html}</div>`;
   };
-  return `<div class="mbars grouped many mclicks${sc === 1 && M.s.num % 2 === 0 ? ' pairs' : ''}">${range(
+  return `<div class="mbars grouped many mclicks${sc === 1 && picked().num % 2 === 0 ? ' pairs' : ''}" data-ln="${M.pick}">${range(
     0,
-    M.s.num - 1,
+    picked().num - 1,
   )
     .map(pulse)
     .join('')}</div>`;
@@ -311,8 +319,8 @@ function clicksHtml() {
  */
 function levelEditor(dflt, pick, bars = '') {
   const { field: f, i } = selection(dflt);
-  const levels = f === 'levels' ? editableLevels() : f === 'poly' ? M.s.poly.levels : M.s.subLevels;
-  const sc = subCount(M.s.subdiv);
+  const levels = f === 'levels' ? editableLevels() : f === 'poly' ? picked().poly.levels : picked().subLevels;
+  const sc = subCount(picked().subdiv);
   const label =
     f === 'levels'
       ? t('metro.volPulse', { n: i + 1 })
@@ -338,15 +346,16 @@ function meterBody() {
   const usual = SHORTCUTS.map((x, k) => ({ ...x, v: k, label: `${x.num}/${x.den}` })).filter(
     (x, k, all) => all.findIndex((y) => y.label === x.label) === k,
   );
-  const cur = usual.find((x) => x.num === M.s.num && x.den === M.s.den);
+  const cur = usual.find((x) => x.num === picked().num && x.den === picked().den);
+  const series = hasSeries(M.s);
   let first = block(
-    t('metro.page.meter'),
-    `${choice('shortcut', usual, cur ? cur.v : null, 'mchips')}<div class="mfrac">${menu('num', range(1, NUM_MAX), M.s.num, String, t('metro.num'))}<b>/</b>${menu('den', DENS.slice(), M.s.den, String, t('metro.den'))}</div>`,
+    series ? t('metro.series.chosen', { m: `${picked().num}/${picked().den}` }) : t('metro.page.meter'),
+    `${choice('shortcut', usual, cur ? cur.v : null, 'mchips')}<div class="mfrac">${menu('num', range(1, NUM_MAX), picked().num, String, t('metro.num'))}<b>/</b>${menu('den', DENS.slice(), picked().den, String, t('metro.den'))}</div>`,
   );
   const sel = selection('levels').i;
-  if (grouped(M.s.den)) {
-    const key = M.s.groups.join('+');
-    const choices = groupChoices(M.s.num, M.s.den).map((g) => g.join('+'));
+  if (grouped(picked().den)) {
+    const key = picked().groups.join('+');
+    const choices = groupChoices(picked().num, picked().den).map((g) => g.join('+'));
     if (!choices.includes(key)) choices.unshift(key);
     first += block(
       t('metro.groups'),
@@ -360,36 +369,38 @@ function meterBody() {
     if (sel > 0)
       first += field(
         t('metro.cutN', { n: sel + 1 }),
-        switchHtml('cut', groupHeads(M.s.groups).includes(sel)),
+        switchHtml('cut', groupHeads(picked().groups).includes(sel)),
       );
   }
-  if (canCountGroups(M.s))
+  first += eqHtml();
+  // In a series, the tempo counts the same note on every line.
+  if (!series && canCountGroups(picked()))
     first += block(
       t('metro.tempoCounts'),
       choice(
         'unit',
         ['pulse', 'group'].map((u) => ({
           v: u,
-          label: `${unitGlyph({ ...M.s, unit: /** @type {'pulse'|'group'} */ (u) })} ${t(u === 'group' ? 'metro.unitGroup' : 'metro.unitPulse')}`,
+          label: `${unitGlyph({ ...picked(), unit: /** @type {'pulse'|'group'} */ (u) })} ${t(u === 'group' ? 'metro.unitGroup' : 'metro.unitPulse')}`,
         })),
-        M.s.unit,
+        picked().unit,
       ),
     );
   const modes = [
     { v: 'off', label: t('metro.jazzOff') },
-    ...(canTwoFour(M.s) ? [{ v: '24', label: t('metro.jazz24') }] : []),
+    ...(canTwoFour(picked()) ? [{ v: '24', label: t('metro.jazz24') }] : []),
     { v: 'once', label: t('metro.jazzOne') },
   ];
   let second =
     levelEditor('levels', t('metro.pickPulse'), isWide() ? pulsesHtml(false) : '') +
-    block(t('metro.played'), choice('jazz', modes, M.s.jazz));
-  if (M.s.jazz === 'once')
+    block(t('metro.played'), choice('jazz', modes, picked().jazz));
+  if (picked().jazz === 'once')
     second += field(
       t('metro.onceBeat'),
-      menu('onceBeat', range(0, M.s.num - 1), M.s.onceBeat, (i) => String(i + 1)),
+      menu('onceBeat', range(0, picked().num - 1), picked().onceBeat, (i) => String(i + 1)),
       t('metro.onceHint'),
     );
-  return `<div class="mcard">${first}</div><div class="mcard">${second}</div>`;
+  return `${kindHtml()}${editorHtml()}<div class="mcard">${first}</div><div class="mcard">${second}</div>`;
 }
 
 /**
@@ -397,20 +408,21 @@ function meterBody() {
  * @returns {string}
  */
 function subdivBody() {
-  if (grouped(M.s.den)) return `<p class="mhint mempty">${esc(t('metro.noSubdiv'))}</p>`;
-  const items = subdivsFor(M.s.den).map((k) => ({
+  if (grouped(picked().den)) return `<p class="mhint mempty">${esc(t('metro.noSubdiv'))}</p>`;
+  const items = subdivsFor(picked().den).map((k) => ({
     v: k,
     label: t('metro.subGlyphs.' + SUB_KEYS[k]),
     aria: t('metro.subs.' + SUB_KEYS[k]),
   }));
   let html = block(
     t('metro.subClicks'),
-    choice('subdiv', items, M.s.subdiv),
-    esc(t('metro.subs.' + SUB_KEYS[M.s.subdiv])),
+    choice('subdiv', items, picked().subdiv),
+    esc(t('metro.subs.' + SUB_KEYS[picked().subdiv])),
   );
-  if (swingApplies(M.s)) html += swingBlock();
-  if (M.s.subdiv !== 'none') html += levelEditor('subLevels', t('metro.pickClick'), clicksHtml());
-  const paused = M.s.grouping.on ? `<p class="mhint">${esc(t('metro.subPaused'))}</p>` : '';
+  if (swingApplies(picked())) html += swingBlock();
+  if (picked().subdiv !== 'none')
+    html += lineChoiceHtml() + levelEditor('subLevels', t('metro.pickClick'), clicksHtml());
+  const paused = picked().grouping.on ? `<p class="mhint">${esc(t('metro.subPaused'))}</p>` : '';
   return `${paused}<div class="mcard">${html}</div>`;
 }
 
@@ -421,8 +433,8 @@ function subdivBody() {
 function swingBlock() {
   return block(
     t('metro.swing'),
-    `<input type="range" min="${SWING_MIN}" max="${SWING_MAX}" step="1" data-k="swing" value="${M.s.swing}" aria-label="${esc(t('metro.swing'))}">`,
-    `<output id="mSwingVal">${esc(swingLabel(M.s.swing))}</output>`,
+    `<input type="range" min="${SWING_MIN}" max="${SWING_MAX}" step="1" data-k="swing" value="${picked().swing}" aria-label="${esc(t('metro.swing'))}">`,
+    `<output id="mSwingVal">${esc(swingLabel(picked().swing))}</output>`,
   );
 }
 
@@ -434,7 +446,7 @@ function soundBody() {
   return choiceList(
     'sound',
     SOUNDS.map((k) => ({ v: k, label: t('metro.sounds.' + k) })),
-    M.s.sound,
+    picked().sound,
   );
 }
 
@@ -444,7 +456,7 @@ function soundBody() {
  */
 function optionsBody() {
   return `<div class="mcard">${['vibrate', 'flash', 'wake']
-    .map((k) => field(t('metro.' + k), switchHtml(k, M.s[k]), t('metro.' + k + 'Hint')))
+    .map((k) => field(t('metro.' + k), switchHtml(k, picked()[k]), t('metro.' + k + 'Hint')))
     .join('')}</div>`;
 }
 
@@ -454,7 +466,7 @@ function optionsBody() {
  * @returns {string}
  */
 function gapBody() {
-  const g = M.s.gap;
+  const g = picked().gap;
   const pct = (n) => t('metro.pctN', { n });
   let html = block(
     t('metro.page.gap'),
@@ -499,9 +511,9 @@ function gapBody() {
  * @returns {string}
  */
 function rampBody() {
-  const r = M.s.ramp;
-  const up = r.to >= M.s.tempo;
-  return `<div class="mcard${r.on ? '' : ' dim'}">${field(t('metro.rampOn'), switchHtml('rampOn', r.on), t('metro.rampOnHint', { n: M.s.tempo }))}
+  const r = picked().ramp;
+  const up = r.to >= picked().tempo;
+  return `<div class="mcard${r.on ? '' : ' dim'}">${field(t('metro.rampOn'), switchHtml('rampOn', r.on), t('metro.rampOnHint', { n: picked().tempo }))}
 ${field(t('metro.rampTo'), menu('ramp.to', range(TEMPO_MIN, TEMPO_MAX), r.to))}
 ${field(
   t('metro.rampStep'),
@@ -515,7 +527,7 @@ ${field(
   t('metro.rampEnd'),
   menu('ramp.end', RAMP_ENDS.slice(), r.end, (e) => t('metro.rampEnds.' + e)),
 )}</div>
-<p class="mhint">${esc(t('metro.rampSummary', { a: M.s.tempo, b: r.to, bars: t('metro.barsN', { n: rampBars(M.s) }) }))}</p>`;
+<p class="mhint">${esc(t('metro.rampSummary', { a: picked().tempo, b: r.to, bars: t('metro.barsN', { n: rampBars(picked()) }) }))}</p>`;
 }
 
 /**
@@ -523,7 +535,7 @@ ${field(
  * @returns {string}
  */
 function polyBody() {
-  const p = M.s.poly;
+  const p = picked().poly;
   const sel = selection('poly').i;
   const bars = p.levels
     .map((v, k) =>
@@ -548,7 +560,7 @@ ${field(
   menu('poly.sound', SOUNDS.slice(), p.sound, (k) => t('metro.sounds.' + k)),
 )}
 ${levelEditor('poly', t('metro.pickHit'), `<div class="mbars many mclicks" id="mPoly">${bars}</div>`)}</div>
-<p class="mhint">${esc(t('metro.polySummary', { n: p.n, bars: t('metro.barsN', { n: p.bars }), p: M.s.num * p.bars, r: polyRatio(M.s) }))}</p>`;
+<p class="mhint">${esc(t('metro.polySummary', { n: p.n, bars: t('metro.barsN', { n: p.bars }), p: picked().num * p.bars, r: polyRatio(picked()) }))}</p>`;
 }
 
 /**
@@ -557,9 +569,11 @@ ${levelEditor('poly', t('metro.pickHit'), `<div class="mbars many mclicks" id="m
  * @returns {string}
  */
 function groupingBody() {
-  const g = M.s.grouping;
+  const g = picked().grouping;
   const played = g.heard.filter(Boolean).length;
-  const cycle = t('metro.barsN', { n: groupingCycle(M.s) });
+  // Over a series, the group starts again with each round.
+  const series = hasSeries(M.s);
+  const cycle = t('metro.barsN', { n: series ? seriesBars(M.s) : groupingCycle(picked()) });
   const sound = (k) => t('metro.sounds.' + k);
   const values = GROUP_VALUES.map(
     (v) =>
@@ -586,17 +600,28 @@ function groupingBody() {
         esc(t('metro.groupBarsRange', { n: GROUP_BARS_MAX })),
       )
     : '';
+  const fixed = series
+    ? ''
+    : `<div class="mcard">${field(
+        t('metro.groupFixed'),
+        switchHtml('groupFixed', g.bars > 0),
+        g.bars
+          ? t('metro.groupFixedOn', { bars: t('metro.barsN', { n: g.bars }) })
+          : t('metro.groupFixedOff', { bars: cycle }),
+      )}${length}</div>`;
   const written = showsWritten();
   // On a wide screen, the dial or the rhythm is already on the left.
-  const see = isWide() ? '' : written ? scoreHtml() : wheelSvg(M.s);
+  const see = isWide() ? '' : written ? scoreHtml() : wheelSvg(picked());
   const view = isWide() ? '' : block(t('metro.groupView'), viewChoice());
-  const unwritten = groupingBlock(M.s) ? '' : `<small>${esc(t('metro.groupNoWriting'))}</small>`;
+  const unwritten = groupingBlock(picked())
+    ? ''
+    : `<small>${esc(t(series ? 'metro.series.noWriting' : 'metro.groupNoWriting'))}</small>`;
   const add = M.keeper
     ? ''
     : `<button type="button" class="btn wide" data-m="toProgram">+ ${esc(t('metro.toProgram'))}</button>`;
   return `<div class="mcard">${field(t('metro.page.grouping'), switchHtml('groupingOn', g.on), t('metro.groupHint'))}
 ${view}
-<div class="gsee${written ? ' col' : ''}">${see}<p><b>${esc(t('metro.groupOf', { a: played, n: g.n }))} · ${esc(t('metro.groupVals.' + g.value))}</b><small>${esc(t('metro.groupCycle', { bars: cycle }))}</small>${unwritten}</p></div></div>
+<div class="gsee${written ? ' col' : ''}">${see}<p><b>${esc(t('metro.groupOf', { a: played, n: g.n }))} · ${esc(t('metro.groupVals.' + g.value))}</b><small>${esc(t(series ? 'metro.series.group' : 'metro.groupCycle', { bars: cycle }))}</small>${unwritten}</p></div></div>
 <div class="mcard">${block(t('metro.groupValue'), `<div class="mchips gvals" role="radiogroup">${values}</div>`, esc(t('metro.groupVals.' + g.value)))}
 ${block(
   t('metro.groupSize'),
@@ -615,15 +640,9 @@ ${block(
   )}</div><div class="gpads">${pads}</div>`,
   esc(t('metro.groupPick')),
 )}</div>
-<div class="mcard">${field(
-    t('metro.groupFixed'),
-    switchHtml('groupFixed', g.bars > 0),
-    g.bars
-      ? t('metro.groupFixedOn', { bars: t('metro.barsN', { n: g.bars }) })
-      : t('metro.groupFixedOff', { bars: cycle }),
-  )}${length}</div>
+${fixed}
 <div class="mcard">${field(t('metro.groupAccent'), switchHtml('grouping.stress', g.stress))}
-${groupingSwings(M.s) ? swingBlock() : ''}
+${groupingSwings(picked()) ? swingBlock() : ''}
 ${field(t('metro.polySound'), menu('grouping.sound', SOUNDS.slice(), g.sound, sound))}
 ${field(t('metro.groupBeats'), switchHtml('grouping.pulses', g.pulses))}</div>
 ${add}

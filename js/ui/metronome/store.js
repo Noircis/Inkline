@@ -6,11 +6,11 @@
  */
 
 import { getMeta } from '../../storage.js';
-import { sanitizeMetro, METRO_DEFAULTS } from '../../metronome.js';
+import { METRO_DEFAULTS, lineIn, lineView, sanitizeMetro } from '../../metronome.js';
 
 /**
  * State of the interface, shared by the modules of the folder.
- * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, tool: string, editing: ?string, sel: ?{field: ('levels'|'subLevels'|'poly'), i: number}, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number, lastClick: number, lastNote: number, keeper: string}}
+ * @type {{s: module:metronome~MetroSettings, presets: Array.<module:metronome~MetroPreset>, view: string, tool: string, editing: ?string, sel: ?{field: ('levels'|'subLevels'|'poly'), i: number}, taps: Array.<number>, sheetOpen: boolean, raf: number, lastK: ?number, wake: ?WakeLockSentinel, configTimer: number, banner: ?{text: string, prev: module:metronome~MetroSettings}, loadedFor: ?Object, stoppedAt: number, stoppedTempo: number, liveTempo: number, wasRunning: boolean, miniAllowed: boolean, pendingRestart: boolean, repeat: number, lastPolyK: ?number, lastClick: number, lastNote: number, keeper: string, line: number, pick: number, held: boolean}}
  */
 export const M = {
   s: sanitizeMetro(getMeta().metro || METRO_DEFAULTS),
@@ -55,7 +55,28 @@ export const M = {
   lastNote: -1,
   /** Program that keeps every change made here (its name), while one of its groupings is edited (2.46). */
   keeper: '',
+  /** Line of the series shown by the lights and the dial (2.54): the one playing. */
+  line: 0,
+  /** Line of the series being set. */
+  pick: 0,
+  /** A finger is on the sheet: the dial under it is not drawn again. */
+  held: false,
 };
+
+/**
+ * Settings of the line shown (all of them without a series).
+ * @returns {module:metronome~MetroSettings}
+ */
+export const shown = () => lineView(M.s, M.line);
+
+/**
+ * Settings of the line being set (all of them without a series).
+ * @returns {module:metronome~MetroSettings}
+ */
+export function picked() {
+  M.pick = lineIn(M.s, M.pick);
+  return lineView(M.s, M.pick);
+}
 
 /**
  * Elements of other screens that show the grouping (practice session, 2.46):
@@ -75,6 +96,8 @@ export const hooks = {
   openSheet: (_fromHeader) => {},
   /** HTML of the "save in the note" line. @returns {string} */
   targetHtml: () => '',
+  /** Shows another line of the series. @param {number} [_k] */
+  showLine: (_k) => {},
   /** The sheet was closed. */
   onClose: () => {},
 };

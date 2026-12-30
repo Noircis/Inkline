@@ -29,6 +29,10 @@
  * Chrome may then run timers only once a minute). A change of settings drops
  * what comes after the next bar line and plans again from there.
  *
+ * A series of time signatures (2.54) is played the same way: each bar with the
+ * settings of its line. The stream keeps the place of the next bar in the
+ * series, so that a change of the series goes on from the line being played.
+ *
  * ## Lists (2.23)
  *
  * A list ({@link playList}) is played in the same stream: each step's bars
@@ -61,11 +65,15 @@
 import { getAudioContext, stop as stopPlayback, onPlaybackStart } from './audio.js';
 import {
   METRO_DEFAULTS,
+  barSeconds,
   chunkEvents,
   cycleEvents,
   groupingRestarts,
+  hasSeries,
+  nextPlace,
+  placeIn,
   planBar,
-  pulseSeconds,
+  soundPieces,
   streams,
 } from './metronome.js';
 import { segmentDone } from './metro-lists.js';
@@ -256,6 +264,7 @@ function overrideStep(s, restart, regroup) {
   stream.nextBar = next.bar;
   stream.elapsed = next.elapsed;
   stream.inPause = false;
+  keepPlace(s, next);
   if (restart) stream.rampFrom = next.bar;
   if (regroup) stream.groupFrom = next.bar;
   topUp(gen);
@@ -313,6 +322,7 @@ function enterStep(seg, t) {
   stream.elapsed = 0;
   stream.rampFrom = 0;
   stream.groupFrom = 0;
+  stream.place = START;
   stream.inPause = false;
   stream.nextT = t;
   stream.steps.push({ t, seg, pause: false });
@@ -660,18 +670,22 @@ const TOP_UP = 3000;
  * @property {Array.<{src: AudioBufferSourceNode, t0: number, t1: number}>} chunks Scheduled chunks.
  * @property {Array.<Object>} marks Pulse starts, absolute audio times, with a counter `k`.
  * @property {Array.<Object>} polys Polyrhythm hits, absolute audio times, with a counter `k`.
- * @property {Array.<{t: number, bar: number, elapsed: number, seg: number}>} bars Bar starts
- *   (`seg`: step of a list, 0 otherwise).
+ * @property {Array.<{t: number, bar: number, elapsed: number, seg: number, place: ?module:metronome/series~SeriesPlace}>} bars
+ *   Bar starts (`seg`: step of a list, 0 otherwise).
  * @property {Array.<{t: number, seg: number, pause: boolean}>} steps Starts of the steps and pauses of a list.
  * @property {number} seg Step of the list being planned.
  * @property {boolean} inPause The next thing to plan is the pause before step `seg`.
  * @property {number} rampFrom Bar of the step where its ramp starts (the tempo was set by hand).
  * @property {number} groupFrom Bar where the phrase of the grouping starts (it was changed by hand).
+ * @property {module:metronome/series~SeriesPlace} place Place of the next bar in the series (2.54).
  * @property {?number} endAt Audio time of the end (ramp ending with "stop").
  * @property {number} count Pulse counter (for `k`).
  * @property {number} busy Generation of the top-up running.
  * @property {number} timer Top-up interval.
  */
+
+/** The first bar of a series. */
+const START = Object.freeze({ line: 0, bar: 0 });
 
 /** @type {?Stream} */
 let stream = null;
@@ -704,8 +718,20 @@ function startStream(c) {
     inPause: false,
     rampFrom: 0,
     groupFrom: 0,
+    place: START,
   };
   if (list) enterStep(list.from, at);
+}
+
+/**
+ * The series goes on from the bar where it is planned again, or from the
+ * nearest one if that bar is no longer in it.
+ * @param {module:metronome~MetroSettings} s New settings.
+ * @param {?{place: ?module:metronome/series~SeriesPlace}} next First bar planned again, if any.
+ */
+function keepPlace(s, next) {
+  const at = next ? next.place || START : stream.place;
+  stream.place = hasSeries(s) ? placeIn(s, at) : START;
 }
 
 /**
@@ -721,6 +747,7 @@ function replan(c, restart, regroup) {
   cutAt(next ? next.t : stream.nextT);
   stream.nextBar = restart ? 0 : next ? next.bar : stream.nextBar;
   stream.elapsed = restart ? 0 : next ? next.elapsed : stream.elapsed;
+  keepPlace(settings, next);
   if (restart || regroup) stream.groupFrom = stream.nextBar;
 }
 
@@ -776,19 +803,21 @@ async function topUp(g) {
     let dur = 0;
     let bar = stream.nextBar;
     let elapsed = stream.elapsed;
+    let place = stream.place;
     let over = false;
     while (dur < CHUNK && plans.length < 64) {
       if (seg && segmentDone(seg, bar, elapsed)) {
         over = true;
         break;
       }
-      const p = planBar(s, bar - stream.rampFrom, elapsed, stream.seed);
+      const p = planBar(s, bar - stream.rampFrom, elapsed, stream.seed, place);
       if (!p) {
         over = true;
         break;
       }
-      bars.push({ t: stream.nextT + dur, bar, elapsed, seg: stream.seg });
-      const d = s.num * pulseSeconds(s, p.tempo);
+      bars.push({ t: stream.nextT + dur, bar, elapsed, seg: stream.seg, place: p.place || null });
+      const d = barSeconds(s, p);
+      if (p.place) place = nextPlace(s, place);
       plans.push(p);
       dur += d;
       elapsed += d;
@@ -800,20 +829,27 @@ async function topUp(g) {
       break;
     }
     const ch = chunkEvents(s, plans, stream.nextBar, stream.nextBar - stream.groupFrom);
-    const buf = await renderEvents(sr, ch.events, s, Math.round((ch.duration + TAIL) * sr));
+    const pieces = soundPieces(ch);
+    const bufs = [];
+    for (const x of pieces)
+      bufs.push(await renderEvents(sr, x.events, s, Math.round((x.duration + TAIL) * sr)));
     if (g !== gen || !running || !stream) return;
     const t0 = stream.nextT;
-    const node = source(c, buf, false);
-    // A late render still lands on the grid: started with the right offset.
-    if (t0 >= c.currentTime) node.start(t0);
-    else node.start(c.currentTime, c.currentTime - t0);
-    stream.chunks.push({ src: node, t0, t1: t0 + ch.duration });
+    pieces.forEach((x, i) => {
+      const at = t0 + x.t;
+      const node = source(c, bufs[i], false);
+      // A late render still lands on the grid: started with the right offset.
+      if (at >= c.currentTime) node.start(at);
+      else node.start(c.currentTime, c.currentTime - at);
+      stream.chunks.push({ src: node, t0: at, t1: at + x.duration });
+    });
     for (const m of ch.marks) stream.marks.push({ ...m, t: t0 + m.t, k: stream.count++ });
     for (const m of ch.polys) stream.polys.push({ ...m, t: t0 + m.t, k: stream.polyCount++ });
     stream.bars.push(...bars);
     stream.nextT = t0 + ch.duration;
     stream.nextBar = bar;
     stream.elapsed = elapsed;
+    stream.place = place;
     prune(c);
     if (seg && over && !nextStep(c)) break;
   }
@@ -879,12 +915,12 @@ function lastBefore(arr, now) {
 /**
  * Pulse sounding now, for the lights (read from the audio clock, output
  * latency included).
- * @returns {?{k: number, beat: number, bar: number, phrase: number, level: number, silent: boolean, cut: (Array.<boolean>|undefined), tempo: number, poly: ?{k: number, hit: number, silent: boolean}}}
+ * @returns {?{k: number, beat: number, bar: number, phrase: number, level: number, silent: boolean, cut: (Array.<boolean>|undefined), tempo: number, line: (number|undefined), lineBar: (number|undefined), poly: ?{k: number, hit: number, silent: boolean}}}
  *   `k`: pulse counter (changes on every pulse); `bar`: bar index (in the
  *   cycle, or since the start of a stream); `phrase`: the same since the start
  *   of the grouping (2.45); `poly`: the last polyrhythm hit
  *   (2.15), its own counter `k`; `cut`: clicks of the pulse silenced one by
- *   one (2.53); `null` when nothing sounds yet.
+ *   one (2.53); `line` and `lineBar`: place in the series (2.54); `null` when nothing sounds yet.
  */
 export function position() {
   if (!running) return null;
@@ -911,6 +947,8 @@ export function position() {
       silent: m.silent,
       cut: m.cut,
       tempo: m.tempo,
+      line: m.line,
+      lineBar: m.lineBar,
       into: now - m.t,
       poly,
       step,

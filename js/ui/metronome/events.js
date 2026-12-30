@@ -31,7 +31,7 @@ import {
   withMeter,
   withPoly,
   withShortcut,
-  withSubdiv,
+  withSharedSubdiv,
   withUnit,
 } from '../../metronome.js';
 import { setMeta } from '../../storage.js';
@@ -42,9 +42,19 @@ import { openAddTo } from '../practice/add-to.js';
 import { groupingName } from '../practice/shared.js';
 import { syncWake } from './display.js';
 import { editableLevels, swingLabel } from './panels.js';
-import { replace, save, savePresets, scheduleConfigure, setTempo, update } from './settings.js';
+import {
+  putBack,
+  replace,
+  replaceAll,
+  save,
+  savePresets,
+  scheduleConfigure,
+  setTempo,
+  update,
+} from './settings.js';
 import { openSheet, render, showPage } from './sheet.js';
-import { DRAG_PX, LEVEL_PX, M, SLOP, sheet } from './store.js';
+import { onSeriesChange, onSeriesClick, pick } from './series.js';
+import { DRAG_PX, LEVEL_PX, M, SLOP, isWide, picked, sheet } from './store.js';
 import { saveToTarget, target } from './targets.js';
 
 /** Starts or stops the metronome. */
@@ -69,10 +79,10 @@ function levelPatch(field, i, fn) {
     field === 'levels'
       ? editableLevels()
       : field === 'poly'
-        ? M.s.poly.levels.slice()
-        : M.s.subLevels.slice();
+        ? picked().poly.levels.slice()
+        : picked().subLevels.slice();
   arr[i] = fn(arr[i]);
-  if (field === 'poly') return { poly: { ...M.s.poly, levels: arr } };
+  if (field === 'poly') return { poly: { ...picked().poly, levels: arr } };
   return field === 'levels' ? { levels: arr, jazz: 'off' } : { subLevels: arr };
 }
 
@@ -95,7 +105,7 @@ function barTarget(bar) {
  */
 function barLevel(tg) {
   if (tg.field === 'levels') return editableLevels()[tg.i];
-  return tg.field === 'poly' ? M.s.poly.levels[tg.i] : M.s.subLevels[tg.i];
+  return tg.field === 'poly' ? picked().poly.levels[tg.i] : picked().subLevels[tg.i];
 }
 
 /**
@@ -104,9 +114,18 @@ function barLevel(tg) {
  * @param {HTMLElement} bar
  */
 export function toggleBar(bar) {
-  if (beatsMuted(M.s)) return replace(withGrouping(M.s, { pulses: true }));
+  onShownLine(bar);
+  if (beatsMuted(picked())) return replace(withGrouping(picked(), { pulses: true }));
   const tg = barTarget(bar);
   update(levelPatch(tg.field, tg.i, toggleLevel));
+}
+
+/**
+ * On the dial, one sets the line it shows.
+ * @param {HTMLElement} el
+ */
+function onShownLine(el) {
+  if (el.closest('.mdial')) M.pick = M.line;
 }
 
 /**
@@ -157,16 +176,22 @@ export function onClick(e) {
   if (!el || el.disabled) return;
   if (lists.onListClick(/** @type {HTMLButtonElement} */ (el))) return;
   const d = el.dataset;
+  if (onSeriesClick(d)) return;
+  if (d.sline) {
+    // A line under the dial: its page.
+    pick(Number(d.sline));
+    return M.view === 'main' ? (isWide() ? render() : showPage('meter')) : showPage('meter');
+  }
   // Pointer gestures (steps, TAP, bars) act on pointerdown; a click with
   // detail 0 comes from the keyboard.
   if (d.step) return e.detail === 0 && setTempo(M.s.tempo + Number(d.step));
   if (d.m === 'tap') return e.detail === 0 && tap();
   if (d.mbar !== undefined || d.msubbar !== undefined || d.mpolybar !== undefined)
     return e.detail === 0 && selectBar(el);
-  if (d.gnote) return replace(toggleGroupNote(M.s, Number(d.gnote)));
+  if (d.gnote) return replace(toggleGroupNote(picked(), Number(d.gnote)));
   if (d.gview) return update({ written: d.gview === 'rhythm' });
   if (d.m === 'toProgram') return openAddTo({ metro: presetPart(M.s), title: groupingName(M.s) });
-  if (d.gbars) return setGroupBars(M.s.grouping.bars + Number(d.gbars));
+  if (d.gbars) return setGroupBars(picked().grouping.bars + Number(d.gbars));
   if (d.m === 'close' || d.m === 'back') return closeOverlay();
   if (d.m === 'open') return openSheet();
   if (d.m === 'play' || d.m === 'stop') return togglePlay();
@@ -199,6 +224,7 @@ export function onClick(e) {
     const p = M.presets.find((x) => x.id === d.load);
     if (p) {
       M.s = applyPreset(M.s, p);
+      pick(0);
       save();
       closeOverlay(); // back to the main page
     }
@@ -223,7 +249,7 @@ export function onClick(e) {
  * @param {number} n
  */
 function setGroupBars(n) {
-  replace(withGrouping(M.s, { bars: Math.min(GROUP_BARS_MAX, Math.max(1, n)) }));
+  replace(withGrouping(picked(), { bars: Math.min(GROUP_BARS_MAX, Math.max(1, n)) }));
 }
 
 /**
@@ -233,7 +259,7 @@ function setGroupBars(n) {
  * @returns {boolean} Done.
  */
 function onGroupingChange(k, el) {
-  const s = M.s;
+  const s = picked();
   const set = (patch) => {
     replace(withGrouping(s, patch));
     return true;
@@ -296,7 +322,7 @@ export function onInput(e) {
   if (el.dataset.k !== 'swing') return;
   M.s = { ...M.s, swing: Number(el.value) };
   const out = sheet.querySelector('#mSwingVal');
-  if (out) out.textContent = swingLabel(M.s.swing);
+  if (out) out.textContent = swingLabel(picked().swing);
   scheduleConfigure();
 }
 
@@ -308,33 +334,35 @@ export function onChange(e) {
   const el = /** @type {HTMLInputElement} */ (e.target);
   if (el.dataset.lk && lists.onListChange(/** @type {any} */ (el))) return;
   const k = el.dataset.k;
-  if (k && onGroupingChange(k, el)) return;
+  if (k && (onSeriesChange(k, el) || onGroupingChange(k, el))) return;
   if (k === 'level') return setLevel(Number(el.value));
-  if (k === 'cut') return replace(withGroups(M.s, cutOrJoin(M.s.groups, M.sel.i)));
+  if (k === 'cut') return replace(withGroups(picked(), cutOrJoin(picked().groups, M.sel.i)));
   if (k === 'subdiv') {
     M.sel = null;
-    return replace(withSubdiv(M.s, el.value));
+    return replaceAll(withSharedSubdiv(M.s, el.value));
   }
   if (k === 'sound' || k === 'jazz') return update({ [k]: el.value });
   if (k === 'onceBeat') return update({ onceBeat: Number(el.value) });
-  if (k === 'gapMode') return update({ gap: { ...M.s.gap, mode: el.value } });
-  if (k === 'gapPer') return update({ gap: { ...M.s.gap, per: el.value } });
-  if (k && k.startsWith('gap.')) return update({ gap: { ...M.s.gap, [k.slice(4)]: Number(el.value) } });
-  if (k === 'polyOn') return replace(withPoly(M.s, { on: el.checked }));
-  if (k === 'poly.sound') return replace(withPoly(M.s, { sound: el.value }));
-  if (k === 'poly.n' || k === 'poly.bars') return replace(withPoly(M.s, { [k.slice(5)]: Number(el.value) }));
-  if (k === 'rampOn') return update({ ramp: { ...M.s.ramp, on: el.checked } });
-  if (k === 'ramp.end') return update({ ramp: { ...M.s.ramp, end: el.value } });
-  if (k && k.startsWith('ramp.')) return update({ ramp: { ...M.s.ramp, [k.slice(5)]: Number(el.value) } });
+  if (k === 'gapMode') return update({ gap: { ...picked().gap, mode: el.value } });
+  if (k === 'gapPer') return update({ gap: { ...picked().gap, per: el.value } });
+  if (k && k.startsWith('gap.')) return update({ gap: { ...picked().gap, [k.slice(4)]: Number(el.value) } });
+  if (k === 'polyOn') return replace(withPoly(picked(), { on: el.checked }));
+  if (k === 'poly.sound') return replace(withPoly(picked(), { sound: el.value }));
+  if (k === 'poly.n' || k === 'poly.bars')
+    return replace(withPoly(picked(), { [k.slice(5)]: Number(el.value) }));
+  if (k === 'rampOn') return update({ ramp: { ...picked().ramp, on: el.checked } });
+  if (k === 'ramp.end') return update({ ramp: { ...picked().ramp, end: el.value } });
+  if (k && k.startsWith('ramp.'))
+    return update({ ramp: { ...picked().ramp, [k.slice(5)]: Number(el.value) } });
   if (k === 'vibrate' || k === 'flash' || k === 'wake') {
     update({ [k]: el.checked });
     return syncWake();
   }
-  if (k === 'num') return replace(withMeter(M.s, Number(el.value), M.s.den));
-  if (k === 'den') return replace(withMeter(M.s, M.s.num, Number(el.value)));
-  if (k === 'shortcut') return el.value !== '' && replace(withShortcut(M.s, Number(el.value)));
-  if (k === 'groups') return replace(withGroups(M.s, el.value.split('+').map(Number)));
-  if (k === 'unit') return replace(withUnit(M.s, /** @type {'pulse'|'group'} */ (el.value)));
+  if (k === 'num') return replace(withMeter(picked(), Number(el.value), picked().den));
+  if (k === 'den') return replace(withMeter(picked(), picked().num, Number(el.value)));
+  if (k === 'shortcut') return el.value !== '' && replace(withShortcut(picked(), Number(el.value)));
+  if (k === 'groups') return replace(withGroups(picked(), el.value.split('+').map(Number)));
+  if (k === 'unit') return replace(withUnit(picked(), /** @type {'pulse'|'group'} */ (el.value)));
   if (k === 'swing') save();
 }
 
@@ -344,6 +372,7 @@ export function onChange(e) {
  * @param {PointerEvent} e
  */
 export function onPointerDown(e) {
+  hold();
   const tgt = /** @type {HTMLElement} */ (e.target);
   if (tgt.closest('[data-m="tap"]')) return tap();
   const st = /** @type {HTMLElement} */ (tgt.closest('[data-step]'));
@@ -352,6 +381,18 @@ export function onPointerDown(e) {
   if (bar) return bar.closest('svg') ? dragPulse(bar, e) : dragBar(bar, e);
   const zone = /** @type {HTMLElement} */ (tgt.closest('#mTempo'));
   if (zone) dragTempo(zone, e);
+}
+
+/** Until the finger leaves, what is under it is not drawn again. */
+function hold() {
+  M.held = true;
+  const release = () => {
+    M.held = false;
+    window.removeEventListener('pointerup', release, true);
+    window.removeEventListener('pointercancel', release, true);
+  };
+  window.addEventListener('pointerup', release, true);
+  window.addEventListener('pointercancel', release, true);
 }
 
 /**
@@ -392,7 +433,7 @@ function dragBar(bar, e) {
     if (!moved && Math.abs(dy) < SLOP) return;
     moved = true;
     const lv = Math.max(0, Math.min(LEVEL_MAX, start + Math.round(dy / LEVEL_PX)));
-    M.s = sanitizeMetro({ ...M.s, ...levelPatch(field, i, () => lv) });
+    putBack(sanitizeMetro({ ...picked(), ...levelPatch(field, i, () => lv) }));
     bar.style.setProperty('--lv', String(lv / LEVEL_MAX));
     bar.classList.toggle('off', lv === 0);
     M.sel = { field, i };
@@ -419,7 +460,8 @@ function dragBar(bar, e) {
  * @param {PointerEvent} e
  */
 function dragPulse(el, e) {
-  if (beatsMuted(M.s)) return toggleBar(el);
+  onShownLine(el);
+  if (beatsMuted(picked())) return toggleBar(el);
   const { field, i } = barTarget(el);
   const box = el.closest('svg').getBoundingClientRect();
   // Direction from the center to the finger: the move is measured along it.
@@ -434,10 +476,10 @@ function dragPulse(el, e) {
     if (!moved && Math.abs(d) < SLOP) return;
     moved = true;
     const lv = Math.max(0, Math.min(LEVEL_MAX, start + Math.round(d / LEVEL_PX)));
-    M.s = sanitizeMetro({ ...M.s, ...levelPatch(field, i, () => lv) });
-    el.querySelector('.sf').setAttribute('d', pulseFill(M.s, i, lv));
+    putBack(sanitizeMetro({ ...picked(), ...levelPatch(field, i, () => lv) }));
+    el.querySelector('.sf').setAttribute('d', pulseFill(picked(), i, lv));
     el.classList.toggle('off', lv === 0);
-    el.classList.toggle('low', pulseIsLow(M.s, lv));
+    el.classList.toggle('low', pulseIsLow(picked(), lv));
     scheduleConfigure();
   };
   const end = () => {

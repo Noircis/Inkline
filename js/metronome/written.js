@@ -150,9 +150,10 @@ const unitsOf = (it) =>
 /**
  * The phrase of the grouping as a rhythm line.
  * @param {module:metronome~MetroSettings} s
- * @returns {?WrittenGrouping} `null` when it has no simple writing.
+ * @returns {?WrittenGrouping} `null` when it has no simple writing, or over a series of time signatures.
  */
 export function groupingBlock(s) {
+  if (s.round) return null;
   const beats = beatsOf(s);
   let grid = GRIDS[s.grouping.value];
   // Beats that are not whole eighths (in /16) are written in sixteenths.

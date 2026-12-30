@@ -53,6 +53,18 @@ const VALIDATORS = {
   session: [sanitizeSession, session],
   sessions: [sanitizeSessions, (r) => byId(r.list(0, 3, () => session(r)))],
   metronome: [sanitizeMetro, (r) => sanitizeMetro({ num: r.int(1, 16), den: r.pick([2, 4, 8, 16]) })],
+  'metronome series': [
+    sanitizeMetro,
+    (r) =>
+      sanitizeMetro({
+        num: r.int(1, 32),
+        seq: {
+          on: true,
+          bars: r.int(1, 64),
+          more: r.list(1, 4, () => ({ bars: 2, eq: [4, r.pick([2, 6])], num: r.int(1, 32), den: 8 })),
+        },
+      }),
+  ],
   presets: [sanitizePresets, (r) => r.list(0, 3, () => ({ id: 'p' + r.int(0, 9), name: 'x', s: {} }))],
   lists: [
     sanitizeLists,
