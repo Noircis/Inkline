@@ -1,0 +1,95 @@
+# Métronome : alternances de mesures
+
+Maquettes, rien n'est codé. `node design/mockups/metronome/alternances/shoot.mjs` les refait par-dessus la vraie appli.
+
+## Où ranger la suite
+
+|                      | 1. Dans les réglages (recommandé)       | 2. Dans les listes                                   |
+| -------------------- | --------------------------------------- | ---------------------------------------------------- |
+| 4 × 4/4 puis 4 × 3/4 | Mesure, Alternance, 3/4, Démarrer       | Créer la liste, deux étapes, leurs durées, la boucle |
+| Tempo                | Un seul, réglé pendant le jeu           | Un par étape : à changer autant de fois              |
+| Montée, silences     | Continuent d'une ligne à l'autre        | Repartent à chaque étape                             |
+| Garder               | Preset, note, étape d'une liste         | Liste seulement                                      |
+| Coûte                | Moteur, cadran et page Mesure à adapter | Listes à adapter, plus longues à lire                |
+
+**Recommandation : 1.** Une liste enchaîne des exercices. Une alternance est un seul exercice.
+
+## Écran principal : deux directions
+
+|       | A. Cases côte à côte (recommandé)                 | B. Une ligne par mesure                    |
+| ----- | ------------------------------------------------- | ------------------------------------------ |
+| Gagne | Même hauteur avec 2 ou 10 lignes, lisible de loin | On voit la vraie longueur de chaque mesure |
+| Coûte | Au-delà de 4 lignes, les cases défilent           | Le cadran rétrécit à chaque ligne          |
+
+Un trait par mesure. Rose : la ligne en cours. Bord noir : la suivante, pendant la dernière mesure.
+
+### A
+
+<a href="a-4-4-light.png"><img src="a-4-4-light.png" width="24%" alt="A, 4/4, mesure 2 sur 4"></a>
+<a href="a-avant-light.png"><img src="a-avant-light.png" width="24%" alt="A, dernière mesure avant 3/4"></a>
+<a href="a-3-4-light.png"><img src="a-3-4-light.png" width="24%" alt="A, 3/4"></a>
+<a href="a-melange-dark.png"><img src="a-melange-dark.png" width="24%" alt="A, quatre lignes, sombre"></a>
+
+### B
+
+<a href="b-4-4-light.png"><img src="b-4-4-light.png" width="24%" alt="B, 4/4"></a>
+<a href="b-melange-light.png"><img src="b-melange-light.png" width="24%" alt="B, quatre lignes"></a>
+<a href="b-melange-dark.png"><img src="b-melange-dark.png" width="24%" alt="B, quatre lignes, sombre"></a>
+
+## Page Mesure
+
+Toucher une ligne l'ouvre : nombre de mesures, monter, descendre, retirer. Le reste de la page règle cette ligne. « Reste égal » n'apparaît que s'il change quelque chose.
+
+<a href="reglage-depart-light.png"><img src="reglage-depart-light.png" width="24%" alt="Avant : une mesure"></a>
+<a href="reglage-light.png"><img src="reglage-light.png" width="24%" alt="Deux lignes"></a>
+<a href="reglage-melange-dark.png"><img src="reglage-melange-dark.png" width="24%" alt="Quatre lignes, sombre"></a>
+<a href="reglage-bas-light.png"><img src="reglage-bas-light.png" width="24%" alt="Suite de la page"></a>
+
+## Mini-barre
+
+<a href="mini-light.png"><img src="mini-light.png" width="32%" alt="Mini-barre"></a>
+<a href="mini-melange-dark.png"><img src="mini-melange-dark.png" width="32%" alt="Mini-barre, quatre lignes, sombre"></a>
+
+## Petit téléphone, 360 × 640
+
+<a href="a-4-4-light-petit.png"><img src="a-4-4-light-petit.png" width="24%" alt="A"></a>
+<a href="a-travail-light-petit.png"><img src="a-travail-light-petit.png" width="24%" alt="A, montée et silences"></a>
+<a href="reglage-light-petit.png"><img src="reglage-light-petit.png" width="24%" alt="Page Mesure"></a>
+<a href="mini-dark-petit.png"><img src="mini-dark-petit.png" width="24%" alt="Mini-barre, sombre"></a>
+
+## Tablette et PC
+
+<a href="a-melange-light-tablet.png"><img src="a-melange-light-tablet.png" width="32%" alt="Tablette"></a>
+<a href="a-4-4-light-pc.png"><img src="a-4-4-light-pc.png" width="48%" alt="PC"></a>
+
+<a href="a-melange-dark-pc.png"><img src="a-melange-dark-pc.png" width="48%" alt="PC, sombre"></a>
+
+Toutes les images existent avec `-light` et `-dark`.
+
+## Avec le reste du métronome
+
+| Réglage                         | Pendant une alternance                                                                            |
+| ------------------------------- | ------------------------------------------------------------------------------------------------- |
+| Tempo                           | Un seul nombre, qui ne change pas d'une ligne à l'autre                                           |
+| De /4 à /8                      | Par défaut, la croche dure pareil. Au choix, le temps : ♩ = ♩. en passant de 4/4 à 6/8            |
+| Temps en groupes inégaux (7/8)  | Pas de temps unique : la croche reste égale dans les deux choix                                   |
+| Volumes, temps joués, groupes   | Propres à chaque ligne                                                                            |
+| Subdivision, swing              | Communs. Sans effet sur les lignes en /8 et /16, comme aujourd'hui                                |
+| Volume des clics de subdivision | Propre à chaque ligne                                                                             |
+| Polyrythme                      | Repart au début de chaque ligne, coupé si la ligne finit avant lui                                |
+| Grouping                        | Traverse les barres et les changements, repart sur le 1 à chaque tour de la suite                 |
+| Silences, montée                | Comptent les mesures sans repartir au changement                                                  |
+| Presets, notes                  | Gardent toute la suite                                                                            |
+| Listes                          | Une étape peut être une alternance. Sa durée se compte en mesures, toutes lignes confondues       |
+| Bouton métronome d'un bloc      | Revient à une seule mesure, avec Annuler                                                          |
+| Cadran, voyants                 | Le nombre de temps change sur le premier temps de la nouvelle ligne, calé sur l'horloge audio     |
+| Régler une ligne pendant le jeu | Le son continue. La page garde la ligne choisie, ses voyants ne s'allument que quand elle joue    |
+| Anciennes données               | Inchangées. La suite est un champ en plus. Une ancienne version de l'appli joue la première ligne |
+
+## À trancher
+
+1. Voie 1 (réglages) ou 2 (listes) ? Proposé : 1.
+2. Affichage A ou B ? Proposé : A.
+3. De /4 à /8, la note reste égale par défaut ? Proposé : oui, avec « Le temps » au choix.
+4. Subdivision commune à toutes les lignes ? Proposé : oui.
+5. Le grouping repart à chaque tour de la suite ? Proposé : oui.
